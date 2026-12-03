@@ -507,3 +507,13 @@ def test_a_new_chat_does_not_inherit_the_last_ones_sync_notices(mock_deps):
     g.synccoord.agent_notices = ["SYNC HAS STOPPED -- guest scan returned no_root"]
     svc.reset_chat_policy(g)
     assert g.synccoord.agent_notices == []
+
+
+def test_a_screenshot_does_not_show_a_host_path_in_the_transcript():
+    """The SDK renders an image in a tool result as a path on the bridge
+    host, which the person cannot open (VM test, tools U2)."""
+    from bridge.services.session import _without_image_paths
+    body = ("Took it.\n[Image: source: /home/u/.claude/projects/x/tool-results/"
+            "mcp-machine-blob-1.png]\nDone.")
+    out = _without_image_paths(body)
+    assert "/home/u" not in out and "[screenshot]" in out and "Done." in out

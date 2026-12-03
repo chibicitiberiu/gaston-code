@@ -13,6 +13,7 @@ import datetime as _dt
 import json
 import logging
 import os
+import re
 import sys
 from collections.abc import Callable
 from typing import Any
@@ -87,6 +88,19 @@ def _summarise(args: dict) -> str:
         key, value = told
         return f"{key}: {value[:160]}"
     return ", ".join(f"{k}={str(v)[:40]}" for k, v in list(args.items())[:3])
+
+
+#: How the SDK renders an image in a tool result's text: a pointer to the
+#: copy it saved on THIS host.
+_IMAGE_REF = re.compile(r"\[Image: source: [^\]]*\]")
+
+
+def _without_image_paths(body: str) -> str:
+    """A screenshot showed in the person's transcript as `[Image: source:
+    /home/<user>/.claude/projects/.../tool-results/...png]` -- a path on the
+    bridge host they cannot open (VM test, tools U2). The agent still sees
+    the image; the person reads that there was one."""
+    return _IMAGE_REF.sub("[screenshot]", body or "")
 
 
 def ask_reads_under(root: str | None) -> str | None:
@@ -418,8 +432,8 @@ class SessionService:
             if not shows_tool_result(is_err, guest.turn_stopped):
                 return
             await self.presentation.write_block(
-                guest, H.tool_result(body, error=is_err,
-                                     cap=guest.view.toolmax))
+                guest, H.tool_result(_without_image_paths(body),
+                                     error=is_err, cap=guest.view.toolmax))
 
         async def on_system(subtype: str, data: dict) -> None:
             if subtype == "compact_boundary":
