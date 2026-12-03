@@ -192,7 +192,16 @@ gates: check test lint
 # setuptools takes a wheel's date_time from file mtimes. Two builds of the
 # same commit give different hashes. The sums file says what IS in a given
 # release, not that two people can produce it byte for byte.
+#
+# A FRESH build/release every time. None of the four scripts owns the
+# directory, so nothing cleared it: after 0.4.4 was built over 0.4.3 the
+# 0.4.3 files were still there, SHA256SUMS covered all ten, and the last
+# line still said "five assets". The previous set is moved aside under a
+# timestamp, never deleted; `make clean` takes them with the rest of build/.
 release:
+	@if [ -d build/release ]; then \
+	  mv build/release build/release.prev-$$(date +%Y%m%d-%H%M%S); fi
+	@mkdir -p build/release
 	./tools/gen/mkrelease.sh
 	./tools/gen/mkwheel.sh
 	./tools/gen/mkgremote.sh
@@ -200,7 +209,7 @@ release:
 	@cd build/release && rm -f SHA256SUMS && \
 	  sha256sum ./* | sed 's|\./||' > SHA256SUMS && cat SHA256SUMS
 	@echo
-	@echo "release: five assets and SHA256SUMS in build/release"
+	@echo "release: $$(ls build/release | grep -cv '^SHA256SUMS$$') assets and SHA256SUMS in build/release"
 
 clean:
 	@$(MAKE) -C win clean

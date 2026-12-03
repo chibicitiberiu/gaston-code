@@ -128,8 +128,10 @@ what was wrong with each.
 
 ## 4. The client
 
-Download `gaston-0.4.4-win98.zip`, copy it onto the Windows 98 machine
-and unpack it:
+Download `gaston-0.4.4-win98.zip` and **unpack it on the modern
+machine** -- Windows 98 cannot open a zip by itself. Carry the folder
+across however suits you: a network share, a CD, a floppy. Then, on the
+Windows 98 machine, from that folder:
 
 ```
 MD C:\GASTON
@@ -138,8 +140,9 @@ COPY *.* C:\GASTON
 
 Keep the long filenames. `view.css`, `view.tpl`, `export.css` and
 `tools_detect.ini` are opened by those exact spellings, and
-`tools_detect.ini` has no 8.3 form at all. If your transfer shortened it
-to `TOOLSDET.INI`, rename it back.
+`tools_detect.ini` has no 8.3 form at all. A CD keeps them only if it is
+burned with Joliet; if your transfer shortened it to `TOOLSDET.INI`,
+rename it back.
 
 Edit `C:\GASTON\gaston.ini` in Notepad:
 

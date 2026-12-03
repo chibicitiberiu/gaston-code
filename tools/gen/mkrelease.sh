@@ -430,11 +430,14 @@ WHAT DRIVES IT, WHICH IS NOT IN THIS ZIP
           print(r.hello["os"])
           r.exec(r"C:\WINDOWS\COMMAND\CSCRIPT.EXE //nologo x.vbs")
 
-  It is NOT yet published as a package of its own -- that is planned as
-  `gremote-client`. For now it lives in the project repository, under
-  `gremote/`, and needs the `bridge` package beside it:
+  It is published beside this zip, as
+  gremote_client-@VERSION@-py3-none-any.whl. It needs the bridge's wheel
+  from the same release beside it, and neither is on PyPI, so install
+  both into one virtualenv:
 
-      https://github.com/chibicitiberiu/gaston-code
+      export PIP_NO_BINARY=claude-agent-sdk
+      pip install gremote_client-@VERSION@-py3-none-any.whl \
+                  gaston_code_bridge-@VERSION@-py3-none-any.whl
 
   A plain TCP client speaking the protocol in docs/REMOTE.md also works;
   the Python package is a convenience, not the interface.
