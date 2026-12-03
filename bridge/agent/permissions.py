@@ -412,7 +412,10 @@ def off_limits(tool_name: str, args: dict, workdir: str | None,
                     f"that folder reaches the user's machine. Write to "
                     f"`{workdir}` instead -- the same file one directory "
                     f"down. Nothing else on this proxy is copied anywhere, "
-                    f"however well the write appears to succeed.\n\n"
+                    f"however well the write appears to succeed -- and that "
+                    f"includes Bash, which runs here too: writing the file "
+                    f"with a shell command lands it in the same wrong place."
+                    f"\n\n"
                     f"This is not a synchronisation fault and there is "
                     f"nothing to diagnose.")
 
