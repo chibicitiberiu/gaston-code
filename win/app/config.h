@@ -48,10 +48,12 @@ struct ClientConfig
     /* May the agent drive this screen -- read the window tree, click, type,
      * take a picture, raise a window? Declared at the handshake, and the
      * bridge offers the five screen tools only when it is true (BACKLOG.md
-     * 19). DEFAULTS TO TRUE: the ops have shipped since Phase 6 and this
-     * client can genuinely drive a screen, so defaulting it off would remove
-     * five tools from every install that upgrades, with no error anywhere to
-     * say why the agent had stopped being able to see anything. */
+     * 19). OFF FOR A NEW INSTALL, ON FOR AN OLD ONE (decided 2026-12-03,
+     * VM test Q8): a new user turns it on deliberately, and the released
+     * gaston.ini says automation=0, as does the one written when none
+     * exists. A gaston.ini that predates the key keeps true, because
+     * defaulting it off there would remove five tools from every install
+     * that upgrades, with no error anywhere to say why. */
     bool automation;
     /* Raise the "Gaston is controlling the desktop" strip while a step list
      * runs. On by default, and off is for a machine nobody watches and for

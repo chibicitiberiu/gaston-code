@@ -180,9 +180,9 @@ int main(int argc, char **argv)
         bool loaded = store.load(&cfg);
         truth("defaults", loaded && strcmp(cfg.host, "192.168.1.2") == 0 &&
               cfg.port == 7890 && cfg.autoscroll &&
-              /* ON by default. An install that upgrades keeps the five screen
-               * tools it already had; see config.h. */
-              cfg.automation &&
+              /* OFF when there was no file at all: a new install turns
+               * it on deliberately (VM test Q8). See config.h. */
+              !cfg.automation &&
               strcmp(cfg.syncRoot, "C:\\Gaston") == 0, cfg.host);
         truth("first-save", GetFileAttributesA(path.str()) != 0xFFFFFFFF,
               "written on first run");
@@ -214,6 +214,17 @@ int main(int argc, char **argv)
         ConfigStore store(dir);
         bool loaded = store.load(&cfg);
         truth("retired-key", loaded && !cfg.autoscroll, store.error());
+    }
+    {
+        /* An INI written before the key existed keeps the screen tools it
+         * already had: an upgrade must not lose them with no error to say
+         * why. Absent key in an EXISTING file reads as on. */
+        writeFile(path.str(), "[ui]\r\nautoscroll=1\r\n");
+        ClientConfig cfg;
+        ConfigStore store(dir);
+        bool loaded = store.load(&cfg);
+        truth("automation-upgrade-keeps-on", loaded && cfg.automation,
+              store.error());
     }
     {
         /* The setting is read, and `off` is a value somebody can actually

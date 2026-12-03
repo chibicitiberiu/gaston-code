@@ -119,8 +119,8 @@ bool ConfigStore::load(ClientConfig *cfg)
     rc_strcpy(cfg->secret, sizeof cfg->secret, DEFAULT_SECRET);
     rc_strcpy(cfg->syncRoot, sizeof cfg->syncRoot, DEFAULT_SYNC_ROOT);
     cfg->autoscroll = true;
-    /* ON, which is what this client has always done. See config.h. */
-    cfg->automation = true;
+    /* Set below, once it is known whether the file exists. See config.h. */
+    cfg->automation = false;
     cfg->indicator = true;
     cfg->defaultModel[0] = cfg->defaultEffort[0] = cfg->defaultMode[0] = 0;
     cfg->pageSize = RC_PAGE_NORMAL;
@@ -140,6 +140,7 @@ bool ConfigStore::load(ClientConfig *cfg)
         return false;
 
     bool existed = GetFileAttributesA(m_ini.path()) != 0xFFFFFFFF;
+    cfg->automation = existed;
     bool good =
         m_ini.checkKeys("bridge", BRIDGE_KEYS, 3) &&
         m_ini.checkKeys("ui", UI_KEYS, 4) &&
@@ -150,7 +151,7 @@ bool ConfigStore::load(ClientConfig *cfg)
         m_ini.getString("bridge", "secret", DEFAULT_SECRET, cfg->secret,
                         sizeof cfg->secret) &&
         m_ini.getBool("ui", "autoscroll", true, &cfg->autoscroll) &&
-        m_ini.getBool("ui", "automation", true, &cfg->automation) &&
+        m_ini.getBool("ui", "automation", existed, &cfg->automation) &&
         m_ini.getBool("ui", "indicator", true, &cfg->indicator) &&
         m_ini.getString("sync", "root", DEFAULT_SYNC_ROOT, cfg->syncRoot,
                         sizeof cfg->syncRoot) &&

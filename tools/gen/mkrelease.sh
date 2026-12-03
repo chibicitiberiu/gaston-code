@@ -179,6 +179,10 @@ secret=change-me
 [ui]
 ; 1 scrolls the transcript as output arrives; 0 leaves it where you put it.
 autoscroll=1
+; 1 lets the agent see and use this screen: take screenshots, read
+; windows, click and type. Off until you turn it on, here or in the
+; Configure menu ("Let it use this screen").
+automation=0
 
 [sync]
 ; The directory on THIS machine that the bridge mirrors. It is created if it
