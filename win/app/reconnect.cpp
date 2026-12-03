@@ -87,6 +87,20 @@ void Reconnector::tryConnect()
             /* Escaped now. The host comes from the INI, so this was
              * unescaped user-supplied text going into the document. */
             if (m_html) m_html->notice(msg);
+            /* The example address from the shipped ini connects to nothing
+             * on purpose -- and a first-time user who skipped the edit saw
+             * only "Cannot reach 192.168.1.2", retrying forever, with
+             * nothing saying that address was never theirs (found on a
+             * scratch install, 2026-12-03). */
+            if (configHostIsExample(*m_cfg)) {
+                rc_log("connect: host is still the example from the "
+                       "shipped gaston.ini");
+                if (m_html)
+                    m_html->notice("That is the example address gaston.ini "
+                                   "ships with. Set the bridge's address and "
+                                   "secret in Configure > Options > "
+                                   "Connection.");
+            }
             m_retryNoted = true;
             /* Once per outage, right after the one notice that is also once
              * per outage -- the retry timer fires every few seconds and

@@ -7,6 +7,11 @@
 static const char DEFAULT_HOST[] = "192.168.1.2";
 static const long DEFAULT_PORT = 7890;
 static const char DEFAULT_SECRET[] = "dev-secret";
+
+bool configHostIsExample(const ClientConfig &cfg)
+{
+    return strcmp(cfg.host, DEFAULT_HOST) == 0;
+}
 /* Where a conversation's own folder goes -- C:\Gaston\LISTFILE and so on.
  * Empty still disables sync, and an INI that already names a root keeps it:
  * the default only applies to a machine that has never had one. */

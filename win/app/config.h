@@ -91,6 +91,11 @@ struct ClientConfig
     ClientConfig();
 };
 
+/* True while [bridge] host is still the example the shipped gaston.ini
+ * carries. That address connects to nothing on purpose; this lets a failure
+ * to connect say WHY, instead of retrying it in silence forever. */
+bool configHostIsExample(const ClientConfig &cfg);
+
 class ConfigStore
 {
 public:
