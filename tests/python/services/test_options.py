@@ -152,3 +152,30 @@ async def test_two_option_batches_never_interleave(mock_guest):
     first = sent.index("OPTIONSEND")
     assert sent[:first + 1] == sent[first + 1:], (
         "each batch arrives whole, one after the other")
+
+
+@pytest.mark.asyncio
+async def test_a_switch_still_sends_the_menus_after_a_session_was_built(mock_guest):
+    """make_session marks the lists stale, then a switch closes the live
+    client before sending the menus. With the lists emptied there was
+    nothing to send, so the bottom bar kept the chat being left -- 8
+    switches out of 8 on a guest (VM test, conv B3)."""
+    sent = []
+
+    async def send(guest, frame):
+        sent.append(frame)
+        return True
+
+    conn = MagicMock()
+    conn.send = send
+    options = OptionsService(connection=conn)
+    options._models_cache = [{"value": "haiku", "displayName": "Haiku",
+                              "description": ""}]
+    options.clear_cache()              # a new session was built
+    mock_guest.claude = None           # and the switch closed it
+    mock_guest.mode_id = "workfolder"
+    await options.send_options(mock_guest)
+    modes = [f for f in sent if f.type == "OPTION"
+             and f.headers.get("kind") == "mode"]
+    ticked = [f.headers["id"] for f in modes if f.headers.get("current") == "1"]
+    assert ticked == ["workfolder"], "the batch went out, marking the restored mode"

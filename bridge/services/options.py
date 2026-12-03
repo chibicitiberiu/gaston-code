@@ -62,31 +62,35 @@ class OptionsService:
         self.set_effort = set_effort
 
     def clear_cache(self) -> None:
-        """Clear cached CLI models and slash-commands."""
-        self._models_cache = None
-        self._commands_cache = None
+        """Mark the cached model and command lists STALE: re-read from the
+        next live client, and used as they are until then.
+
+        Not emptied. A switch closes the live client before it sends the
+        menus, and with the lists gone `send_options` had nothing to send
+        and returned -- so after a switch the bottom bar kept the chat it
+        had left, every time a session had been built since the lists were
+        last read (VM test, conv B3: reproduced 8 switches out of 8).
+        """
+        self._lists_stale = True
 
     async def _models(self, guest: GuestSession) -> list[dict]:
         """The CLI's model list, fetched once per process (04.14)."""
-        if self._models_cache is None:
-            if not guest.claude:
-                return []
+        stale = self.__dict__.get("_lists_stale", False)
+        if guest.claude and (self._models_cache is None or stale):
             models = await guest.claude.server_models()
-            if not models:
-                return []
-            self._models_cache = models
-        return self._models_cache
+            if models:
+                self._models_cache = models
+                self._lists_stale = False
+        return self._models_cache or []
 
     async def _commands(self, guest: GuestSession) -> list[dict]:
         """The CLI's slash-command list, cached like `_models`."""
-        if self._commands_cache is None:
-            if not guest.claude:
-                return []
+        if guest.claude and (self._commands_cache is None
+                             or self.__dict__.get("_lists_stale", False)):
             cmds = await guest.claude.server_commands()
-            if not cmds:
-                return []
-            self._commands_cache = cmds
-        return self._commands_cache
+            if cmds:
+                self._commands_cache = cmds
+        return self._commands_cache or []
 
     def effective_model(self, guest: GuestSession) -> str:
         """What model this guest's session actually runs on: the chat's own
