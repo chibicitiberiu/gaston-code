@@ -234,7 +234,12 @@ bool TreeSink::onNode(const Node &n)
      * text and rect from the window tree, which is what the window tree is
      * for -- this is strictly narrower than probe.c's answer of not walking
      * them at all. */
-    if (msaa && ctx->msaa.available() && n.visible)
+    /* NOR A WINDOW WHOSE THREAD HAS JUST NOT ANSWERED. Its WM_GETTEXT timed
+     * out a moment ago, and AccessibleObjectFromWindow sends WM_GETOBJECT
+     * with no timeout at all: a TREE over one visible hung window left the
+     * ui lane inside that call, unable to stop (VM test, sync B6 --
+     * reproduced on a scratch guest with autocheck --wedge-child). */
+    if (msaa && ctx->msaa.available() && n.visible && !n.textTimedOut)
     {
         int want = Selector::WANT_NAME | Selector::WANT_STATE
                  | Selector::WANT_ACTION;

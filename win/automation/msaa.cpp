@@ -500,6 +500,15 @@ AccEnd MsaaSource::enumerateFrom(HWND root, const AccWalkOptions &opt,
 
     if (!m_aofw || !root || !IsWindow(root))
         return ACC_NO_OBJECT;
+    /* Asked first: AccessibleObjectFromWindow's WM_GETOBJECT has no timeout,
+     * so a root whose thread is hung would hold this thread with it (VM
+     * test, sync B6). One cheap probe, as this is one call per walk. */
+    {
+        DWORD_PTR alive = 0;
+        if (!SendMessageTimeoutA(root, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 200,
+                                 &alive))
+            return ACC_NO_OBJECT;
+    }
 
     /* One arm for the whole enumeration rather than one per node: the
      * filter's job is to stop a single call blocking forever, and the

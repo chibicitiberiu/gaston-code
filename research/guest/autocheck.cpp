@@ -24,6 +24,7 @@
 #include "core/str.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int g_fails;
@@ -2105,8 +2106,10 @@ void stepping(void)
  * Input refuses this process's own windows, so the focus-on-a-hung-window
  * case needs a second one. It makes its window and then sleeps: from then
  * on every message to it waits on a thread that will not answer. Bounded,
- * so a run that loses track of it does not leave it forever. */
-static int wedgeChild(void)
+ * so a run that loses track of it does not leave it forever: 30 s, or
+ * the seconds given after the flag (at most 600), for a check driven by
+ * hand on a guest. */
+static int wedgeChild(int seconds)
 {
     WNDCLASSA wc;
     memset(&wc, 0, sizeof(wc));
@@ -2117,7 +2120,7 @@ static int wedgeChild(void)
     CreateWindowExA(0, "GastonWedgeChild", "wedged child",
                     WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0, 120, 80,
                     NULL, NULL, wc.hInstance, NULL);
-    Sleep(30000);
+    Sleep((DWORD)(seconds > 0 && seconds <= 600 ? seconds : 30) * 1000);
     return 0;
 }
 
@@ -2427,7 +2430,7 @@ int main(int argc, char **argv)
     if (argc > 1 && !strcmp(argv[1], "--health"))
         return health();
     if (argc > 1 && !strcmp(argv[1], "--wedge-child"))
-        return wedgeChild();
+        return wedgeChild(argc > 2 ? atoi(argv[2]) : 0);
 
     (void)argc; (void)argv;
     for (unsigned i = 0; i < sizeof(SECTIONS) / sizeof(SECTIONS[0]); i++)
