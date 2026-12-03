@@ -64,7 +64,12 @@ import toolkit                                            # noqa: E402
 #: transport was silently unavailable to anything invoking this from
 #: anywhere but the repo root -- including dos.py, which spawns it by
 #: absolute path and inherits whatever cwd its own caller had.
-SOCK = toolkit.repo_path("vm", "qmp.sock")
+#: QMP_SOCK points this at another guest -- a scratch instance from
+#: scratchvm.sh, which has one socket each. Set, it is the ONLY target: a
+#: missing socket is an error rather than the libvirt fallback below, or a
+#: stopped instance would quietly drive the development domain instead.
+EXPLICIT_SOCK = os.environ.get("QMP_SOCK", "")
+SOCK = EXPLICIT_SOCK or toolkit.repo_path("vm", "qmp.sock")
 DOMAIN = toolkit.DOMAIN
 URI = toolkit.URI
 
@@ -396,6 +401,9 @@ VirshQmp = VirshMonitor
 def connect():
     if os.path.exists(SOCK):
         return SockMonitor()
+    if EXPLICIT_SOCK:
+        raise SystemExit(f"qmp: QMP_SOCK={SOCK} does not exist -- that "
+                         f"instance is not running")
     try:
         return LibvirtMonitor()
     except ImportError:

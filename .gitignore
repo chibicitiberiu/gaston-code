@@ -64,6 +64,8 @@ vm/*.png
 vm/*.pid
 vm/*.log
 vm/sitter/
+# Per-instance scratch guests for VM testing: overlays, ISOs, sockets.
+vm/scratch/
 vm/watch/
 vm/tools-stage/
 vm/*.partial.*
