@@ -27,7 +27,9 @@ set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/../vmlib.sh"
 DIR="$REPO/vm/scratch"
-BASE="$DIR/base.qcow2"
+# BASE picks the image a NEW instance overlays; an existing disk keeps
+# whatever it was made from. tester-base.qcow2 has the kit installed.
+BASE="$(realpath -m "${BASE:-$DIR/base.qcow2}")"  # qemu-img reads a relative backing path against the OVERLAY
 
 die() { echo "scratchvm: $*" >&2; exit 1; }
 
