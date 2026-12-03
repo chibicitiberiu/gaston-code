@@ -537,11 +537,19 @@ async def test_a_conflict_preserves_the_agents_version_and_latches(
     # The notice has to name the preserved copy AND the ancestor: a merge
     # against "whatever the file is now" is not a three-way merge, and the
     # ancestor is the only thing that says which side changed what.
-    note = next(n for n in got["notices"] if "a.txt" in n)
+    note = next(n for n in got["agent_notices"] if "a.txt" in n)
     assert "mine.1" in note and "ancestor" in note
-    # And it must NOT send the agent back to the user for a confirmation they
-    # have already given by pressing Continue.
-    assert "do not ask them again" in note
+    # And it must not claim a confirmation it cannot know about. It is
+    # delivered at the start of the next turn, which is Continue's only if
+    # Continue was pressed -- the halt bar does not block Send. The turn
+    # Continue starts says so itself (machine.toml `sync.resume`).
+    assert "already confirmed" not in note
+
+    # The PERSON reads their own version: no host path they cannot open, no
+    # instructions addressed to the agent, and what Continue will do.
+    user = next(n for n in got["notices"] if "a.txt" in n)
+    assert "Continue" in user
+    assert "mine.1" not in user and "Merge the two" not in user
 
     # Guest wins means the guest's bytes are HERE afterwards. Staging the
     # agent's copy and stopping is only half of it: for a while this branch did
@@ -1247,8 +1255,10 @@ async def test_a_file_where_we_hold_a_directory_does_not_abort_the_pass(
 
     # The notice says what is actually wrong, and does not tell the agent to
     # merge a directory against a file.
-    note = next(n for n in got["notices"] if "notes" in n)
+    note = next(n for n in got["agent_notices"] if "notes" in n)
     assert "directory" in note and "Merge the two" not in note
+    user = next(n for n in got["notices"] if "notes" in n)
+    assert "folder" in user and "Merge the two" not in user
 
     # Said once. The server delivers the batch and clears it, exactly as
     # run_sync does, and a second pass over the same unchanged collision

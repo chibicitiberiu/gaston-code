@@ -201,14 +201,15 @@ class TurnRunner:
         ]
         lines.extend(pending)
         lines.append("")
+        # NOT "ask the user whether they have finished": pressing Continue
+        # is that answer (CLAUDE.md, "never asked twice"), and the turn
+        # Continue starts says so itself (machine.toml `sync.resume`).
         lines.append(
             "Deal with this before continuing with whatever was asked. A "
-            "conflicted path REFUSES your writes until you call "
-            "mcp__machine__sync_resolve on it, so writing to it again is not "
-            "something you can do -- read the preserved copy and the ancestor "
-            "beside it, work out the merge, and ask the user whether they have "
-            "finished with the file. They approve that call on their own "
-            "screen, which is how they tell you they are done."
+            "conflicted path REFUSES your writes until the user presses "
+            "Continue on the bar it raised, so writing to it again is not "
+            "something you can do yet -- read the preserved copy and the "
+            "ancestor beside it and work out the merge."
         )
         lines.append("")
         lines.append("--- the user's message follows ---")

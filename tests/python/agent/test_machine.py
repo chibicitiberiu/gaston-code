@@ -124,17 +124,25 @@ def test_prompt_gives_the_conflict_procedure_in_order():
 
 
 def test_prompt_tells_the_agent_not_to_ask_for_a_second_confirmation():
-    """Pressing Continue IS the confirmation, and it has already lifted the
-    refusal by the time the agent is told anything.
+    """Pressing Continue IS the confirmation.
 
     An agent that asks again puts a second dialog in front of someone who just
     answered the question, on a 640x480 screen, carrying no information the
     first one did not.
+
+    It used to add "the user already pressed Continue" as a fact about every
+    conflict message. It is not one: the message is delivered at the start of
+    the NEXT turn, and the halt bar does not block Send, so that turn can be a
+    new message with Continue never pressed (VM test, 2026-12-03). The prompt
+    now says what each kind of turn means.
     """
     out = system_prompt(HELLO, "/work", sync_dir="/work/machine",
                         guest_root="C:\\WORK")
     flat = " ".join(out.split())
-    assert "lifted the refusal" in flat
+    assert "That press is their answer" in flat
+    assert "the refusal is lifted" in flat
+    assert "they have not answered yet" in flat
+    assert "already pressed Continue" not in flat
     assert "do not ask them again" in flat.lower()
     assert "Merge. Keep both changes where they are independent" in flat
     # sync_resolve is still documented, but as the exception rather than a gate
@@ -1077,3 +1085,17 @@ def test_the_shell_note_declares_no_version_and_should_not():
     that are the same on all of them."""
     assert _tn.NOTES["command.com"].for_version == ""
     assert _tn.NOTES["command.com"].resolve("4.10.2222").exact
+
+
+def test_the_turn_continue_starts_is_where_the_confirmation_is_said():
+    """The one place "they have finished" is true: the turn that Continue
+    starts (TurnRunner.resume_turn). It was said in the conflict notice
+    instead, which reaches whatever turn comes next."""
+    from bridge.agent import prompts
+    for key in ("machine.sync.resume", "machine.sync.resume_after_stop"):
+        t = prompts.text(key)
+        assert "pressed Continue" in t, key
+        assert "Do not ask them again" in t, key
+        # Continue already released the path; calling sync_resolve after it
+        # put a second Allow in front of the user (VM test, 2026-12-03).
+        assert "do not call sync_resolve" in t, key

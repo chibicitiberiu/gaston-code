@@ -65,9 +65,12 @@ not from the user. By then:
 2. Yours is at `/home/user/.gaston/conflict/work/<path>/mine.N`, with `base.N` beside it -- the
    common ancestor, so a real three-way merge. Absolute, and one level ABOVE
    your working directory.
-3. The path is refusing your writes: the bridge drops them.
-4. The user already pressed Continue, which lifted the refusal. **Do not ask
-   them again** -- that press was the answer.
+3. The path is refusing your writes -- the bridge drops them -- until the
+   user presses Continue on the bar the conflict raised. That press is their
+   answer that they have finished with the file -- **do not ask them again**.
+4. If the turn says they pressed Continue, the refusal is lifted: merge. If
+   they sent a message instead, they have not answered yet: leave that file
+   alone and do the rest of what they asked.
 
 What to do:
 

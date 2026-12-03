@@ -110,6 +110,8 @@ Resolve one halted synchronisation decision, after the user has confirmed they a
 
 When you and the user both change the same file, their copy wins, yours is moved aside, and the path REFUSES your writes until this is called.
 
+Pressing Continue on the conflict bar already lifts the refusal. After Continue, do not call this: merge.
+
 Do not call it to make an error go away: call it once you have read the preserved copy and merged what you need.'''
 
 [sync_resolve.args]

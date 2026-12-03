@@ -54,7 +54,7 @@ class Reporter:
         self.base.reported[key] = fp
         return True
 
-    def note(self, text: str) -> None:
+    def note(self, text: str, user: str | None = None) -> None:
         """Record a notice durably BEFORE acting on it, for BOTH audiences.
 
         A crash between the baseline advance and the notification leaves the
@@ -73,7 +73,12 @@ class Reporter:
         moving the four methods here does not change that, and this pass
         does not weaken it to make it cheaper.
         """
-        self.base.pending_notice.append(text)
+        # ONE TEXT FOR TWO READERS unless `user` is given. A conflict's
+        # instructions are written to the agent -- "yours is preserved at
+        # <host path>, merge the two" -- and shown verbatim they told the
+        # person at the keyboard what to do, in the third person, with a
+        # path they cannot open (VM test, 2026-12-03).
+        self.base.pending_notice.append(user if user is not None else text)
         self.base.pending_notice_agent.append(text)
         self.base.save(self.state_path)
 

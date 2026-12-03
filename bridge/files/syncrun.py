@@ -34,6 +34,14 @@ from .synctransport import CHUNK, SyncTransport  # noqa: F401 (CHUNK re-export)
 
 log = logging.getLogger("bridge.syncrun")
 
+
+def _prompts():
+    """The prompt texts, imported late. Nothing else in files/ reaches into
+    agent/, and a module-level import is one cycle away from breaking it."""
+    from ..agent import prompts
+    return prompts
+
+
 #: The acts that actually put bytes on the wire, and therefore the ones that
 #: have to yield first. A REPORT or a TOMBSTONE touches nothing and pausing
 #: before one would only make a pass slower for no benefit.
@@ -515,8 +523,8 @@ class Pass:
     # wrapper, and callers use `self.reporter.first_report(...)` directly.
 
 
-    def note(self, text: str) -> None:
-        self.reporter.note(text)
+    def note(self, text: str, user: str | None = None) -> None:
+        self.reporter.note(text, user)
 
     def notices_delivered(self, texts: list) -> None:
         self.reporter.notices_delivered(texts)
@@ -777,16 +785,20 @@ class Pass:
                 self.base.latched[dec.key] = dec.reason
                 done["latched"] += 1
                 if applicable:
+                    # NOT "the user has already confirmed": this is queued
+                    # now and delivered at the start of the NEXT turn, which
+                    # is Continue's only if they pressed it. The turn says
+                    # which it is (machine.toml `sync.resume`).
                     self.note(
                         f"SYNC CONFLICT {rel} -- {dec.reason}. The user's "
                         f"version is kept, here and on their machine. Yours is "
                         f"preserved at {mine}, with the ancestor both came "
                         f"from beside it. Merge the two: read the current "
                         f"file, then that copy, then the ancestor, and keep "
-                        f"both changes where they do not contradict. The user "
-                        f"has already confirmed they are finished with the "
-                        f"file, so do not ask them again -- say what each side "
-                        f"changed and what you kept.")
+                        f"both changes where they do not contradict -- say "
+                        f"what each side changed and what you kept.",
+                        user=_prompts().text("machine.sync.conflict_user",
+                                             rel=rel))
                 else:
                     # "Merge the two" would send the agent looking for a file
                     # that's a directory on one side; this needs a human
@@ -797,7 +809,9 @@ class Pass:
                         f"applied and nothing was deleted. Your side is "
                         f"preserved at {mine}. Sync for this path is stopped "
                         f"until the user decides which shape it should have; "
-                        f"every other path keeps syncing.")
+                        f"every other path keeps syncing.",
+                        user=_prompts().text("machine.sync.shape_user",
+                                             rel=rel))
 
                 if applicable:
                     assert g is not None  # true whenever applicable is

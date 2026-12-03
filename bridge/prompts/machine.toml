@@ -112,9 +112,16 @@ inside that -- never a drive root.'''
 # with what you were doing" is only right when the halt cut a task short: on
 # 2026-10-03 the person pressed Stop on an 80-second command, a conflict
 # halted the idle session, and Continue ran the stopped command again.
-resume = '''Resolve the sync conflict: merge your copy (`mine.N`) with the user's as your instructions say. Then carry on with what you were doing ONLY if the conflict interrupted a task you had not finished; if that task was already done, stop after the merge.'''
+resume = '''The user pressed Continue: they have finished with the file, and it no longer refuses your writes. Do not ask them again, and do not call sync_resolve. Resolve the sync conflict: merge your copy (`mine.N`) with the user's as your instructions say. Then carry on with what you were doing ONLY if the conflict interrupted a task you had not finished; if that task was already done, stop after the merge.'''
 
-resume_after_stop = '''Resolve the sync conflict: merge your copy (`mine.N`) with the user's as your instructions say. The user STOPPED your last task -- do not restart it or anything it was doing. Stop after the merge.'''
+resume_after_stop = '''The user pressed Continue: they have finished with the file, and it no longer refuses your writes. Do not ask them again, and do not call sync_resolve. Resolve the sync conflict: merge your copy (`mine.N`) with the user's as your instructions say. The user STOPPED your last task -- do not restart it or anything it was doing. Stop after the merge.'''
+
+# What the PERSON at the keyboard reads about a conflict, in the transcript.
+# Not the agent's text: that one says "yours is preserved at <host path>,
+# merge the two", and shown verbatim it addressed the user in the third
+# person with a path they cannot open (VM test, 2026-12-03).
+conflict_user = '''{rel}: you and the agent both changed it. Your version is kept and the agent's is saved. Press Continue when you have finished with the file, and the agent will merge the two.'''
+shape_user = '''{rel} is a file on one side and a folder on the other, so nothing was changed on either. Sync for that one path is stopped until you tell the agent which it should be.'''
 
 # prepended to the user's message, once, when a conversation commits to a
 # folder on a machine this bridge is not mirroring.
@@ -187,9 +194,12 @@ not from the user. By then:
 2. Yours is at `{conflicts}/<path>/mine.N`, with `base.N` beside it -- the
    common ancestor, so a real three-way merge. Absolute, and one level ABOVE
    your working directory.
-3. The path is refusing your writes: the bridge drops them.
-4. The user already pressed Continue, which lifted the refusal. **Do not ask
-   them again** -- that press was the answer.
+3. The path is refusing your writes -- the bridge drops them -- until the
+   user presses Continue on the bar the conflict raised. That press is their
+   answer that they have finished with the file -- **do not ask them again**.
+4. If the turn says they pressed Continue, the refusal is lifted: merge. If
+   they sent a message instead, they have not answered yet: leave that file
+   alone and do the rest of what they asked.
 
 What to do:
 

@@ -306,8 +306,11 @@ async def test_the_preamble_says_writing_again_is_not_an_option(b):
     b.connection.synccoord.agent_notices = ["SYNC CONFLICT a.c"]
     out = await b.turn_runner.with_sync_preamble("go on")
     assert "REFUSES your writes" in out
-    assert "sync_resolve" in out
-    assert "finished with the file" in out
+    assert "Continue" in out, "names what lifts the refusal"
+    # It used to end "ask the user whether they have finished with the
+    # file" -- the second question the standing rule forbids, since pressing
+    # Continue is that answer.
+    assert "whether they have finished" not in out
 
 
 async def test_a_notice_is_not_repeated_on_every_turn(b):
