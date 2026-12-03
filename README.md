@@ -39,15 +39,19 @@ $0.11.*
 It wrote `TEMPCONV.VBS` instead, tested both conversion directions by driving
 the script's dialogs from the keyboard, and listed what it had not tested.*
 
-## Requirements
+## Minimum requirements
 
 **Windows 98 machine** (runs the client):
 
 - Windows 95 OSR2 or later. Developed and tested on Windows 98 SE.
-- 16 MB of RAM or more.
+- Pentium MMX 200 MHz.
+- 32 MB of RAM. About 8–12 MB of that is free after boot, and Windows 98
+  swaps to a slow IDE disk, so the client keeps its memory use small and
+  bounded.
 - About 1 MB of free disk space.
-- TCP/IP configured, with the modern machine reachable on the LAN
-  (the bridge listens on port 7890 by default).
+- TCP/IP, with the modern machine reachable on the LAN (the bridge listens
+  on port 7890 by default). Designed for a 10 Mbit/s LAN (about 750 KB/s)
+  and usable down to dial-up speeds (about 5 KB/s).
 
 **Modern machine** (runs the bridge; Linux, macOS or Windows):
 
@@ -58,23 +62,6 @@ the script's dialogs from the keyboard, and listed what it had not tested.*
 - `pipx` or `uv`.
 
 [docs/GUIDE.md](docs/GUIDE.md) has the full setup.
-
-## Hardware the client is designed for
-
-These are the targets the client is built and measured against, not the
-minimum to run it:
-
-- **Pentium MMX 200 MHz with 32 MB of RAM**, of which 8–12 MB is free after
-  boot. Windows 98 swaps to a slow IDE disk, so the client keeps its memory
-  use small and bounded.
-- **10 Mbit/s Ethernet (about 750 KB/s), down to dial-up (about 5 KB/s).**
-  The bridge does all text processing and sends the client pre-formatted
-  output. Both directions are deflate-compressed: the bridge at a high
-  level, the client at level 1, because compressing costs the 200 MHz CPU
-  far more than decompressing.
-- **Built with Open Watcom 2.0**, C++98, ANSI Win32 API only. The client
-  imports nothing that exists only on Windows NT: a single NT-only import
-  stops the program from loading on Windows 9x before any of its code runs.
 
 ## Download
 
