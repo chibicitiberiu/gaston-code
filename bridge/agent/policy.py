@@ -289,11 +289,11 @@ TOOL_CATS = {
     # `shot` does and transforms it on this side.
     "mcp__machine__ocr": (K.SCREEN_SEE,),
     "mcp__machine__input": (K.SCREEN_DRIVE,),
-    # Reading what was last copied is seeing the machine; replacing it is
-    # driving it, and the person at the keyboard cannot get back what it
-    # overwrote. SCREEN_DRIVE is also not in GRANTABLE, so "allow for this
-    # chat" never lifts a clipboard write.
-    "mcp__machine__get_clipboard": (K.SCREEN_SEE,),
+    # Both ask, as driving does: a read can return a copied password
+    # (decided 2026-12-03), and a write overwrites what the person cannot
+    # get back. SCREEN_DRIVE is also not in GRANTABLE, so "allow for this
+    # chat" never lifts either.
+    "mcp__machine__get_clipboard": (K.SCREEN_DRIVE,),
     "mcp__machine__set_clipboard": (K.SCREEN_DRIVE,),
 }
 

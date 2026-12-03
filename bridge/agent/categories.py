@@ -734,12 +734,15 @@ def classify(ctx: Ctx, tool: str, args: dict | None) -> Verdict:
     if verb in _STATE:
         v.add(READ, _t("state"))
         return v
-    # The clipboard keeps its screen categories (whether reading it should
-    # ask is the person's call) but says what it touches: "looks at the
-    # screen" for a clipboard read hid that a copied password can be read
-    # (VM test, tools U5).
+    # The clipboard says what it touches: "looks at the screen" for a
+    # clipboard read hid that a copied password can be read (VM test,
+    # tools U5).
     if verb == "get_clipboard":
-        v.add(SCREEN_SEE, _t("clip_read"))
+        # ASKED, as driving is (decided 2026-12-03, VM test Q9): a clipboard
+        # often holds a copied password, and "looking at the screen" was
+        # free in every mode. Filed under screen_drive rather than a new
+        # category, which would need the client's mirrored table to grow.
+        v.add(SCREEN_DRIVE, _t("clip_read"))
         return v
     if verb == "set_clipboard":
         v.add(SCREEN_DRIVE, _t("clip_write"))
