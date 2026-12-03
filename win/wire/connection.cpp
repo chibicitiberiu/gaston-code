@@ -5,6 +5,9 @@
 #include "core/rate.h"
 #include "miniz.h"
 
+/* How long connect() may hold the UI thread. See Connection::connect. */
+#define CONNECT_WAIT_MS 3000
+
 /* One queued outbound frame: already encoded, owned by the queue. */
 struct Connection::OutItem
 {
@@ -529,11 +532,56 @@ bool Connection::connect(const char *host, int port)
     addr.sin_port = htons((u_short)port);
     addr.sin_addr.s_addr = ip;
 
+    /* BOUNDED, because this runs on the UI thread (Reconnector's timer).
+     *
+     * A blocking connect to an address nobody answers waits out Winsock's
+     * SYN retries -- about thirty seconds, measured on a scratch guest
+     * 2026-12-03 -- and the window does not paint, its menus do not open,
+     * and the Options dialog that would fix the address cannot be reached.
+     * With a 15s backoff between attempts that is a client frozen two
+     * thirds of the time whenever the bridge's machine is off.
+     *
+     * So: non-blocking, select() for CONNECT_WAIT_MS, then back to blocking
+     * before anything else sees the socket -- the reader and sender assume
+     * it. A host that is reachable answers a SYN in well under a second on
+     * any link this runs over. Winsock 1.1 only; nothing here is NT-only.
+     * Not yet asynchronous: BACKLOG 49. */
+    unsigned long nonblock = 1;
+    ioctlsocket(m_sock.get(), FIONBIO, &nonblock);
+    int err = 0;
     if (::connect(m_sock.get(), (struct sockaddr *)&addr, sizeof(addr)) ==
         SOCKET_ERROR)
     {
-        rc_log("net: connect to %s:%d failed: %d", host, port,
-               WSAGetLastError());
+        err = WSAGetLastError();
+        if (err == WSAEWOULDBLOCK)
+        {
+            fd_set wr, ex;
+            FD_ZERO(&wr);
+            FD_ZERO(&ex);
+            FD_SET(m_sock.get(), &wr);
+            FD_SET(m_sock.get(), &ex);
+            struct timeval tv;
+            tv.tv_sec = CONNECT_WAIT_MS / 1000;
+            tv.tv_usec = (CONNECT_WAIT_MS % 1000) * 1000;
+            int ready = select(0, NULL, &wr, &ex, &tv);
+            if (ready > 0 && FD_ISSET(m_sock.get(), &wr))
+                err = 0;
+            else if (ready == 0)
+                err = WSAETIMEDOUT;
+            else
+            {
+                int len = sizeof(err);
+                if (getsockopt(m_sock.get(), SOL_SOCKET, SO_ERROR,
+                               (char *)&err, &len) != 0 || err == 0)
+                    err = WSAECONNREFUSED;
+            }
+        }
+    }
+    unsigned long block = 0;
+    ioctlsocket(m_sock.get(), FIONBIO, &block);
+    if (err != 0)
+    {
+        rc_log("net: connect to %s:%d failed: %d", host, port, err);
         m_sock.reset();
         setState(RC_FAILED);
         return false;
