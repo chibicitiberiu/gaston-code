@@ -16,6 +16,7 @@ timed_out = "Nobody answered the permission request on the user's machine within
 # To the PERSON.
 grant_note = "This chat: lets {what} happen without asking again, until this chat's mode changes."
 grant_subject = "running {path}"
+grant_folder = "changing files in {path} and the folders inside it"
 # A path tool reaching into a conversation folder another MACHINE owns,
 # under a bridge several machines share (VM test N2). Refused, not asked:
 # it is not this person's to approve.

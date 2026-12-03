@@ -164,7 +164,26 @@ def summary(mode: Mode) -> str:
 #: bridge does not know which window a step list will reach until the guest
 #: resolves it, and a grant over every window is the blanket licence the
 #: red team warned about. Until the guest reports the target, it asks.
-GRANTABLE = (K.FILES_WORK, K.RUN_WORK, K.RUN_BUILT)
+GRANTABLE = (K.FILES_WORK, K.FILES_ELSE, K.RUN_WORK, K.RUN_BUILT)
+#: Granted only with a subject, and then for that folder and below.
+_SCOPED = (K.FILES_ELSE,)
+
+
+def covers(grant: str, key: str) -> bool:
+    """Does the grant `grant` cover the grant key or finding `key`
+    ("cat" or "cat:subject")? A scoped category's grant covers its folder
+    and everything under it; the others cover their subject exactly, or
+    the whole category when granted without one."""
+    gcat, _, gsub = str(grant).partition(":")
+    kcat, _, ksub = str(key).partition(":")
+    if gcat != kcat:
+        return False
+    if gcat in _SCOPED:
+        if not gsub or not ksub:
+            return False
+        g = gsub.rstrip("\\/")
+        return ksub == g or ksub.startswith((g + "\\", g + "/"))
+    return not gsub or gsub == ksub
 
 
 
@@ -184,11 +203,8 @@ class Decision:
 def _granted(hit: K.Hit, grants: Iterable) -> bool:
     if hit.cat not in GRANTABLE or hit.doubt:
         return False
-    for g in grants or ():
-        cat, _, subject = str(g).partition(":")
-        if cat == hit.cat and (not subject or subject == hit.subject):
-            return True
-    return False
+    key = f"{hit.cat}:{hit.subject}" if hit.subject else hit.cat
+    return any(covers(g, key) for g in grants or ())
 
 
 def decide(mode: Mode, verdict: K.Verdict, grants: Iterable = ()) -> Decision:
@@ -234,8 +250,10 @@ def grant_keys(decision: Decision) -> list:
     for h in decision.hits:
         if h.cat not in GRANTABLE or h.doubt:
             return []
-        key = f"{h.cat}:{h.subject}" if h.cat == K.RUN_BUILT and h.subject \
-            else h.cat
+        if h.cat in _SCOPED and not h.subject:
+            return []                 # outside, but no folder it may cover
+        key = f"{h.cat}:{h.subject}" if h.cat in (K.RUN_BUILT, *_SCOPED) \
+            and h.subject else h.cat
         if key not in keys:
             keys.append(key)
     return keys

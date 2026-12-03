@@ -249,3 +249,14 @@ def test_the_clipboard_says_it_is_the_clipboard():
     write = run("set_clipboard", {"text": "x"})
     assert cats(read) == {"screen_see"} and cats(write) == {"screen_drive"}
     assert all("clipboard" in h.rule for h in read.hits + write.hits)
+
+
+@pytest.mark.parametrize("path,folder", [
+    ("C:\\Proj\\sub\\x.txt", "C:\\PROJ\\SUB"),
+    ("C:\\x.txt", ""),                  # a drive's root
+    ("C:\\NEWDIR", ""),                 # would be the whole drive
+    ("C:\\WORK\\LOGTEST", ""),          # C:\WORK holds the work folder
+])
+def test_a_write_outside_names_the_one_folder_a_grant_may_cover(path, folder):
+    v = run("put_file", {"path": path, "content": "x"})
+    assert [(h.cat, h.subject) for h in v.hits] == [("files_else", folder)]

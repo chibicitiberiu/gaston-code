@@ -379,3 +379,26 @@ def test_every_tool_the_session_offers_has_categories():
     from bridge.agent.session import TOOLS
     outside = {"Read", "Glob", "Grep", "ExitPlanMode"}
     assert {t for t in TOOLS if t not in outside} <= set(P.TOOL_CATS)
+
+
+def test_this_chat_outside_the_work_folder_covers_one_folder_and_below():
+    """Manual asked once per call outside the work folder -- seven Allows
+    for one small job in one folder -- and offered no grant (VM test,
+    tools U1). Now "This chat" covers the folder the change landed in."""
+    m = P.preset("manual")
+    sub = verdict(hit(K.FILES_ELSE, subject="C:\\PROJ\\SUB"))
+    keys = P.grant_keys(P.decide(m, sub))
+    assert keys == ["files_else:C:\\PROJ\\SUB"]
+    g = set(keys)
+    deeper = verdict(hit(K.FILES_ELSE, subject="C:\\PROJ\\SUB\\DEEP"))
+    sibling = verdict(hit(K.FILES_ELSE, subject="C:\\PROJ\\SUBX"))
+    parent = verdict(hit(K.FILES_ELSE, subject="C:\\PROJ"))
+    assert P.decide(m, sub, g).value == P.ALLOW
+    assert P.decide(m, deeper, g).value == P.ALLOW
+    assert P.decide(m, sibling, g).value == P.ASK      # not a prefix match
+    assert P.decide(m, parent, g).value == P.ASK
+    # A permanent delete there still asks: PURGE is not grantable.
+    purge = verdict(hit(K.FILES_ELSE, subject="C:\\PROJ\\SUB"), hit(K.PURGE))
+    assert P.decide(m, purge, g).value == P.ASK
+    # And a scoped grant can never be had without its folder.
+    assert not P.covers("files_else", "files_else:C:\\PROJ\\SUB")

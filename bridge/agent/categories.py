@@ -314,7 +314,26 @@ class _Classifier:
             # false of it.
             self.v.add(FILES_ELSE, _t("top_level", path=token))
         else:
-            self.v.add(FILES_ELSE, _t("elsewhere", path=token))
+            self.v.add(FILES_ELSE, _t("elsewhere", path=token),
+                       subject=self._grant_folder(what))
+
+    def _grant_folder(self, resolved: str) -> str:
+        """The folder "This chat" may cover for a write to `resolved`.
+
+        Manual mode asked once per call outside the work folder -- seven
+        Allows for one small job in one folder (VM test, tools U1) -- and
+        offered no grant at all. A grant is scoped to the folder the change
+        lands in, and never to a drive's root or to a folder holding the
+        work folder (C:\\WORK holds every conversation's), where it would
+        cover far more than the person was looking at.
+        """
+        sep = self.g.sep
+        folder = self._norm(resolved).rstrip(sep).rsplit(sep, 1)[0]
+        if sep not in folder.rstrip(sep):
+            return ""                                   # a drive's root
+        if (self.root.norm + sep).startswith(folder.rstrip(sep) + sep):
+            return ""                                   # holds the work folder
+        return folder
 
     # --- shell command lines ---------------------------------------------
 

@@ -84,6 +84,8 @@ def _grant_words(key: str) -> str:
     """What one grant key lets happen, for the request block above the
     bar -- "This chat" on the button is only as good as this sentence."""
     cat, _, subject = key.partition(":")
+    if subject and cat == "files_else":
+        return prompts.text("policy.grant_folder", path=subject)
     if subject:
         return prompts.text("policy.grant_subject", path=subject)
     return prompts.text(f"policy.cat.{cat}")
@@ -617,7 +619,7 @@ class PermissionDesk:
     def _covered(self, prompt: PendingPrompt) -> bool:
         have = set(getattr(self._guest, "grants", ()) or ())
         return bool(prompt.grants) and all(
-            k in have or k.partition(":")[0] in have for k in prompt.grants)
+            any(policy.covers(g, k) for g in have) for k in prompt.grants)
 
     def _settle_granted(self) -> None:
         """Queued bars the grant just given covers are answered with it --
