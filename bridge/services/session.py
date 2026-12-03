@@ -286,6 +286,15 @@ class SessionService:
         guest.grants = set()
         guest.recent_prompts = []
         guest.mode_before_plan = ""
+        # The sync notices waiting for the agent belong to the conversation
+        # being left. Kept, they opened the NEXT chat's first turn -- which
+        # the CLI then titled "[Automatic message ..." -- and that agent told
+        # its user sync had stopped (VM test, 2026-12-03). The durable copy
+        # stays in the old folder's baseline, and the next pass there
+        # re-reports it (`agent_notices` in every pass result).
+        sc = getattr(guest, "synccoord", None)
+        if sc is not None:
+            sc.agent_notices = []
         guest.mode_id = policy.default_mode(guest)
         prefs = getattr(guest, "prefs", None)
         model = str(getattr(prefs, "general_model", "") or "")

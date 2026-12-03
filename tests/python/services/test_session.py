@@ -495,3 +495,15 @@ async def test_a_conversation_opened_but_not_spoken_in_is_not_invented(
     with patch("bridge.agent.sessions.listing", return_value=[]):
         await svc.send_sessions(g)
     assert _rows_sent(conn) == []
+
+
+def test_a_new_chat_does_not_inherit_the_last_ones_sync_notices(mock_deps):
+    """They opened the next chat's first turn, gave it its title, and its
+    agent told the user sync had stopped (VM test, 2026-12-03)."""
+    conn, pres, ws, opt, ge, conv = mock_deps
+    svc = SessionService(conn, pres, ws, opt, ge, conv)
+    g = DummyGuest()
+    g.synccoord = MagicMock()
+    g.synccoord.agent_notices = ["SYNC HAS STOPPED -- guest scan returned no_root"]
+    svc.reset_chat_policy(g)
+    assert g.synccoord.agent_notices == []
