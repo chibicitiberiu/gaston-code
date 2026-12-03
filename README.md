@@ -100,6 +100,40 @@ search and others). They run on the bridge machine, in a folder that is
 mirrored to the Windows 98 machine. Bash on the bridge
 machine is subject to the same permission modes.
 
+## Development tools on the Windows 98 machine
+
+When it connects, the client checks for the tools below and reports what it
+finds. The agent is told which ones are installed and what each is for,
+and it can fetch usage notes for a tool before using it (`toolnote`).
+The compilers, linkers and make programs of a detected tool (`cl`,
+`javac`, `wcc386`, `tcc`, ...) count as trusted programs in the permission
+modes: in "Free in work folder" and Auto they run without asking when
+they only touch the work folder.
+
+| Tool | Kind | Looked for at (default paths, or the environment variable) | Tested |
+|---|---|---|---|
+| COMMAND.COM | shell | `COMSPEC`, `C:\WINDOWS\COMMAND.COM` | Yes, QEMU and real hardware |
+| 4DOS | shell | `C:\4DOS\4DOS.COM` | No |
+| Microsoft Visual C++ 6.0 | C/C++ | `MSVCDIR`, `...\Microsoft Visual Studio\VC98\Bin\CL.EXE`, `C:\MSDEV`, `C:\MSVC` | Yes, real hardware |
+| Open Watcom C/C++ 1.9 | C/C++ | `WATCOM`, `C:\WATCOM`, `C:\OW` | Yes, QEMU |
+| Sun JDK 1.1 | Java | `JAVA_HOME`, `C:\JDK1.1.x`, `C:\JAVA`, Java WorkShop 2.0 | Yes, real hardware (JDK 1.1.3) |
+| Windows Script Host (CScript) | VBScript, JScript | `C:\WINDOWS\COMMAND\CSCRIPT.EXE` and others | Yes, QEMU (WSH 5.0) |
+| DJGPP | C/C++ (32-bit DOS) | `DJGPP`, `C:\DJGPP` | No |
+| Turbo C / Turbo C++ | C/C++ (16-bit DOS) | `C:\TC`, `C:\TURBOC` | No |
+| Borland C++ | C/C++ (DOS, Win16) | `C:\BORLANDC`, `C:\BC5`, `C:\BC45` | No |
+| Turbo Pascal | Pascal | `C:\TP` | No |
+| MASM | x86 assembler | `C:\MASM`, `C:\MASM611` | No |
+| TASM | x86 assembler | `C:\TASM` | No |
+| QBasic | BASIC interpreter | `C:\WINDOWS\COMMAND\QBASIC.EXE`, `C:\DOS` | No |
+| DEBUG | debugger, assembler | `C:\WINDOWS\COMMAND\DEBUG.EXE` | No |
+| PKZIP / PKUNZIP | archiver | `C:\PKZIP`, `C:\WINDOWS\COMMAND` | No |
+
+"No" means the bridge has a description of the tool but its usage has not
+been checked on a real machine. If a tool is installed somewhere else,
+add its path to `tools_detect.ini` beside `GASTON.EXE`. The agent can still
+run programs that are not in this list through `exec`; it is just not told
+about them in advance.
+
 ## Minimum requirements
 
 **Windows 98 machine** (runs the client):
