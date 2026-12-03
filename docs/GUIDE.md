@@ -181,8 +181,9 @@ often you are asked; `Manual` asks every time, and is where to start.
 
 Each conversation gets a folder on the machine, and its contents are
 mirrored to the bridge host. What is left out of that mirror is listed in
-`.gastonignore`, a file in that same folder -- **Work > Edit ignore list**
-opens it in Notepad. Any `.gitignore` you put there is read as well.
+`.gastonignore`, a file in that same folder. The folder button at the
+bottom right of the window -- it shows the folder's path -- has **Edit
+ignore list**, which opens it in Notepad. Any `.gitignore` you put there is read as well.
 
 ## 6. gremote, which is optional
 

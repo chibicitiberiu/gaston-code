@@ -359,7 +359,8 @@ class WorkspaceService:
                     + " on your machine.")
             if seeded:
                 text += (" What stays behind is listed in .gastonignore"
-                         " there; Work > Edit ignore list opens it.")
+                         " there: the folder button, bottom right, then"
+                         " Edit ignore list.")
             await self.write_block(guest, H.notice(text))
         if not path:
             # No notice for the agent here: `with_sync_preamble` only runs
@@ -432,7 +433,8 @@ class WorkspaceService:
             text = "This conversation works in " + path + " on your machine."
             if seeded:
                 text += (" What stays behind is listed in .gastonignore"
-                         " there; Work > Edit ignore list opens it.")
+                         " there: the folder button, bottom right, then"
+                         " Edit ignore list.")
             await self.write_block(guest, H.notice(text))
 
         if not guest.conv_id and guest.claude:
