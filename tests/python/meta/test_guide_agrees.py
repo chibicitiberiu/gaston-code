@@ -121,3 +121,28 @@ def test_the_guide_install_line_asks_for_the_source_sdk(guide):
     the entire point of the release this guide documents."""
     assert "PIP_NO_BINARY=claude-agent-sdk" in guide
     assert "UV_NO_BINARY_PACKAGE" in guide
+
+
+def _reg_heredocs():
+    """Every .REG body the release and development generators write."""
+    tools = os.path.join(conftest.REPO, "tools", "gen")
+    for name in ("mkrelease.sh", "mktools-iso.sh"):
+        text = _read(os.path.join(tools, name))
+        for body in re.findall(r"<<'REG'\n(.*?)\nREG\n", text, re.S):
+            yield name, body
+
+
+def test_a_reg_file_escapes_the_backslashes_in_its_values():
+    """REGEDIT4 escapes a backslash inside a quoted value; the key path in
+    brackets is literal. Get it wrong and Windows 98's regedit imports
+    nothing at all -- exit 0, no value, no message. GREMOTE.REG shipped
+    that way, so gremote never autostarted for anyone following its README
+    (BACKLOG 43): measured on a scratch guest 2026-12-03, the RunServices
+    key held no GastonRemote value after the import."""
+    found = list(_reg_heredocs())
+    assert len(found) >= 2, "both generators should write a .REG"
+    for name, body in found:
+        for value in re.findall(r'^"[^"]*"="(.*)"\s*$', body, re.M):
+            # Every backslash in a value must be one of a pair.
+            assert re.fullmatch(r'(?:[^\\]|\\\\)*', value), (
+                f"{name}: unescaped backslash in REG value {value!r}")

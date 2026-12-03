@@ -335,11 +335,18 @@ step_ms=120000
 ; because turning it on changes how the hardware behaves.
 INI
 
+# A REGEDIT4 string value escapes its backslashes, the key path does not.
+# Written "C:\GREMOTE\GREMOTE.EXE" with single ones, Windows 98's regedit
+# imported NOTHING -- exit 0, no value, no message -- so this entry never
+# existed and gremote never autostarted for anyone following the README
+# (BACKLOG 43, measured on a scratch guest 2026-12-03). mktools-iso.sh's
+# copy for the development guest always had them doubled, which is why
+# autostart was proven there and never here.
 cat > "$R/GREMOTE.REG" <<'REG'
 REGEDIT4
 
 [HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\RunServices]
-"GastonRemote"="C:\GREMOTE\GREMOTE.EXE"
+"GastonRemote"="C:\\GREMOTE\\GREMOTE.EXE"
 REG
 
 cat > "$R/README.TXT" <<'INI'
