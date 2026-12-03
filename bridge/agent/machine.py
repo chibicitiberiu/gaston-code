@@ -452,7 +452,7 @@ def system_prompt(h: dict, workdir: str, sync_dir: str | None = None,
     and replacing it to say a few sentences about an old PC would be a very
     poor trade.
     """
-    return prompts.text(
+    text = prompts.text(
         "machine.system.text",
         describe=describe(h),
         workdir=workdir,
@@ -460,3 +460,10 @@ def system_prompt(h: dict, workdir: str, sync_dir: str | None = None,
                                        planned),
         tools_block=tools_block(tools or [], path),
     ).strip()
+    # SAID WHY, when the person switched screen control off. The tools are
+    # simply absent then, and the agent could only report "No such tool
+    # available" and guess they "would need to come back" -- never naming
+    # the setting that brings them back (VM test, tools U3).
+    if str((h or {}).get("automation", "")) == "0":
+        text += "\n\n" + prompts.text("machine.screen.off").strip()
+    return text

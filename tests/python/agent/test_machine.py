@@ -1099,3 +1099,13 @@ def test_the_turn_continue_starts_is_where_the_confirmation_is_said():
         # Continue already released the path; calling sync_resolve after it
         # put a second Allow in front of the user (VM test, 2026-12-03).
         assert "do not call sync_resolve" in t, key
+
+
+def test_screen_control_off_is_explained_to_the_agent():
+    """With "Let it use this screen" off the screen tools are just absent,
+    and the agent could only say they "would need to come back" -- never
+    which setting brings them back (VM test, tools U3)."""
+    off = system_prompt({**HELLO, "automation": "0"}, "/work")
+    on = system_prompt({**HELLO, "automation": "2"}, "/work")
+    assert "Let it use this screen" in off and "Configure" in off
+    assert "Let it use this screen" not in on
