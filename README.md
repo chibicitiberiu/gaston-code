@@ -39,6 +39,67 @@ $0.11.*
 It wrote `TEMPCONV.VBS` instead, tested both conversion directions by driving
 the script's dialogs from the keyboard, and listed what it had not tested.*
 
+## Tools
+
+The agent works on the Windows 98 machine through these tools. Whether a
+tool call asks first or runs without asking depends on the permission
+mode chosen in the client (Configure > What can run without asking).
+`sync_status` and `toolnote` only read the bridge's own data and never
+ask.
+
+**Commands and programs**
+
+| Tool | What it does |
+|---|---|
+| `exec` | Runs a command in the machine's shell and returns its output, up to 32 KB. |
+| `launch` | Starts a program that opens a window and returns without waiting for it to exit. |
+| `ps` | Lists running programs. |
+| `kill` | Ends a program by process id. Some system processes are refused. |
+
+**Files**
+
+| Tool | What it does |
+|---|---|
+| `get_file` | Reads a file from any path. |
+| `put_file` | Writes a file to any path, creating missing folders. |
+| `list_dir` | Lists one folder: names, sizes, which entries are folders. |
+| `drives` | Lists drive letters, drive types and free space. |
+| `mkdir` | Creates a folder and any missing parent folders. |
+| `copy` | Copies a file or folder, to any drive. Does not overwrite unless asked to. |
+| `move` | Moves or renames a file or folder, to any drive. Does not overwrite unless asked to. |
+| `delete` | Deletes a file or folder to the Recycle Bin, or permanently if asked to. |
+| `rmdir` | Removes an empty folder. |
+
+**Synchronisation**
+
+| Tool | What it does |
+|---|---|
+| `sync_status` | Reports which files did not reach the Windows 98 machine, and why. |
+| `sync_resolve` | Clears a sync conflict after the user has finished with the file. |
+
+**Screen** (offered only when Configure > Let it use this screen is on,
+which is off by default)
+
+| Tool | What it does |
+|---|---|
+| `ui` | Lists the windows and controls on screen, with their text and a selector for each. |
+| `input` | Clicks, types and presses keys, as a list of steps run in order on the machine. |
+| `shot` | Takes a screenshot. |
+| `ocr` | Reads text from screen pixels, for programs that draw their own text. |
+| `get_clipboard` | Reads the clipboard text. |
+| `set_clipboard` | Replaces the clipboard text. |
+
+**Other**
+
+| Tool | What it does |
+|---|---|
+| `toolnote` | Returns tested notes on driving a specific compiler, shell or tool found on the machine. |
+
+The agent also has Claude Code's own tools (Read, Write, Edit, Bash, web
+search and others). They run on the bridge machine, in a folder that is
+mirrored to the Windows 98 machine. Bash on the bridge
+machine is subject to the same permission modes.
+
 ## Minimum requirements
 
 **Windows 98 machine** (runs the client):
