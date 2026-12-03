@@ -54,16 +54,13 @@ The application icon is a monitor with a mop-haired figure in a green
 turtleneck on the screen. It is our own drawing, a wink at the character
 rather than a copy of Franquin's art.
 
-## Constraints that shape everything
+## Minimum requirements
 
 - **32MB RAM**, ~8–12MB free after boot. Win98 swaps on a period IDE disk, so
   working-set size matters more than CPU.
-- **Pentium MMX 200MHz.** Compression is a tradeoff, not a freebie.
+- **Pentium MMX 200MHz.**
 - **10Mbps LAN (~750 KB/s), sometimes dialup (~5 KB/s).** Bandwidth is a
   first-class design input.
-- **Open Watcom 2.0**, C++98 with its STL, ANSI Win32 APIs only. Nothing
-  NT-only, ever: one NT-only static import kills the image at load,
-  before `WinMain`, with no log written.
 
 ## Layout
 
