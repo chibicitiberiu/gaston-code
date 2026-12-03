@@ -110,6 +110,8 @@ process on the box. Set it in your shell profile, or in a systemd unit's
 start** on an outward `--host` with no secret, or with the placeholder
 this project ships.
 
+**One bridge and one `--cwd` per person.** Every machine connected to a bridge works under its `--cwd`, and an agent on one can read the other machines' conversation folders there.
+
 **`--cwd` should be a small, dedicated directory.** It is also the tree
 that gets mirrored to the Win98 machine, file by file, over a 10 Mbit
 link. Pointing it at a large repository means mirroring that repository.
