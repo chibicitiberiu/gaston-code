@@ -13,6 +13,7 @@ import logging
 import os
 from typing import TYPE_CHECKING, Any
 
+from ..agent import prompts
 from ..files import caps as C
 from ..files import manifest
 from ..files import paths as P
@@ -265,11 +266,12 @@ class SyncService:
             else "File synchronisation has stopped and is not copying "
             "anything in either direction."
         )
-        text = (
-            f"{what}\n\n{reason}\n\nNothing has been changed on either "
-            f"side. Files edited here and there will both be kept, and "
-            f"will reconcile once this is resolved."
-        )
+        # PLAIN FIRST, the bridge's own words last and labelled. The reason
+        # read as internals to the person and came before anything they
+        # could act on (VM test, sync U5). The agent is told the same
+        # reason in its own notice and can explain it.
+        text = prompts.text("machine.sync.stopped_user", what=what,
+                            reason=reason)
         if self.presentation:
             await self.presentation.write_block(guest, H.notice(text))
         sc = getattr(guest, "synccoord", None) or getattr(
