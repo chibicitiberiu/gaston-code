@@ -34,6 +34,10 @@ enum InputResult
     /* The foreground left the window the caller said it was typing into.
      * Checked before every keystroke; nothing more was sent. */
     INPUT_FOCUS_LOST,
+    /* The window's thread is not answering messages. Nothing was done:
+     * attaching to a hung thread's input queue can stall the caller with
+     * it, and did -- a ui lane that never stopped (VM test, sync B6). */
+    INPUT_NOT_RESPONDING,
     /* The cancel chord the driving indicator holds (automation/overlay.h).
      * NOTHING WAS TYPED. A synthesised keystroke fires a RegisterHotKey
      * hotkey exactly as a real one does, so without this the agent could

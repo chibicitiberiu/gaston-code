@@ -65,6 +65,7 @@ static const char *inputStatus(InputResult x)
     case INPUT_BAD_KEY:        return "bad_key";
     case INPUT_BAD_CHAR:       return "bad_char";
     case INPUT_FOCUS_LOST:     return "focus_lost";
+    case INPUT_NOT_RESPONDING: return "not_responding";
     case INPUT_REFUSED_CHORD:  return "refused_chord";
     default:                   return "failed";
     }
@@ -376,7 +377,12 @@ bool StepRunner::textPoint(HWND h, const StepTarget &t, DWORD budget,
      * system-wide on 9x, so another process's font can be measured here. */
     int lineH = 16;
     {
-        HFONT font = (HFONT)SendMessageA(h, WM_GETFONT, 0, 0);
+        /* Timed, like every other message sent to somebody else's
+         * window here: a plain SendMessage waits on a hung thread forever. */
+        DWORD_PTR got = 0;
+        HFONT font = SendMessageTimeoutA(h, WM_GETFONT, 0, 0,
+                                         SMTO_ABORTIFHUNG, 1000, &got)
+                     ? (HFONT)got : 0;
         HDC dc = GetDC(NULL);
         if (dc)
         {

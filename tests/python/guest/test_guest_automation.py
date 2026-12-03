@@ -55,7 +55,7 @@ def test_every_case_passes(verdicts):
 #: the three modifiers, and another F-key with all three must all still
 #: type, or the denylist has quietly taken an ordinary chord away from the
 #: agent.
-CASE_COUNT = 186
+CASE_COUNT = 187
 
 
 def test_every_case_ran(verdicts):

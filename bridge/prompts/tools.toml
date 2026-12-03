@@ -287,6 +287,8 @@ refused_chord = '''
 That chord is the keyboard shortcut that stops you driving this screen, so NOTHING was typed. It belongs to the person at the keyboard. If an application needs it, ask them to press it themselves.'''
 no_window = '''
 That window is gone.'''
+not_responding = '''
+That window is not responding, so nothing was done to it -- its program may be busy or hung. Wait and read the screen again; if it stays that way, ask the person before ending the program.'''
 no_text = '''
 No text was given.'''
 # NOTHING WAS TYPED, said first, because the alternative the agent will assume

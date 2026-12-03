@@ -2100,12 +2100,80 @@ void stepping(void)
     }
 }
 
+/* --wedge-child -- a window in ANOTHER process that never pumps.
+ *
+ * Input refuses this process's own windows, so the focus-on-a-hung-window
+ * case needs a second one. It makes its window and then sleeps: from then
+ * on every message to it waits on a thread that will not answer. Bounded,
+ * so a run that loses track of it does not leave it forever. */
+static int wedgeChild(void)
+{
+    WNDCLASSA wc;
+    memset(&wc, 0, sizeof(wc));
+    wc.lpfnWndProc = DefWindowProcA;
+    wc.hInstance = GetModuleHandleA(NULL);
+    wc.lpszClassName = "GastonWedgeChild";
+    RegisterClassA(&wc);
+    CreateWindowExA(0, "GastonWedgeChild", "wedged child",
+                    WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0, 120, 80,
+                    NULL, NULL, wc.hInstance, NULL);
+    Sleep(30000);
+    return 0;
+}
+
+/* A focus step on a window whose thread is hung refuses, promptly. It used
+ * to attach this thread's input to the hung one's and could stall with it:
+ * gremote's ui lane then would not stop (VM test, sync B6). */
+static void focusOnHung(void)
+{
+    char self[MAX_PATH];
+    char cmd[MAX_PATH + 32];
+    GetModuleFileNameA(NULL, self, sizeof(self));
+    rc_strf(cmd, sizeof(cmd), "\"%s\" --wedge-child", self);
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    memset(&pi, 0, sizeof(pi));
+    if (!CreateProcessA(NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))
+    {
+        say("input-focus-refuses-a-hung-window", false, "no child process");
+        return;
+    }
+    HWND h = NULL;
+    for (int i = 0; i < 50 && !h; i++)
+    {
+        Sleep(100);
+        h = FindWindowA("GastonWedgeChild", NULL);
+    }
+    static char detail[96];
+    if (!h)
+        rc_strf(detail, sizeof(detail), "the child made no window");
+    InputResult got = INPUT_FAILED;
+    DWORD ms = 0;
+    if (h)
+    {
+        Input in;
+        DWORD t0 = GetTickCount();
+        got = in.focus(h);
+        ms = GetTickCount() - t0;
+        rc_strf(detail, sizeof(detail), "result %d in %lu ms", (int)got,
+                (unsigned long)ms);
+    }
+    say("input-focus-refuses-a-hung-window",
+        h && got == INPUT_NOT_RESPONDING && ms < 3000, detail);
+    TerminateProcess(pi.hProcess, 0);
+    WaitForSingleObject(pi.hProcess, 5000);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+}
+
 typedef void (*Section)(void);
 
 static const Section SECTIONS[] =
 {
     grammar, globbing, matching, walking, resolving, hungWindows, watching,
-    inputRefusals, stepping, enrichment, capture
+    inputRefusals, focusOnHung, stepping, enrichment, capture
 };
 
 /* --type-into <class> <text> -- DELIVERY, which Wine cannot answer.
@@ -2358,6 +2426,8 @@ int main(int argc, char **argv)
      * here. See health() for why that difference is deliberate. */
     if (argc > 1 && !strcmp(argv[1], "--health"))
         return health();
+    if (argc > 1 && !strcmp(argv[1], "--wedge-child"))
+        return wedgeChild();
 
     (void)argc; (void)argv;
     for (unsigned i = 0; i < sizeof(SECTIONS) / sizeof(SECTIONS[0]); i++)

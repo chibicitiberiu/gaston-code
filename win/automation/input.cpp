@@ -118,6 +118,18 @@ InputResult Input::focus(HWND target)
     if (!top)
         top = target;
 
+    /* ASKED FIRST, before any attach. Attaching this thread's input to a
+     * hung one's can stall it with it: a focus step on a wedged window
+     * left gremote's ui lane unable to stop (VM test, sync B6). WM_NULL
+     * with SMTO_ABORTIFHUNG answers at once for a thread 9x already knows
+     * is hung, and within a second for one that is merely slow. */
+    {
+        DWORD_PTR alive = 0;
+        if (!SendMessageTimeoutA(top, WM_NULL, 0, 0, SMTO_ABORTIFHUNG,
+                                 1000, &alive))
+            return INPUT_NOT_RESPONDING;
+    }
+
     if (IsIconic(top))
         ShowWindow(top, SW_RESTORE);
     SetForegroundWindow(top);
