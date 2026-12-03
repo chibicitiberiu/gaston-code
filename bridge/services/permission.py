@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from typing import Any
 
 from ..agent import categories, policy, review
@@ -91,6 +92,30 @@ class PermissionService:
         self.workspace = workspace
         self.spawn = spawn or asyncio.create_task
 
+    def _foreign(self, guest, path: str) -> bool:
+        """Is `path` inside a conversation folder another machine owns?"""
+        cfg = getattr(self.workspace, "config", None)
+        conv = getattr(self.workspace, "conv", None)
+        base = getattr(cfg, "sync_dir", None)
+        mine = getattr(guest, "machine", "") or ""
+        if not base or conv is None or not mine:
+            return False
+        try:
+            target = os.path.realpath(path)
+            root = os.path.realpath(base)
+        except (OSError, ValueError):
+            return False
+        for local, machine in conv.folder_owners():
+            if machine == mine:
+                continue
+            folder = os.path.join(root, local)
+            try:
+                if os.path.commonpath([folder, target]) == folder:
+                    return True
+            except ValueError:
+                continue
+        return False
+
     def attach(
         self, guest: GuestSession, *, cwd: str | None = None
     ) -> PermissionDesk:
@@ -120,6 +145,7 @@ class PermissionService:
                 cli_path=getattr(
                     getattr(self.workspace, "config", None),
                     "claude_cli_path", None),
+                foreign=lambda path: self._foreign(guest, path),
             )
         return guest.perms
 

@@ -116,11 +116,15 @@ class PermissionDesk:
 
     def __init__(self, guest, *, cwd: str | None, write_block, send,
                 spawn, ensure_work=None, preview=None, fetch=None,
-                on_mode=None, cli_path: str | None = None) -> None:
+                on_mode=None, cli_path: str | None = None,
+                foreign=None) -> None:
         self._guest = guest
         #: Which Claude Code the CHECK reviewer spawns, threaded from the
         #: config so it cannot differ from the one the session runs.
         self._cli_path = cli_path
+        #: path -> True when it lies in another MACHINE's conversation
+        #: folder under the mirror. See `_refuse_foreign`.
+        self._foreign = foreign
         #: `async (kind, path) -> names | bytes | None`: what the classifier
         #: asks to see before it can judge a program ("ls" a folder, "get"
         #: a script). None: anything it asks for is doubt.
@@ -283,6 +287,32 @@ class PermissionDesk:
 
     # --- the callback claude_agent_sdk calls into ---------------------------
 
+    def _refuse_foreign(self, tool_name: str, args: dict) -> str | None:
+        """Why a path tool must not touch this path, if it is another
+        machine's.
+
+        Several machines on one bridge each get conversation folders side
+        by side under the one mirror root, and a new conversation's session
+        runs IN that root -- so one machine's agent read another's file and
+        nothing stopped it (VM test N2, 2026-12-03). Reads there now reach
+        this desk (services/session.py `ask_reads_under`); this is the
+        check they reach. Folders with no recorded machine predate the
+        field and belong to anyone.
+        """
+        if self._foreign is None:
+            return None
+        key = perms._PATH_TOOLS.get(tool_name)
+        raw = str((args or {}).get(key) or "") if key else ""
+        if not raw:
+            return None
+        if not os.path.isabs(raw):
+            raw = os.path.join(self._shared or self._cwd or os.getcwd(), raw)
+        if not self._foreign(raw):
+            return None
+        log.info("refused %s into another machine's folder: %s",
+                 tool_name, raw[:160])
+        return prompts.text("policy.foreign_folder")
+
     def callback(self):
         inner = self._callback()
 
@@ -324,9 +354,11 @@ class PermissionDesk:
             # refused without troubling the user: they asked about THEIR
             # machine, and answering with the proxy's files would be wrong
             # even when the file is real.
-            refuse = perms.off_limits(tool_name, args,
-                                      self._cwd or os.getcwd(),
-                                      shared=self._shared)
+            refuse = self._refuse_foreign(tool_name, args)
+            if refuse is None:
+                refuse = perms.off_limits(tool_name, args,
+                                          self._cwd or os.getcwd(),
+                                          shared=self._shared)
             if refuse is not None:
                 log.info("auto-refused %s outside the working copy: %s",
                          tool_name, str(args)[:120])

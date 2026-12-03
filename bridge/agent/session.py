@@ -147,6 +147,7 @@ class Session:
         model: str | None = None,
         effort: str | None = None,
         cli_path: str | None = None,
+        settings: str | None = None,
         system_prompt=None,
         resume: str | None = None,
         fork: bool = False,
@@ -174,6 +175,11 @@ class Session:
             # startup line is the version that runs. None hands the
             # question back to the SDK, which is what every test does.
             cli_path=cli_path,
+            # Permission rules of our own, as JSON. Today: reads under the
+            # mirror ASK, so they reach can_use_tool (services/session.py
+            # `ask_reads_under`). setting_sources=[] below keeps the
+            # operator's own rules out; these are the only ones.
+            settings=settings,
             # None, never "". OptionsService.effective_effort ends in `or ""`
             # so a per-guest setting can fall back to the CLI default, but an
             # empty string handed straight through made the CLI print

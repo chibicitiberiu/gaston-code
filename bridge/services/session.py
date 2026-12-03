@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import datetime as _dt
+import json
 import logging
 import os
 import sys
@@ -86,6 +87,25 @@ def _summarise(args: dict) -> str:
         key, value = told
         return f"{key}: {value[:160]}"
     return ", ".join(f"{k}={str(v)[:40]}" for k, v in list(args.items())[:3])
+
+
+def ask_reads_under(root: str | None) -> str | None:
+    """Claude Code settings that make reads under `root` ASK.
+
+    Claude Code approves a read inside its own working directory without
+    calling can_use_tool, and a new conversation's session runs in the
+    shared mirror root -- where every machine's conversation folders sit
+    side by side. So one machine's agent read another machine's file with no
+    check at all (VM test N2, 2026-12-03). An `ask` rule routes those reads
+    to the permission desk, which allows them (reads are ALLOW in every
+    preset) unless they reach into another machine's folder. Measured: the
+    rule does bring an in-cwd Read to the callback.
+    """
+    if not root:
+        return None
+    r = os.path.realpath(root).replace("\\", "/").lstrip("/")
+    return json.dumps({"permissions": {"ask": [
+        f"{tool}(//{r}/**)" for tool in ("Read", "Glob", "Grep")]}})
 
 
 class SessionService:
@@ -472,6 +492,7 @@ class SessionService:
             # The same guard the two reads above use, and for the same
             # reason: a bare self.workspace.config raises on every
             # workspace fake in the suite.
+            settings=ask_reads_under(sync_dir_opt),
             cli_path=(getattr(self.workspace.config, "claude_cli_path", None)
                       if hasattr(self.workspace, "config") else None),
             system_prompt={

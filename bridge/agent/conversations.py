@@ -307,6 +307,13 @@ class Conversations:
             fields["guest"] = guest_path
         self._put(session_id, **fields)
 
+    def folder_owners(self) -> list[tuple[str, str]]:
+        """(local folder, machine) for every conversation that has both. A
+        row with no machine predates the field and belongs to anyone."""
+        return [(row["local"], row["machine"]) for row in self._map.values()
+                if isinstance(row, dict) and row.get("local")
+                and row.get("machine")]
+
     def taken(self) -> set:
         """Every local folder name already spoken for, so a second
         conversation about the same thing does not land in the first one's

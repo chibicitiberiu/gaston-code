@@ -67,3 +67,60 @@ def test_retarget(mock_conn, mock_guest):
 
     svc.retarget(mock_guest, "/new/dir")
     assert mock_guest.perms._cwd == "/new/dir"
+
+
+def test_another_machines_conversation_folder_is_foreign(tmp_path):
+    """VM test N2, 2026-12-03: two machines on one bridge, and one's agent
+    read the other's chat folder. The desk refuses a path tool there; this
+    is the question it asks. Own folders, and folders whose row predates the
+    machine field, are not foreign."""
+    from types import SimpleNamespace
+
+    from bridge.agent.conversations import Conversations
+    from bridge.services.permission import PermissionService
+
+    root = tmp_path / "mirror"
+    for d in ("THEIRS", "MINE", "OLD"):
+        (root / d).mkdir(parents=True)
+    conv = Conversations(tmp_path / "conv.json")
+    conv.add("c-theirs", "machine-b")
+    conv.set_folder("c-theirs", "THEIRS")
+    conv.add("c-mine", "machine-a")
+    conv.set_folder("c-mine", "MINE")
+    conv.set_folder("c-old", "OLD")                  # no machine recorded
+    svc = PermissionService.__new__(PermissionService)
+    svc.workspace = SimpleNamespace(
+        config=SimpleNamespace(sync_dir=str(root)), conv=conv)
+    me = SimpleNamespace(machine="machine-a")
+    assert svc._foreign(me, str(root / "THEIRS" / "first.txt"))
+    assert not svc._foreign(me, str(root / "MINE" / "first.txt"))
+    assert not svc._foreign(me, str(root / "OLD" / "x.txt"))
+    assert not svc._foreign(me, str(root / "THEIRSELF.txt")), "a prefix is not a folder"
+
+
+def test_reads_under_the_mirror_are_routed_to_the_desk():
+    """Claude Code approves an in-cwd read without asking, and a new
+    conversation runs in the shared root; an `ask` rule is what brings those
+    reads to the desk at all (measured against the real CLI)."""
+    import json as _json
+
+    from bridge.services.session import ask_reads_under
+    assert ask_reads_under(None) is None
+    rules = _json.loads(ask_reads_under("/srv/gaston-work"))["permissions"]["ask"]
+    assert "Read(//srv/gaston-work/**)" in rules
+    assert {r.split("(")[0] for r in rules} == {"Read", "Glob", "Grep"}
+
+
+def test_the_desk_refuses_a_path_tool_into_a_foreign_folder(tmp_path):
+    from bridge.agent.permdesk import PermissionDesk
+    theirs = str(tmp_path / "THEIRS")
+    d = PermissionDesk.__new__(PermissionDesk)
+    d._foreign = lambda p: p.startswith(theirs)
+    d._shared = str(tmp_path)
+    d._cwd = str(tmp_path)
+    why = d._refuse_foreign("Read", {"file_path": theirs + "/first.txt"})
+    assert why and "another machine" in why
+    # relative, as Glob and Grep pass them: resolved against the session's
+    # own directory, not the bridge process's
+    assert d._refuse_foreign("Grep", {"pattern": "x", "path": "THEIRS"})
+    assert d._refuse_foreign("Read", {"file_path": str(tmp_path / "MINE/a")}) is None
