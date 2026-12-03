@@ -172,7 +172,10 @@ class Conversations:
     def _write(self) -> None:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".tmp")
+            # Per process: two bridges sharing this file each write through
+            # their own temporary, so neither replaces the other's half-
+            # written one.
+            tmp = self.path.with_suffix(f".{os.getpid()}.tmp")
             tmp.write_text(json.dumps(self._map, indent=1, sort_keys=True))
             tmp.replace(self.path)     # atomic, so a crash cannot truncate it
         except OSError:
@@ -182,6 +185,13 @@ class Conversations:
         """Merge `fields` into one row and save, unless nothing changed."""
         if not session_id:
             return
+        # RE-READ FIRST. Two bridges given the same GASTON_STATE each wrote
+        # their whole in-memory map, so the last to write erased the other's
+        # rows -- a chat vanished from one machine's list when the other
+        # bridge restarted (VM test, 2026-12-03). Merging the file in just
+        # before writing keeps both; nothing here ever removes a row, so a
+        # merge cannot bring back something deleted.
+        self._read(self.path)
         entry = dict(self._map.get(session_id) or {})
         entry.update(fields)
         if self._map.get(session_id) == entry:

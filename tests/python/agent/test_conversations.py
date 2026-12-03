@@ -323,3 +323,17 @@ def test_a_corrupt_legacy_file_is_skipped_not_fatal(tmp_path):
     assert "a" in c
     assert c.settings("a")["model"] == "opus"
     assert c.folder("a") == "", "the unreadable one contributes nothing"
+
+
+def test_two_stores_on_one_file_keep_each_others_rows(tmp_path):
+    """Two bridges given the same GASTON_STATE: the last to write used to
+    erase the other's rows, and a chat vanished from one machine's list when
+    the other bridge restarted (VM test, 2026-12-03)."""
+    path = tmp_path / "conversations.json"
+    a = Conversations(path)
+    b = Conversations(path)          # loaded before a wrote anything
+    a.add("from-a", "machine-a")
+    b.add("from-b", "machine-b")     # b's map has never seen "from-a"
+    fresh = Conversations(path)
+    assert "from-a" in fresh and "from-b" in fresh
+    assert fresh.machine("from-a") == "machine-a"
