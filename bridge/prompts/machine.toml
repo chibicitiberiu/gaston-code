@@ -234,6 +234,12 @@ shell: it will appear to succeed here and will not reach the user.
 the user's machine nothing. Commit before a change you are unsure of: their
 machine is not your undo buffer.'''
 
+[turn]
+# Shown to the PERSON when a turn ends with nothing returned and no error
+# (turn_verdict's `no_output`). Measured cause: a Claude Code installed but
+# not signed in, which prints "Not logged in" on its own terminal only.
+no_output = '''Nothing came back from the agent. The usual cause is Claude Code on the bridge machine not being signed in: run `claude` there once and sign in, then send this again. The bridge's log says more.'''
+
 [system]
 text = '''
 

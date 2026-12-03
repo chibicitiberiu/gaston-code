@@ -385,6 +385,13 @@ class TurnRunner:
             turn.ok, degraded, guest.turn_produced, turn.subtype, stopped,
             was_command,
         )
+        if subtype == "no_output":
+            # The status bar can only say it failed. The likeliest cause
+            # after an install is a Claude Code that is not signed in --
+            # which says so on its own terminal and nowhere this side can
+            # see -- so name it, and what to do (VM test, 2026-12-03).
+            await self.presentation.write_block(
+                guest, H.notice(prompts.text("machine.turn.no_output")))
         if ok and was_command and not guest.turn_produced:
             await self.presentation.write_block(
                 guest,

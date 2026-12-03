@@ -100,7 +100,14 @@ async def test_run_turn_locked_success(turn_deps):
     fake_turn.subtype = "success"
     fake_turn.cost_usd = 0.01
     fake_turn.duration_ms = 100
-    guest.claude.send = AsyncMock(return_value=fake_turn)
+
+    async def answers(prompt):
+        # A successful turn SAYS something. Without this the fake was a turn
+        # that returned nothing, which turn_verdict reports as `no_output`.
+        guest.turn_produced = True
+        return fake_turn
+
+    guest.claude.send = answers
     guest.claude.context_usage = AsyncMock(return_value=15)
     guest.claude.session_id = "sess-1"
 
@@ -149,3 +156,24 @@ def test_the_sdks_stop_message_to_the_model_is_not_shown_to_the_user():
     assert shows_tool_result(True, False)      # a real tool error: shown
     assert shows_tool_result(False, True)      # output before the Stop: shown
     assert not shows_tool_result(True, True)   # the SDK's STOP note: hidden
+
+
+@pytest.mark.asyncio
+async def test_a_turn_that_returned_nothing_says_what_usually_causes_it(
+        turn_deps):
+    """The status bar can only say `failed`. A Claude Code that is installed
+    but not signed in prints "Not logged in" on its own terminal and nothing
+    the bridge sees, so the person at the other machine was left with "it may
+    not have run at all" and no next step (VM test, 2026-12-03)."""
+    cfg, conn, pres, att, sync, ge, perm, opt, ws, sess, conv = turn_deps
+    runner = TurnRunner(cfg, conn, pres, att, sync, ge, perm, opt, ws, sess,
+                        conv)
+    guest = DummyGuest()
+    fake_turn = MagicMock(ok=True, subtype="success", cost_usd=0.0,
+                          duration_ms=5)
+    guest.claude.send = AsyncMock(return_value=fake_turn)
+    guest.claude.context_usage = AsyncMock(return_value=None)
+    guest.claude.session_id = "s"
+    await runner.run_turn_locked(guest, "hello")      # produced nothing
+    said = " ".join(str(c.args[1]) for c in pres.write_block.call_args_list)
+    assert "signed in" in said
