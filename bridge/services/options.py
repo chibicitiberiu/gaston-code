@@ -6,6 +6,7 @@ configuration, permission modes, and emitting OPTION frames to the guest.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -157,7 +158,24 @@ class OptionsService:
         )
 
     async def send_options(self, guest: GuestSession) -> None:
-        """The model and effort menus, with the one in use marked."""
+        """The model and effort menus, with the one in use marked.
+
+        ONE BATCH AT A TIME, per machine. Sixteen places call this and a
+        batch is many sends with awaits between them, so two at once used
+        to interleave frame by frame. The client resets its menus at the
+        first row of a batch and reads every later row into it, so it saw
+        one long batch with two `current=1` rows per menu and labelled the
+        bottom bar with whichever landed last -- the previous chat's mode
+        after a switch, intermittently (VM test, conv B3). Serialised, the
+        second batch is computed from the later state and arrives whole
+        after the first.
+        """
+        locks = self.__dict__.setdefault("_options_locks", {})
+        lock = locks.setdefault(id(guest), asyncio.Lock())
+        async with lock:
+            await self._send_options_now(guest)
+
+    async def _send_options_now(self, guest: GuestSession) -> None:
         if not guest.claude and self._models_cache is None:
             return
         models = await self._models(guest)

@@ -124,3 +124,31 @@ async def test_changing_mode_drops_the_chats_grants(mock_conn, mock_guest):
     options = OptionsService(connection=mock_conn)
     await options.set_mode(mock_guest, "auto")
     assert mock_guest.grants == set()
+
+
+@pytest.mark.asyncio
+async def test_two_option_batches_never_interleave(mock_guest):
+    """The client resets its menus at the first row of a batch and reads
+    every later row into it until OPTIONSEND. Two batches sent at once used
+    to interleave frame by frame -- one long batch with two `current=1`
+    rows per menu, and the bottom bar labelled with whichever came last:
+    the previous chat's mode after a switch (VM test, conv B3)."""
+    import asyncio as _asyncio
+    sent = []
+
+    async def send(guest, frame):
+        sent.append(frame.type)
+        await _asyncio.sleep(0)          # a real socket yields here
+        return True
+
+    conn = MagicMock()
+    conn.send = send
+    options = OptionsService(connection=conn)
+    options._models_cache = [{"value": "haiku", "displayName": "Haiku",
+                              "description": ""}]
+    await _asyncio.gather(options.send_options(mock_guest),
+                          options.send_options(mock_guest))
+    assert sent.count("OPTIONSEND") == 2
+    first = sent.index("OPTIONSEND")
+    assert sent[:first + 1] == sent[first + 1:], (
+        "each batch arrives whole, one after the other")
