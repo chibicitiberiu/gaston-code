@@ -337,3 +337,26 @@ def test_two_stores_on_one_file_keep_each_others_rows(tmp_path):
     fresh = Conversations(path)
     assert "from-a" in fresh and "from-b" in fresh
     assert fresh.machine("from-a") == "machine-a"
+
+
+def test_a_forked_conversation_leaves_one_row_in_the_list(tmp_path):
+    """An effort change forks the chat; the list showed both with one title
+    and nothing to say which was live (VM test, conv U11)."""
+    c = Conversations(tmp_path / "c.json")
+    c.add("old", "m1")
+    c.add("new", "m1")
+    c.supersede("old", "new")
+    rows = [{"id": "old"}, {"id": "new"}]
+    assert [r["id"] for r in c.filter(rows, "m1")] == ["new"]
+    # Kept, not deleted, and it survives a restart.
+    again = Conversations(tmp_path / "c.json")
+    assert "old" in again
+    assert [r["id"] for r in again.filter(rows, "m1")] == ["new"]
+
+
+def test_supersede_ignores_a_fork_onto_itself(tmp_path):
+    c = Conversations(tmp_path / "c.json")
+    c.add("same", "m1")
+    c.supersede("same", "same")
+    c.supersede("", "x")
+    assert [r["id"] for r in c.filter([{"id": "same"}], "m1")] == ["same"]

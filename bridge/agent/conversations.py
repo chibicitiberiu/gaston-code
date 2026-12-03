@@ -244,6 +244,17 @@ class Conversations:
         theirs = row.get("machine", "")
         return not machine or not theirs or theirs == machine
 
+    def supersede(self, old: str | None, new: str | None) -> None:
+        """`old` was forked into `new`, which carries its whole history.
+
+        An effort change forks the conversation, and the list then had two
+        rows with one title and nothing to say which was live (VM test,
+        conv U11). The row stays -- nothing here removes one -- but the
+        list stops offering it.
+        """
+        if old and new and old != new:
+            self._put(old, superseded_by=new)
+
     def filter(self, rows: list[dict], machine: str = "") -> list[dict]:
         """Narrow a listing to conversations this bridge started, for this
         guest.
@@ -252,7 +263,9 @@ class Conversations:
         given a folder or a model while it was open, which is not the same
         claim as this bridge having started it.
         """
-        return [r for r in rows if self.belongs(r.get("id"), machine)]
+        return [r for r in rows if self.belongs(r.get("id"), machine)
+                and not (self._map.get(r.get("id") or "") or {}).get(
+                    "superseded_by")]
 
     def __len__(self) -> int:
         """Rows, not conversations started -- `mine` is one field among seven."""

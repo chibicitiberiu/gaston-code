@@ -84,6 +84,24 @@ async def test_the_effort_fork_carries_its_settings_to_the_new_id(harness):
     await harness.close(w)
 
 
+
+async def test_the_effort_fork_retires_the_row_it_left(harness):
+    """Two rows with one title and nothing to say which was live (VM test,
+    conv U11). The fork carries the whole history; the old row is kept but
+    marked, and the list stops offering it."""
+    _r, w, guest = await _connected(harness)
+    await harness.bridge.turn_runner.run_turn(guest, "first")
+    before = guest.conv_id
+    await harness.bridge.coordinator.set_effort(guest, "high")
+    await harness.bridge.turn_runner.run_turn(guest, "second")
+    after = guest.conv_id
+    on_disk = json.loads(harness.bridge.conv.path.read_text())
+    assert on_disk[before].get("superseded_by") == after
+    rows = harness.bridge.conv.filter([{"id": before}, {"id": after}],
+                                      guest.machine)
+    assert [r["id"] for r in rows] == [after]
+    await harness.close(w)
+
 async def test_settings_reach_the_file_on_disk(harness):
     """Through `Settings`, not just the in-memory map.
 

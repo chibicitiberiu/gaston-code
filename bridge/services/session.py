@@ -469,6 +469,11 @@ class SessionService:
                     claim = self.conv if self.conv is not None else getattr(self.connection, "conv", None)
                     if claim is not None:
                         claim.add(sid, guest.machine)
+                        cur = guest.claude
+                        origin = getattr(cur, "forked_from", "")
+                        if cur is not None and origin and origin != sid:
+                            claim.supersede(origin, sid)
+                            cur.forked_from = ""
                     if guest.work_guest:
                         raw_folder = guest.work_guest.replace("\\", "/").rsplit("/", 1)[-1]
                         name = (
@@ -740,6 +745,7 @@ class SessionService:
         await guest.claude.close()
         try:
             guest.claude = await self.make_session(guest, resume=old, fork=True)
+            guest.claude.forked_from = old or ""
         except Exception as exc:
             log.exception("effort change failed")
             await self.presentation.write_block(guest, H.error(

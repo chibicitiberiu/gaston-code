@@ -215,6 +215,9 @@ class Session:
         self._client: ClaudeSDKClient | None = None
         self._pump: asyncio.Task | None = None
         self._session_id: str | None = None
+        #: The conversation this one was forked from (an effort change),
+        #: until the fork has an id of its own and the old row is retired.
+        self.forked_from: str = ""
         self._busy = asyncio.Event()
 
         self.on_text = on_text
