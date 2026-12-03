@@ -88,13 +88,6 @@
     "type": "SESSIONSEND"
   },
   {
-    "headers": {
-      "id": "toolu_test_1",
-      "reason": "answered"
-    },
-    "type": "PERMEND"
-  },
-  {
     "body": "notice\nt Allowed, this once.\n.\n",
     "headers": {
       "enc": "raw",
@@ -102,6 +95,13 @@
       "total": "5"
     },
     "type": "TEXT"
+  },
+  {
+    "headers": {
+      "id": "toolu_test_1",
+      "reason": "answered"
+    },
+    "type": "PERMEND"
   },
   {
     "body": "vol c:",

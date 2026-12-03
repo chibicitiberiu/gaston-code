@@ -594,11 +594,9 @@ class PermissionDesk:
                          "them what they would prefer."),
                 interrupt=False)
 
-        prompt.future.set_result(result)
-        self.pending = None
-        log.info("permission %s for %s (%s)", action, prompt.tool_name, want)
-        await self._send(permend(want, PromptEndReason.ANSWERED.value))
-        # SAID, under the card. Sealed, the card reads only "Answered", so a
+        # SAID, under the card, and BEFORE the answer is released: once the
+        # SDK has it, the agent's next block can reach the page first.
+        # Sealed, the card reads only "Answered", so a
         # transcript read later could not tell an approval from a refusal
         # (VM test, conv U7). A line from here costs the client nothing.
         verdict = ("policy.answer.always" if action == "always"
@@ -606,6 +604,10 @@ class PermissionDesk:
                    else "policy.answer.deny")
         if self._write_block is not None:
             await self._write_block(H.notice(prompts.text(verdict)))
+        prompt.future.set_result(result)
+        self.pending = None
+        log.info("permission %s for %s (%s)", action, prompt.tool_name, want)
+        await self._send(permend(want, PromptEndReason.ANSWERED.value))
         if granted:
             self._settle_granted()
             if self._on_mode is not None:
