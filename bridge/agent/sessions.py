@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import logging
+import re
 
 from claude_agent_sdk import get_session_messages, list_sessions
 
@@ -26,6 +27,7 @@ STYLE_PLAIN = "plain"
 STYLE_CODE = "code"
 STYLE_TOOL = "tool"
 STYLE_USER = "user"
+STYLE_NOTICE = "notice"
 
 log = logging.getLogger("bridge.sessions")
 
@@ -158,6 +160,37 @@ def _compact_summary(message) -> str | None:
     return content if content.startswith(_COMPACT_OPENER) else None
 
 
+_STDOUT = re.compile(
+    r"<local-command-std(?:out|err)>(.*?)</local-command-std(?:out|err)>",
+    re.S)
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def _cli_echo(text: str) -> str | None:
+    """What to show for one stored user text block that is the CLI's own
+    bookkeeping: a line, "" for nothing, or None when the person wrote it.
+
+    A slash command is stored as its name and args
+    (`<command-name>/model</command-name>...`), a caveat, and its output
+    (`<local-command-stdout>Set model to ...</...>`), often in ONE message
+    beside system reminders and the next real prompt. Replayed as they
+    were, a reopened chat showed the XML as black blocks where the live
+    chat had shown one grey line (VM test, conv B2). An interrupted turn is
+    stored as "[Request interrupted by user]" and replayed as a black band
+    where the live chat said "Stopped." (conv U12).
+    """
+    t = (text or "").strip()
+    if t.startswith("[Request interrupted by user"):
+        return "Stopped."
+    if t.startswith(("<command-name>", "<command-message>",
+                     "<local-command-caveat>", "<system-reminder>")):
+        return ""
+    if t.startswith("<local-command-std"):
+        return " ".join(_ANSI.sub("", m).strip()
+                        for m in _STDOUT.findall(t)).strip()
+    return None
+
+
 def _text_of(message) -> list[tuple[str, str]]:
     """Flatten one stored message into (style, text) runs.
 
@@ -172,8 +205,15 @@ def _text_of(message) -> list[tuple[str, str]]:
     role = message.get("role", "")
     content = message.get("content")
 
+    def said(text: str) -> None:
+        echo = _cli_echo(text) if role == "user" else None
+        if echo is None:
+            runs.append((STYLE_USER if role == "user" else STYLE_PLAIN, text))
+        elif echo:
+            runs.append((STYLE_NOTICE, echo))
+
     if isinstance(content, str):
-        runs.append((STYLE_USER if role == "user" else STYLE_PLAIN, content))
+        said(content)
         return runs
 
     if not isinstance(content, list):
@@ -184,8 +224,7 @@ def _text_of(message) -> list[tuple[str, str]]:
             continue
         btype = block.get("type")
         if btype == "text":
-            runs.append((STYLE_USER if role == "user" else STYLE_PLAIN,
-                         block.get("text", "")))
+            said(block.get("text", ""))
         elif btype == "thinking":
             continue  # not replayed: it is long and was never the point
         elif btype == "tool_use":
@@ -269,6 +308,8 @@ def history_blocks(session_id: str, limit: int = 2000) -> list[Block]:
                 blocks.append(H.tool_call(name, rest))
             elif style == STYLE_CODE:
                 blocks.append(H.code_block(text))
+            elif style == STYLE_NOTICE:
+                blocks.append(H.notice(text))
             else:
                 # Defensive: _text_of only produces the four styles above.
                 # An unknown one now gets paragraph treatment -- inline runs

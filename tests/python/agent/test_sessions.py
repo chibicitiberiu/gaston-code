@@ -269,3 +269,41 @@ def test_a_failed_listing_is_empty_rather_than_an_exception(monkeypatch):
 
     monkeypatch.setattr(S, "list_sessions", boom)
     assert S.listing() == []
+
+
+
+def test_a_replayed_slash_command_is_one_line_not_its_xml():
+    """Reopening a chat that used /model showed the CLI's own XML as black
+    blocks where the live chat had one grey line (VM test, conv B2). The
+    shape is the real one: caveat, command, output and the next prompt in
+    ONE user message, beside a system reminder."""
+    from bridge.agent.sessions import STYLE_NOTICE
+    msg = {"role": "user", "content": [
+        {"type": "text", "text": "<system-reminder>\nYou are powered by "
+         "the model named Haiku.\n</system-reminder>"},
+        {"type": "text", "text": "<local-command-caveat>The command below "
+         "was run directly in Claude Code.</local-command-caveat>\n"},
+        {"type": "text", "text": "<command-name>/model</command-name>\n"
+         "            <command-message>model</command-message>\n"
+         "            <command-args>claude-haiku-4-5</command-args>\n"},
+        {"type": "text", "text": "<local-command-stdout>Set model to "
+         "\x1b[1mhaiku\x1b[22m</local-command-stdout>\n"},
+        {"type": "text", "text": "What does the file say?"},
+    ]}
+    assert _text_of(msg) == [(STYLE_NOTICE, "Set model to haiku"),
+                             (STYLE_USER, "What does the file say?")]
+
+
+def test_an_interrupted_turn_replays_as_stopped():
+    from bridge.agent.sessions import STYLE_NOTICE
+    assert _text_of({"role": "user", "content": [
+        {"type": "text", "text": "[Request interrupted by user]"}]}) == \
+        [(STYLE_NOTICE, "Stopped.")]
+
+
+def test_real_messages_are_not_mistaken_for_echoes():
+    assert _text_of({"role": "user", "content": "what is <command-name>?"}) \
+        == [(STYLE_USER, "what is <command-name>?")]
+    assert _text_of({"role": "assistant",
+                     "content": "<command-name>/x</command-name>"}) == \
+        [(STYLE_PLAIN, "<command-name>/x</command-name>")]
