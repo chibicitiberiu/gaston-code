@@ -31,6 +31,8 @@ def svc():
     # here made every size check a TypeError, which is the mock equivalent
     # of the capability being unset.
     guest.caps.maxblock = 61440
+    # Likewise: the live pacer divides by it. None is "not measured".
+    guest.link.link_bps = None
     return PresentationService(conn), guest, conn
 
 
@@ -178,3 +180,19 @@ async def test_the_declared_cap_reaches_the_block_that_is_built(svc):
     block = H.tool_result("x" * 500, cap=guest.view.toolmax)
     assert block.attrs["clipped"] == 450
     assert len("".join(block.texts())) == 50
+
+
+@pytest.mark.asyncio
+async def test_a_held_live_update_never_follows_the_finished_block(svc):
+    """The live block is paced (conv U14). One held back for the block now
+    finishing must not be sent after the finished copy."""
+    s, guest, conn = svc
+    from bridge.view.blocks import BlockUpdate
+    big = B.Block("para", {}, [("t", B.runs("x" * 9000))])
+    await s.write_updates(guest, [BlockUpdate(LIVE, big)])     # goes
+    await s.write_updates(guest, [BlockUpdate(LIVE, big)])     # held
+    await s.write_updates(guest, [BlockUpdate(APPEND, PROSE)])
+    import asyncio
+    await asyncio.sleep(0.8)
+    lives = [c for c in conn.send_records.await_args_list if c.args[2] == LIVE]
+    assert len(lives) == 1

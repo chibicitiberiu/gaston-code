@@ -26,7 +26,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 
-from ..wire.coalesce import Coalescer
+from ..wire.coalesce import Coalescer, LivePacer
 from .blocks import BlockStream
 from .pages import Transcript
 
@@ -55,6 +55,9 @@ class TranscriptView:
     #: batches rather than single tokens -- which is what lets it close
     #: blocks properly and keeps the number of DOM updates on the guest down.
     coalescers: dict[str, Coalescer] = field(default_factory=dict)
+    #: Paces the open block, which is re-sent whole: see LivePacer. Made at
+    #: the first live update, by the presentation layer that owns the send.
+    live_pacer: LivePacer | None = None
     #: Whether the window the guest last asked for reaches the end of the
     #: transcript. True means new blocks stream to it; False means the guest
     #: has paged back, the bridge keeps buffering silently, and the total in

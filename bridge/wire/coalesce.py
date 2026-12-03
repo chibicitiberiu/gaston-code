@@ -128,3 +128,83 @@ class Coalescer:
                 )
             if due:
                 await self.flush()
+
+
+# THE LIVE BLOCK is the other half of streaming, and the coalescer above does
+# not pace it. The block still being written (a long code fence, a long list)
+# is re-sent WHOLE on every flush, because the guest replaces it rather than
+# appending to it. At 10Hz that costs the square of its length: the VM test
+# measured 2.2 MB inflated for one 400-line reply, with the wire at 40 KB/s
+# and each update arriving later than the last (conv U14, BACKLOG 50).
+#
+# So a large live block is re-sent at most at a byte RATE, not a frequency:
+# what one reply costs grows with how long it streams, not with the square of
+# its size. A small one -- the usual paragraph -- still goes every flush.
+
+#: At or under this, every update goes at once; the coalescer's 10Hz holds.
+LIVE_SMALL_BYTES = 1024
+#: The most a large live block may cost per second, before deflate. So a
+#: 4 KB block repaints every second and a 20 KB one every five. Measured on
+#: a 400-line code block streamed in 31 s through the real presentation
+#: path: 515 KB of live updates unpaced, 125 KB at this rate; 16 KB/s saved
+#: nothing, because that block's unpaced rate was 16.6 KB/s.
+LIVE_BYTES_PER_SEC = 4_000
+
+
+class LivePacer:
+    """Sends the open block's latest state no faster than a byte rate.
+
+    `offer(body)` sends now if the body is small or its slot has come;
+    otherwise it is held, the newest replacing anything held before it, and
+    a timer sends it when the slot comes -- so a stream that pauses never
+    leaves stale text on screen. `drop()` forgets a held update and waits
+    out one already being sent; call it before the block is finished, so a
+    late update cannot land after the finished copy.
+    """
+
+    def __init__(self, send: Callable[[bytes], Awaitable[None]], *,
+                 rate: float | None = None,
+                 small: int | None = None) -> None:
+        self._send = send
+        self._rate = LIVE_BYTES_PER_SEC if rate is None else rate
+        self._small = LIVE_SMALL_BYTES if small is None else small
+        self._next = 0.0
+        self._held: bytes | None = None
+        self._timer: asyncio.Task | None = None
+        self._lock = asyncio.Lock()
+
+    def set_link_speed(self, bps: float | None) -> None:
+        """No more than a quarter of a link that is known to be slow."""
+        self._rate = (min(LIVE_BYTES_PER_SEC, bps / 4) if bps
+                      else LIVE_BYTES_PER_SEC)
+
+    async def offer(self, body: bytes) -> None:
+        async with self._lock:
+            now = time.monotonic()
+            if len(body) <= self._small or now >= self._next:
+                self._held = None
+                await self._emit(body)
+                return
+            self._held = body
+            if self._timer is None or self._timer.done():
+                self._timer = asyncio.create_task(self._later())
+
+    async def drop(self) -> None:
+        async with self._lock:
+            self._held = None
+
+    async def _emit(self, body: bytes) -> None:
+        await self._send(body)
+        self._next = time.monotonic() + len(body) / self._rate
+
+    async def _later(self) -> None:
+        while True:
+            await asyncio.sleep(max(0.0, self._next - time.monotonic()))
+            async with self._lock:
+                if self._held is None:
+                    return
+                if time.monotonic() < self._next:
+                    continue            # an offer went out meanwhile
+                body, self._held = self._held, None
+                await self._emit(body)
+                return

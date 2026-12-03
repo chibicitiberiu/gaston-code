@@ -13,7 +13,7 @@ from ..guest import GuestSession
 from ..view import html as H
 from ..view.blocks import KINDS, MAX_RECORD, Block, encode
 from ..view.html import APPEND, LIVE
-from ..wire.coalesce import Coalescer
+from ..wire.coalesce import Coalescer, LivePacer
 from ..wire.protocol import (
     MAX_FRAME,
     Frame,
@@ -86,6 +86,10 @@ class PresentationService:
         for u in updates:
             if u.mode == APPEND:
                 if u.block is not None:
+                    # A held live update is for the block now finishing;
+                    # sent after the finished copy, it would show it twice.
+                    if guest.view.live_pacer is not None:
+                        await guest.view.live_pacer.drop()
                     await self.write_block(guest, u.block)
             elif guest.view.view_live:
                 # ONLY TO A READER WHO IS AT THE END. The open block belongs
@@ -97,7 +101,22 @@ class PresentationService:
                 # it. This arm bypasses write_block, which is where the
                 # same test lives for finished blocks, so it needs its own.
                 body = encode(u.block) if u.block is not None else b""
-                await self.connection.send_records(guest, body, LIVE)
+                await self._live(guest).offer(body)
+
+    def _live(self, guest: GuestSession) -> LivePacer:
+        """The guest's live-block pacer, made on first use."""
+        view = guest.view
+        if view.live_pacer is None:
+            async def send(body: bytes) -> None:
+                # Checked at SEND time too: a held update can come due
+                # after the reader paged back, or after a chat switch gave
+                # the guest a new view -- the old chat's block must not
+                # land in the new one.
+                if guest.view is view and (view.view_live or not body):
+                    await self.connection.send_records(guest, body, LIVE)
+            view.live_pacer = LivePacer(send)
+            view.live_pacer.set_link_speed(guest.link.link_bps)
+        return view.live_pacer
 
     async def write_block(
         self,

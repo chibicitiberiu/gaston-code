@@ -374,6 +374,8 @@ class GuestSession:
         self.link.link_bps = bps
         for c in self.view.coalescers.values():
             c.set_link_speed(bps)
+        if self.view.live_pacer is not None:
+            self.view.live_pacer.set_link_speed(bps)
 
 
     @property
