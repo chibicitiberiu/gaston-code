@@ -61,6 +61,8 @@ bridge_shell = "runs a command on the bridge computer, not on yours"
 web = "uses the internet"
 screen_see = "looks at the screen"
 screen_drive = "clicks and types on the screen"
+clip_read = "reads what you last copied (the clipboard)"
+clip_write = "replaces what you last copied (the clipboard)"
 kill = "ends process {pid}"
 sync_resolve = "settles a sync conflict in the work folder"
 
