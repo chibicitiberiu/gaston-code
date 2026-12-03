@@ -632,7 +632,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                                  prog="gaston-bridge")
     ap.add_argument("--host", default="127.0.0.1",
                     help="bind address; use the retro-segment interface, not 0.0.0.0")
-    ap.add_argument("--port", type=int, default=DEFAULT_PORT)
+    ap.add_argument("--port", type=int, default=DEFAULT_PORT,
+                    help="port to listen on (default: %(default)s); the client's gaston.ini says the same")
     ap.add_argument("--cwd", default=None, help="working directory for Claude")
     ap.add_argument("--model", default="sonnet",
                     help="model for sessions (default: sonnet)")
@@ -852,9 +853,27 @@ def prepare_state(config: BridgeConfig) -> None:
         # The mirror too, not just the baseline: a default under the temp dir
         # does not exist on a fresh boot, and the first scan of a missing
         # tree is not a useful error message.
-        os.makedirs(config.sync_dir, exist_ok=True)
+        try:
+            os.makedirs(config.sync_dir, exist_ok=True)
+        except OSError as exc:
+            raise SystemExit(
+                f"Cannot create {config.sync_dir}, the directory mirrored "
+                f"to the client's machine: {exc.strerror}. Give --cwd (or "
+                f"--sync-dir) a directory you can write to."
+            ) from exc
     if config.sync_state:
-        os.makedirs(config.sync_state, exist_ok=True)
+        try:
+            os.makedirs(config.sync_state, exist_ok=True)
+        except OSError as exc:
+            # By default the baseline sits BESIDE the mirror, one level up,
+            # so a mirror whose parent this user cannot write to fails here.
+            # A sentence naming the directory and the way out, not a trace.
+            raise SystemExit(
+                f"Cannot create {config.sync_state}, where the sync "
+                f"baseline is kept: {exc.strerror}.\n\nIt defaults to "
+                f"the directory beside --cwd. Pass --sync-state with a "
+                f"directory you can write to, outside --cwd."
+            ) from exc
         log.info("sync: %s <-> guest, baseline in %s",
                  config.sync_dir, config.sync_state)
 

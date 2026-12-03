@@ -146,8 +146,12 @@ def test_nothing_at_all_says_so_and_says_how_to_install(nowhere):
 # --- an explicit setting is never a fallback --------------------------------
 
 def test_a_configured_path_that_does_not_exist_is_an_error(tmp_path, nowhere):
-    with pytest.raises(claudecli.ClaudeCliError):
+    """And SAYS so. It used to report that the path "did not answer
+    `claude -v`", which is true and sends the reader looking for what is
+    wrong with a program that is not there."""
+    with pytest.raises(claudecli.ClaudeCliError) as e:
         claudecli.resolve(str(tmp_path / "nope"))
+    assert "does not exist" in str(e.value)
 
 
 def test_a_configured_path_that_is_a_directory_is_an_error(tmp_path, nowhere):

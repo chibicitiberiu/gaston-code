@@ -58,6 +58,21 @@ class BridgeConfig:
             return
 
         self.sync_dir = os.path.abspath(self.sync_dir)
+        # THE HOME DIRECTORY, OR ANYTHING ABOVE IT. `--cwd` is also the
+        # mirror, so `--cwd ~` -- an easy slip, since the guide's example
+        # is `--cwd ~/gaston-work` -- means copying everything the user
+        # owns to a 1998 machine, file by file. Before this it was stopped
+        # only by accident: the baseline default lands one level up, and
+        # `/home/.gaston-state` is not writable, so it died in a traceback.
+        home = os.path.realpath(os.path.expanduser("~"))
+        mirror = os.path.realpath(self.sync_dir)
+        if os.path.commonpath([home, mirror]) == mirror:
+            raise ValueError(
+                f"{self.sync_dir} is your home directory, or contains it, "
+                f"and the directory given to --cwd (or --sync-dir) is "
+                f"mirrored file by file to the client's machine. Give it "
+                f"a small directory of its own, such as --cwd ~/gaston-work."
+            )
         if not self.sync_state:
             self.sync_state = os.path.abspath(
                 os.path.join(self.sync_dir, os.pardir, ".gaston-state")

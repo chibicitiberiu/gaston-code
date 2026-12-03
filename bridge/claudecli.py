@@ -283,6 +283,13 @@ def resolve(configured: str | None = None) -> Resolved:
         # fallback: silently searching past it would mean the bridge runs a
         # CLI the user did not name, which is the failure --claude-cli
         # exists to rule out.
+        if not os.path.exists(configured):
+            # Before probing: "did not answer `claude -v`" is true of a path
+            # that does not exist, and sends the reader looking for what is
+            # wrong with a program that is not there.
+            raise ClaudeCliError(
+                "--claude-cli %s does not exist.\n\n%s"
+                % (configured, _hint()))
         version = probe(configured)
         if version is None:
             raise ClaudeCliError(

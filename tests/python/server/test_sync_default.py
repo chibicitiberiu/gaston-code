@@ -19,7 +19,14 @@ from __future__ import annotations
 import os
 import tempfile
 
-from bridge.server import default_sync_root, load_config, parse_args
+import pytest
+
+from bridge.server import (
+    default_sync_root,
+    load_config,
+    parse_args,
+    prepare_state,
+)
 
 
 def _cfg(argv: list[str]):
@@ -102,3 +109,68 @@ def test_a_machine_that_declares_no_id_is_not_lectured():
     does not have would be an instruction it cannot follow."""
     from bridge.agent.machine import describe
     assert "name this id" not in describe({"mem_kb": "261120"})
+
+
+# --cwd ~ -------------------------------------------------------------------
+#
+# Found on a scratch install, 2026-12-03: `gaston-bridge --cwd ~` died in a
+# PermissionError traceback on /home/.gaston-state. The traceback was the
+# only thing stopping it mirroring the user's whole home directory to the
+# guest, since --cwd IS the mirror.
+
+
+def test_the_home_directory_is_refused_as_a_mirror(monkeypatch, tmp_path):
+    home = tmp_path / "home" / "you"
+    home.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    with pytest.raises(SystemExit) as e:
+        _cfg(["--cwd", str(home)])
+    assert "home directory" in str(e.value)
+    assert "--cwd ~/gaston-work" in str(e.value), "says what to do instead"
+
+
+def test_anything_above_home_is_refused_too(monkeypatch, tmp_path):
+    home = tmp_path / "home" / "you"
+    home.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    with pytest.raises(SystemExit):
+        _cfg(["--cwd", str(tmp_path / "home")])
+
+
+def test_a_directory_inside_home_is_what_the_guide_asks_for(monkeypatch,
+                                                             tmp_path):
+    home = tmp_path / "home" / "you"
+    (home / "gaston-work").mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    c = _cfg(["--cwd", str(home / "gaston-work")])
+    assert c.sync_dir == str(home / "gaston-work")
+
+
+def test_an_unwritable_state_dir_is_a_sentence_not_a_traceback(tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    try:
+        c = _cfg(["--cwd", str(tmp_path / "work"),
+                  "--sync-state", str(locked / "state")])
+        with pytest.raises(SystemExit) as e:
+            prepare_state(c)
+        assert str(locked / "state") in str(e.value)
+        assert "--sync-state" in str(e.value)
+    finally:
+        locked.chmod(0o700)
+
+
+def test_an_unwritable_mirror_is_a_sentence_too(tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    try:
+        c = _cfg(["--cwd", str(locked / "work"),
+                  "--sync-state", str(tmp_path / "state")])
+        with pytest.raises(SystemExit) as e:
+            prepare_state(c)
+        assert str(locked / "work") in str(e.value)
+        assert "--cwd" in str(e.value)
+    finally:
+        locked.chmod(0o700)
