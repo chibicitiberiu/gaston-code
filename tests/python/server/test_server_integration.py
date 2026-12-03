@@ -2546,6 +2546,41 @@ async def test_the_chat_list_follows_a_forked_conversation(harness):
     await harness.close(writer)
 
 
+async def test_a_new_chat_is_in_the_list_when_its_first_turn_starts(harness):
+    """Reported from the Athlon, 2026-10-27: a new chat appeared in the
+    left pane only once the agent had finished EVERYTHING it was asked to
+    do. The push this test reads was always sent at `init` -- it simply
+    did not contain the conversation, for two reasons, and both are
+    asserted here:
+
+    * `list_sessions()` does not know a conversation at `init` (measured
+      against the real SDK 2026-12-03: absent at init, present after). The
+      harness's listing is the real one, and these ids are fakes it has
+      never seen -- the production condition exactly.
+    * the conversation was claimed as ours only when a turn SUCCEEDED, so
+      `ours()` dropped it until then, and a first turn that raised was
+      never claimed at all.
+
+    No INPUT is sent: what this proves is that the row precedes any turn's
+    end, which is the whole of the complaint.
+    """
+    reader, writer = await harness.connect()
+    await _recv(harness, reader, "OPTIONSEND")
+    guest = harness.bridge.connection.guest
+
+    await guest.claude.start_turn()       # the init the SDK sends first
+    sid = guest.claude.session_id
+
+    frames = await harness.recv_until(reader, {"SESSIONSEND"}, 5.0)
+    rows = [f for f in frames if f.type == "SESSION"]
+    assert sid in [f.headers["id"] for f in rows], (
+        "the open conversation must be listed before its first turn ends")
+    mine = next(f for f in rows if f.headers["id"] == sid)
+    assert mine.headers["current"] == "1"
+    assert sid in harness.bridge.session.conv, "claimed at init, not at end"
+    await harness.close(writer)
+
+
 async def test_an_oversized_block_is_refused_rather_than_split(harness):
     """`total`/`off` are on every TEXT chunk and look like a reassembly
     protocol. They never were.

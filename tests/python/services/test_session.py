@@ -412,3 +412,86 @@ async def test_a_conversation_another_bridge_ran_is_not_listed(mock_deps):
                lambda cwd=None, limit=sesslist.FETCH_LIMIT: rows):
         await svc.send_sessions(DummyGuest())
     assert _rows_sent(conn) == ["here", "unknown"]
+
+
+# THE CHAT LIST WAITED FOR THE WHOLE TURN. Reported 2026-10-27 from the
+# Athlon: a new chat appeared in the left pane only once the agent had
+# finished everything it was asked to do. Two causes, both needed:
+#
+#   * `list_sessions()` does not know a conversation at `init`. Measured
+#     2026-12-03 against the real SDK: absent at init, present after.
+#   * the conversation was not claimed as ours until a turn SUCCEEDED, so
+#     even a listed row was dropped by `ours()` until then.
+#
+# Either alone leaves the symptom, which is why there are two fixes and a
+# test for each.
+
+
+def _live_guest(sid="live-1", prompt="write a vbscript that converts F to C"):
+    g = DummyGuest()
+    g.claude = MagicMock()
+    g.claude.session_id = sid
+    g.first_prompt = prompt
+    return g
+
+
+def _titles_sent(conn):
+    return [c.args[1].headers["title"] for c in conn.send.call_args_list
+            if c.args[1].type == "SESSION"]
+
+
+@pytest.mark.asyncio
+async def test_the_open_conversation_is_listed_before_the_cli_lists_it(
+        mock_deps):
+    conn, pres, ws, opt, ge, conv = mock_deps
+    svc = SessionService(conn, pres, ws, opt, ge, conv)
+    with patch("bridge.agent.sessions.listing", return_value=[]):
+        await svc.send_sessions(_live_guest())
+    assert _rows_sent(conn) == ["live-1"]
+    start = next(c.args[1] for c in conn.send.call_args_list
+                 if c.args[1].type == "SESSIONS")
+    assert start.headers["count"] == "1", "the stand-in is counted"
+
+
+@pytest.mark.asyncio
+async def test_the_stand_in_is_titled_the_way_the_cli_would_title_it(
+        mock_deps):
+    """The CLI's own fallback is the first prompt, so the eventual rename
+    is to its summary -- one change, not two."""
+    conn, pres, ws, opt, ge, conv = mock_deps
+    svc = SessionService(conn, pres, ws, opt, ge, conv)
+    with patch("bridge.agent.sessions.listing", return_value=[]):
+        await svc.send_sessions(_live_guest())
+        await svc.send_sessions(_live_guest(prompt=""))
+    assert _titles_sent(conn) == ["write a vbscript that converts F to C",
+                                  "New chat"]
+
+
+@pytest.mark.asyncio
+async def test_once_the_cli_lists_it_its_own_row_replaces_the_stand_in(
+        mock_deps):
+    conn, pres, ws, opt, ge, conv = mock_deps
+    svc = SessionService(conn, pres, ws, opt, ge, conv)
+    conv.add("live-1", "guest-a")
+    with patch("bridge.agent.sessions.listing", return_value=[
+        {"id": "live-1", "title": "Temperature converter", "cwd": "/tmp",
+         "group": "Today"},
+    ]):
+        await svc.send_sessions(_live_guest())
+    assert _rows_sent(conn) == ["live-1"], "once, not twice"
+    assert _titles_sent(conn) == ["Temperature converter"]
+
+
+@pytest.mark.asyncio
+async def test_a_conversation_opened_but_not_spoken_in_is_not_invented(
+        mock_deps):
+    """`pending_resume` is a STORED conversation, always in the listing. If
+    it is not there, something filtered it on purpose, and a stand-in would
+    resurrect it."""
+    conn, pres, ws, opt, ge, conv = mock_deps
+    svc = SessionService(conn, pres, ws, opt, ge, conv)
+    g = DummyGuest()
+    g.pending_resume = "stored-1"
+    with patch("bridge.agent.sessions.listing", return_value=[]):
+        await svc.send_sessions(g)
+    assert _rows_sent(conn) == []

@@ -31,6 +31,12 @@ def normalize_headers(headers: dict[str, str], frame_type: str) -> dict[str, str
             norm[k] = "<SESS_ID>"
         elif k == "conv":
             norm[k] = "<CONV_ID>"
+        elif k == "id" and frame_type == "SESSION":
+            # A conversation id too, under another name. The harness mints
+            # them from a class-wide counter, so the number depends on how
+            # many tests ran first -- a golden that recorded it passed alone
+            # and failed in the suite.
+            norm[k] = "<CONV_ID>"
         elif k == "id" and frame_type in ("HALT", "HALTEND", "RESUME"):
             norm[k] = "<HALT_ID>"
         elif k == "id" and frame_type in ("ATTGET", "SYNCDAT", "SYNCDATEND"):

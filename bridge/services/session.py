@@ -234,6 +234,12 @@ class SessionService:
         gets the old, wider list rather than an empty one.
         """
         rows = self.ours(self._resolve_sesslist().listing(), guest)
+        # LIVE only. A conversation opened from the list and not yet spoken
+        # in (`pending_resume`) is a stored one and is always listed; what
+        # the CLI has not written yet is one whose process is running now.
+        live = guest.claude.session_id if guest.claude else ""
+        if live and not any(r.get("id") == live for r in rows):
+            rows.insert(0, self._unlisted_row(guest, live))
         hidden = 0
         if len(rows) > DISPLAY_LIMIT:
             hidden = len(rows) - DISPLAY_LIMIT
@@ -246,6 +252,29 @@ class SessionService:
                 i, r["id"], r["title"], r["cwd"], r.get("group", ""),
                 bool(guest.conv_id and guest.conv_id == r["id"])))
         await self.connection.send(guest, sessions_end(hidden))
+
+    def _unlisted_row(self, guest: GuestSession, sid: str) -> dict:
+        """The open conversation, before the CLI has written it down.
+
+        `list_sessions()` does not know a conversation at `init` -- measured
+        2026-12-03: absent at init, present once the turn ends -- so the
+        push `on_system` makes at init went out without it, and the chat
+        list showed nothing until the READY at the end of the turn asked
+        again. This row stands in until then, and the next list replaces
+        it with whatever title the CLI settled on.
+
+        Titled from the first prompt, the same fallback the CLI itself
+        uses, so the eventual rename is to its summary and not from a
+        placeholder word to the prompt and then again to the summary.
+        """
+        title = (guest.first_prompt or "").strip()[:60] or "New chat"
+        # The mirror folder if this conversation has one yet, and nothing
+        # otherwise. NOT `workspace.work_dir()`, whose last fallback is the
+        # bridge process's own cwd -- a path nobody chose, which put this
+        # checkout's location into a committed wire golden. The client
+        # does not read cwd off a row; the CLI's row will carry the real one.
+        return {"id": sid, "title": title, "cwd": guest.work_dir or "",
+                "group": "Today"}
 
     async def on_getsessions(self, guest: GuestSession, f: Frame) -> None:
         await self.send_sessions(guest)
@@ -388,6 +417,15 @@ class SessionService:
             elif subtype == "init":
                 sid = str(data.get("session_id") or "")
                 if sid:
+                    # CLAIMED HERE, the first moment the id exists. It used
+                    # to be claimed only at the end of a turn that
+                    # succeeded (turn_runner) -- and `make_session`'s own
+                    # `add` runs before any id is assigned, so it records
+                    # nothing. Until the claim, `ours()` drops the row; a
+                    # first turn that raised was never claimed at all.
+                    claim = self.conv if self.conv is not None else getattr(self.connection, "conv", None)
+                    if claim is not None:
+                        claim.add(sid, guest.machine)
                     if guest.work_guest:
                         raw_folder = guest.work_guest.replace("\\", "/").rsplit("/", 1)[-1]
                         name = (

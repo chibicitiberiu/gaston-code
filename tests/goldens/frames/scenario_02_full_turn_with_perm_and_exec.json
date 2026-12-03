@@ -68,9 +68,20 @@
   },
   {
     "headers": {
-      "count": "0"
+      "count": "1"
     },
     "type": "SESSIONS"
+  },
+  {
+    "headers": {
+      "current": "1",
+      "cwd": "",
+      "group": "Today",
+      "i": "0",
+      "id": "<CONV_ID>",
+      "title": "Run vol c:"
+    },
+    "type": "SESSION"
   },
   {
     "headers": {},
