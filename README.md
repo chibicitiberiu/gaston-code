@@ -2,164 +2,165 @@
 
 A native Windows 98 GUI client for Claude Code.
 
-The Win98 machine is both the terminal you sit at and the workspace Claude
-operates on. A bridge process on a modern Linux box runs Claude Code via the
-Agent SDK and speaks a small framed protocol over the LAN to a single
-executable on the guest.
+The Windows 98 machine is both the terminal you type at and the machine
+Claude works on. A bridge process on a modern computer runs Claude Code
+through the Agent SDK and talks to a single executable on the Windows 98
+machine over one TCP connection on the LAN.
 
-Nobody has built this. The closest prior art each solves half of it:
-[claudewin9x](https://github.com/ryandeering/claudewin9x) proxies the real CLI
-but its client is a console REPL; [retro-agent](https://github.com/voidsstr/retro-agent)
-has a complete guest tool surface and a hardened protocol but is headless and
-drives the Agent SDK rather than Claude Code.
+Related projects:
+[claudewin9x](https://github.com/ryandeering/claudewin9x) proxies the real
+Claude Code CLI to a console client on Windows 9x.
+[retro-agent](https://github.com/voidsstr/retro-agent) has a full set of
+guest-side tools and a hardened protocol, but no GUI, and it uses the Agent
+SDK directly rather than Claude Code.
 
 ![Gaston Code writing, compiling and running a Win32 app on a Windows 98 machine](docs/images/demo-athlon.webp)
 
-*Real hardware, real time -- a 1998 machine works at the speed it works.
-Asked for a Fahrenheit/Celsius converter in C++
-with no mention of a compiler, the agent found Visual C++ 6.0 on the
-machine, wrote `tempconv.cpp` and a `build.bat` that sets the paths by hand
-"because vcvars32.bat doesn't work in this shell", compiled it, launched it,
-and typed 212 into it to check. 97 seconds, $0.13. The banner across the top
-is the client telling you the desktop is being driven, with the key that
-stops it.*
+*Recorded in real time on real hardware. The request was a
+Fahrenheit/Celsius converter in C++, with no compiler named. The agent found
+Visual C++ 6.0 on the machine, wrote `tempconv.cpp` and a `build.bat` that
+sets the compiler paths itself (`vcvars32.bat` does not work in that shell),
+compiled it, ran it and typed 212 into it to check the result. 97 seconds,
+$0.13. The banner at the top shows that the agent is controlling the
+desktop, and which key stops it.*
 
 ![Gaston Code building a Win32 polygon drawer in Auto mode](docs/images/demo-polygon.webp)
 
-*A second one, also real time. In Auto mode the agent works in its own
-folder without asking, and a second model checks anything outside it. Asked
-for a program that draws a polygon with as many sides as you type, it wrote
-`polygon.cpp` and a `build.bat`, compiled, and described what it had made --
-3 to 360 sides, redrawing as you type, rejecting anything else. 30 seconds,
+*Also real time, in Auto mode: the agent works in its own folder without
+asking, and a second model reviews anything outside that folder. The request
+was a program that draws a polygon with as many sides as you type. It wrote
+`polygon.cpp` and a `build.bat`, compiled it, and described the result:
+3 to 360 sides, redrawn as you type, other input rejected. 30 seconds,
 $0.11.*
 
 ![Gaston Code on a Pentium 200, running a VBScript it just wrote](docs/images/p200-converter.png)
 
-*The same question on a Pentium 200 MMX with 32 MB, which has no C compiler:
-it wrote `TEMPCONV.VBS` instead, drove its dialogs from the keyboard to check
-both directions, and reported what it had not tested.*
+*The same request on a Pentium 200 MMX with 32 MB of RAM and no C compiler.
+It wrote `TEMPCONV.VBS` instead, tested both conversion directions by driving
+the script's dialogs from the keyboard, and listed what it had not tested.*
 
-## Why "Gaston Code"?
+## Requirements
 
-The name follows Claude Code. Claude is a French name, and Gaston is another
-one: a companion name rather than a borrowed one.
+**Windows 98 machine** (runs the client):
 
-It is also a nod to Gaston Lagaffe, André Franquin's office junior from
-*Spirou* (1957 onwards). He works in a busy office, naps when he should be
-filing, and builds contraptions on the office machines that nobody asked for.
-Most of them go wrong in some memorable way. Handing an AI agent the keys to a
-beige 1998 PC felt like the same spirit.
+- Windows 95 OSR2 or later. Developed and tested on Windows 98 SE.
+- 16 MB of RAM or more.
+- About 1 MB of free disk space.
+- TCP/IP configured, with the modern machine reachable on the LAN
+  (the bridge listens on port 7890 by default).
 
-The application icon is a monitor with a mop-haired figure in a green
-turtleneck on the screen. It is our own drawing, a wink at the character
-rather than a copy of Franquin's art.
+**Modern machine** (runs the bridge; Linux, macOS or Windows):
 
-## Constraints that shape everything
+- Python 3.11 or newer. On an older system Python, `uv` can install the
+  bridge with its own Python; the guide shows how.
+- Claude Code 2.0.0 or newer, installed and signed in. The bridge refuses
+  to start without it.
+- `pipx` or `uv`.
 
-- **32MB RAM**, ~8–12MB free after boot. Win98 swaps on a period IDE disk, so
-  working-set size matters more than CPU.
-- **Pentium MMX 200MHz.** Compression is a tradeoff, not a freebie.
-- **10Mbps LAN (~750 KB/s), sometimes dialup (~5 KB/s).** Bandwidth is a
-  first-class design input.
-- **Open Watcom 2.0**, C++98 with its STL, ANSI Win32 APIs only. Nothing
-  NT-only, ever: one NT-only static import kills the image at load,
-  before `WinMain`, with no log written.
+[docs/GUIDE.md](docs/GUIDE.md) has the full setup.
 
-## Layout
+## Hardware the client is designed for
 
-```
-docs/       GUIDE.md (how to set it up), ARCHITECTURE.md, REMOTE.md
-            (gremote), PERMISSIONS.md, UIAUTOMATION.md, FORKED.md
-make/       ow.mk -- shared Open Watcom rules
-win/        the guest executables -- GASTON.EXE, GREMOTE.EXE, GUPDATE.EXE
-bridge/     Python: Agent SDK, MCP tools, pagination, markdown, compression
-gremote/    Python driver for the guest server, and how a build is shipped
-tests/      protocol, markdown, encoding, PE import allowlist
-            guest/ is the check binaries: the shipping C, run under Wine
-research/   apparatus, not product -- probes, their host stubs, the numbers
-tools/      check/ the build's own gates, vm/ QEMU and QMP scripts,
-            gen/ the icon, the tools ISO and the install kit
-vm/         QEMU run scripts (images gitignored)
-```
+These are the targets the client is built and measured against, not the
+minimum to run it:
 
-`win/`, `bridge/`, `gremote/` and `tools/check/` are the product and the
-build. `tests/` and `research/` are how it is judged, and nothing under
-either ships. The split is deliberate: `win/checks/` used to hold both the
-Wine test binaries and the probes that measure a real 1998 machine, under
-one directory name that said neither.
+- **Pentium MMX 200 MHz with 32 MB of RAM**, of which 8–12 MB is free after
+  boot. Windows 98 swaps to a slow IDE disk, so the client keeps its memory
+  use small and bounded.
+- **10 Mbit/s Ethernet (about 750 KB/s), down to dial-up (about 5 KB/s).**
+  The bridge does all text processing and sends the client pre-formatted
+  output. Both directions are deflate-compressed: the bridge at a high
+  level, the client at level 1, because compressing costs the 200 MHz CPU
+  far more than decompressing.
+- **Built with Open Watcom 2.0**, C++98, ANSI Win32 API only. The client
+  imports nothing that exists only on Windows NT: a single NT-only import
+  stops the program from loading on Windows 9x before any of its code runs.
 
 ## Download
 
-Released builds are on the
+Releases are on the
 [releases page](https://github.com/chibicitiberiu/gaston-code/releases).
-**[docs/GUIDE.md](docs/GUIDE.md) is how to set it up**, and it ships as a
-zip with the release so it can be read on the machine being set up.
 
-| | |
+| File | What it is |
 |---|---|
-| `gaston-code-<ver>-guide.zip` | the guide. Start here |
-| `gaston-<ver>-win98.zip` | the GUI client, for the Windows 98 machine |
-| `gremote-<ver>-win98.zip` | optional: lets another machine drive that one. A separate download because it opens a port |
-| `gaston_code_bridge-<ver>-py3-none-any.whl` | the bridge, for Linux, macOS or Windows |
-| `gremote_client-<ver>-py3-none-any.whl` | what drives the gremote server, if you took it |
+| `gaston-code-<ver>-guide.zip` | The setup guide, as HTML that opens in Internet Explorer 5 on the Windows 98 machine. Start here. |
+| `gaston-<ver>-win98.zip` | The client, for the Windows 98 machine. |
+| `gremote-<ver>-win98.zip` | Optional. A server that lets another computer control the Windows 98 machine remotely. Separate because it opens a network port. |
+| `gaston_code_bridge-<ver>-py3-none-any.whl` | The bridge, for Linux, macOS or Windows. |
+| `gremote_client-<ver>-py3-none-any.whl` | Optional. The Python client for the gremote server. |
 
-**Claude Code is a prerequisite.** The bridge runs the copy on your
-machine rather than carrying its own, so install it and sign in first.
-Then install the bridge with the agent SDK built from source:
+Install Claude Code and sign in first. Then install the bridge:
 
 ```sh
 export PIP_NO_BINARY=claude-agent-sdk
 pipx install gaston_code_bridge-<ver>-py3-none-any.whl
 ```
 
-Without that variable pip takes the SDK's platform wheel, which carries
-its own copy of Claude Code -- 219 MB of the SDK's 220 -- and the SDK
-prefers it to yours. The guide explains it, and what to do when your
-Python is older than 3.11.
-
-One wheel covers more ground than the three artefacts it replaced (a
-Linux AppImage, a Windows zip and a container image), because every
-compiled dependency publishes wheels for all three platforms and macOS
-never had an artefact at all.
+`PIP_NO_BINARY` makes pip build the Agent SDK from source. The SDK's
+prebuilt wheels include their own copy of Claude Code (219 MB of the 220 MB
+download), and the SDK uses that copy instead of yours.
 
 ## Status
 
-**Alpha.** It runs on a physical Pentium 200 MMX under Windows 98 SE,
-installed over the network, driving tool-calling turns end to end. What
-has not happened yet is a clean install by somebody who is not the
-author, which is the thing an alpha is for. See `notes/PROGRESS.md` and
-`notes/ROADMAP.md`.
+**Alpha.** Tested on a physical Pentium 200 MMX and an Athlon, both running
+Windows 98 SE, and in QEMU. Not yet installed by anyone other than the
+author.
+
+## Repository layout
+
+```
+docs/       GUIDE.md (setup), ARCHITECTURE.md, REMOTE.md (gremote),
+            PERMISSIONS.md, UIAUTOMATION.md, FORKED.md
+make/       ow.mk: shared Open Watcom build rules
+win/        the Windows 98 programs: GASTON.EXE, GREMOTE.EXE, GUPDATE.EXE
+bridge/     the Python bridge: Agent SDK, MCP tools, pagination, markdown,
+            compression
+gremote/    Python client for the gremote server, and the build deploy tool
+tests/      the test suite; tests/guest/ holds test programs built from the
+            client's C++ sources and run under Wine
+research/   probes and measurements of real hardware
+tools/      check/: build checks; vm/: QEMU and QMP scripts;
+            gen/: generators for the icon, the tools ISO and the release
+vm/         QEMU run scripts (disk images are not in the repository)
+```
+
+Nothing under `tests/` or `research/` is shipped.
 
 ## Build
 
 ```sh
-make              # build the Win98 guest binary
-make check        # static PE audit of the guest: imports, CMOV, frames, BSS
-make test-fast    # the Python suite except the Wine runs -- the inner loop
-make wine-smoke   # run under Wine (code sanity only, NOT a Win98 proof)
+make              # build the Windows 98 binaries
+make check        # static checks on the binaries: imports, CMOV, frames, BSS
+make test-fast    # the Python test suite, without the Wine tests
+make wine-smoke   # the tests that run under Wine (checks code, not Windows 98)
+make release      # all release files into build/release, with SHA256SUMS
 ```
 
 Requires Open Watcom 2.0 at `/usr/bin/watcom` (override with `WATCOM=`).
-`.github/workflows/release.yml` pins a dated build and installs it from
+`.github/workflows/release.yml` installs a pinned build from
 `ow-snapshot.tar.xz`, which is the easiest way to get one.
 
-To build all four release assets locally — the same scripts CI calls,
-in the order they have to run, with one `SHA256SUMS` over the result:
+## Why "Gaston Code"?
 
-```sh
-make release
-```
+Claude is a French name, and so is Gaston. The name also refers to Gaston
+Lagaffe, the office junior in André Franquin's comic *Spirou* (from 1957),
+who builds gadgets on the office equipment that nobody asked for, and which
+usually go wrong.
+
+The application icon is an original drawing of a monitor showing a
+mop-haired figure in a green turtleneck. It does not use Franquin's
+artwork.
 
 ## Licence
 
-**GNU AGPL v3 only** — see `LICENSE`.
+**GNU AGPL v3 only**, see `LICENSE`.
 
-Section 13 is the clause that matters for a program shaped like this one: if
-you modify it and let people use it over a network, they are entitled to the
-source of your modified version. The bridge-and-client arrangement is a
-network interaction, so that is the ordinary case rather than an edge one.
+Under section 13, if you modify the program and let people use it over a
+network, you must offer them the source of your modified version. The
+client connects to the bridge over a network, so this applies to any
+modified bridge that other people's clients connect to.
 
-Two permissive third-party components are carried in with their notices
-preserved — retro-agent (MIT) in the guest agent, and miniz (MIT) for
-deflate. `NOTICE` has both, and `docs/FORKED.md` records exactly what came
-from retro-agent and what changed.
+Two third-party components are included under the MIT licence: code from
+retro-agent in the client, and miniz for deflate. `NOTICE` has both
+notices, and `docs/FORKED.md` lists what came from retro-agent and what was
+changed.
