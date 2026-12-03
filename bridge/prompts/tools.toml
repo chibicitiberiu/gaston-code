@@ -9,7 +9,7 @@
 
 [exec]
 description = '''
-Run one command on the connected machine (the old computer the user is sitting at) and return its output, through that machine's system shell by default. Output is capped at 32KB. The user approves every call on their own screen, so prefer one command that answers the question over several that explore.
+Run one command on the connected machine (the old computer the user is sitting at) and return its output, through that machine's system shell by default. Output is capped at 32KB. The user approves every call on their own screen, so prefer one command that answers the question over several that explore. Files you make for your own use -- scratch, logs, test output -- go in the `temp` folder inside this conversation's folder, which is not mirrored; never a folder of your own elsewhere on the disk.
 
 To see or end running programs use `ps` and `kill`, not a command: the machine may have no command for that at all.
 
@@ -576,7 +576,7 @@ amount = '''
 
 [mkdir]
 description = '''
-Create a folder on the machine, and any folders above it that are missing. A folder that is already there is fine -- it is what you asked for.'''
+Create a folder on the machine, and any folders above it that are missing. A folder that is already there is fine -- it is what you asked for. Files you make for your own use -- scratch, logs, test output -- go in the `temp` folder inside this conversation's folder, which is not mirrored; never a folder of your own elsewhere on the disk.'''
 
 [mkdir.args]
 path = '''
@@ -729,7 +729,7 @@ cr = '''CR'''
 description = '''
 Write a file to anywhere on the connected machine, by its full path, including outside the folder your files are mirrored into. Nothing else can: the shell writes only plain short text, and the mirrored folder reaches one place.
 
-It overwrites whatever is there, and makes any folders on the way that do not exist yet. The user approves every call and sees the destination, so say what you are replacing and why. Write into a folder, never the top level of a drive.'''
+It overwrites whatever is there, and makes any folders on the way that do not exist yet. The user approves every call and sees the destination, so say what you are replacing and why. Write into a folder, never the top level of a drive. Files you make for your own use -- scratch, logs, test output -- go in the `temp` folder inside this conversation's folder, which is not mirrored; never a folder of your own elsewhere on the disk.'''
 
 [put_file.args]
 path = '''
