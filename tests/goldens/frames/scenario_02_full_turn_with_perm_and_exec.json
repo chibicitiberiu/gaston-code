@@ -48,7 +48,7 @@
     "type": "TEXT"
   },
   {
-    "body": "permission settleable=1\nh ask\nb Bash\nd vol c:\nw runs a command on the bridge computer\nk command\nv vol c:\n.\n",
+    "body": "permission settleable=1\nh ask\nb Bash\nd vol c:\nw runs a command on the bridge computer, not on yours\nk command\nv vol c:\n.\n",
     "headers": {
       "enc": "deflate",
       "mode": "append",
@@ -57,7 +57,7 @@
     "type": "TEXT"
   },
   {
-    "body": "! Bash: vol c:  -- runs a command on the bridge computer",
+    "body": "! Bash: vol c:  -- runs a command on the bridge computer, not on yours",
     "headers": {
       "allows": "0",
       "id": "toolu_test_1",
