@@ -391,6 +391,28 @@ public:
     HGDIOBJ previous() const { return prev; }
 };
 
+/* The screen's live palette, selected into a memory DC for one capture.
+ *
+ * On an 8bpp display a fresh memory DC carries only the default palette, so
+ * GetDIBits translates every colour outside the 20 static ones through the
+ * wrong table: a light lavender band IE5 had realised came back BLACK, and
+ * the agent described a screen nobody was looking at (VM test, 2026-12-03;
+ * docs/FORKED.md said so of screen.c long before). On a display with no
+ * palette this does nothing. Not Selected: SelectObject does not take a
+ * palette, SelectPalette does. */
+class ScreenPalette {
+    HDC      d;
+    HPALETTE pal;
+    HPALETTE prev;
+    ScreenPalette(const ScreenPalette &);
+    ScreenPalette &operator=(const ScreenPalette &);
+public:
+    /* Out of line (core/palette.cpp): inline, it was emitted once per
+     * capture file and cost the client 1 KB of a cap it is 0.5 KB from. */
+    ScreenPalette(HDC mem, HDC screen);
+    ~ScreenPalette();
+};
+
 /* A file that should not survive unless it is committed.
  *
  * THIS ONE IS A BUG FIX WAITING FOR ITS CALL SITE, not a convenience. The

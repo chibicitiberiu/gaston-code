@@ -5,6 +5,7 @@
  */
 #include "app/screenshot.h"
 #include "core/log.h"
+#include "core/rc_cpp.h"
 #include <string.h>
 
 int rc_screenshot_capture(const char *dest_bmp_path, DWORD *out_size)
@@ -103,6 +104,11 @@ int rc_screenshot_capture(const char *dest_bmp_path, DWORD *out_size)
     int y_remaining = screen_h;
     int success = 1;
 
+    {
+    /* The live palette, or on a 256-colour screen every colour outside the
+     * 20 static ones comes back wrong (core/rc_cpp.h). Scoped to end before
+     * the DeleteDC below. */
+    ScreenPalette palette(hdc_mem, hdc_screen);
     while (y_remaining > 0) {
         int cur_strip_h = (y_remaining >= STRIP_H) ? STRIP_H : y_remaining;
         int screen_y = y_remaining - cur_strip_h;
@@ -137,6 +143,7 @@ int rc_screenshot_capture(const char *dest_bmp_path, DWORD *out_size)
         }
 
         y_remaining -= cur_strip_h;
+    }
     }
 
     HeapFree(GetProcessHeap(), 0, strip_buf);

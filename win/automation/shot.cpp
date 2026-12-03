@@ -113,6 +113,8 @@ bool Screenshot::capture(const ShotOptions &opt, ByteSink &sink)
         return false;
     }
     Selected chosen(mem.get(), strip.get());
+    /* After `chosen`, so it is restored first. See core/rc_cpp.h. */
+    ScreenPalette palette(mem.get(), screen.get());
 
     /* info carries the header AND the colour table GetDIBits fills in, so
      * it has to be one allocation of both. */

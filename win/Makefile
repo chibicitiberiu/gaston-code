@@ -261,7 +261,8 @@ MINIZ = third_party/miniz/miniz.c
 LIBDIR = $(BUILD)/lib
 CORE_SRCS = core/log.cpp core/str.c core/path.c core/inifile.cpp core/textlist.cpp \
             core/dlgtemplate.cpp core/dialogpage.cpp \
-            core/app.cpp core/window.cpp core/heap.cpp core/thread.cpp
+            core/app.cpp core/window.cpp core/heap.cpp core/thread.cpp \
+            core/palette.cpp
 LIBCORE = $(LIBDIR)/libcore.lib
 # libwire (docs/REMOTE.md, step 2): the frame codec and Connection, the
 # framed TCP link. Knows the wire format and no frame types; each protocol's
