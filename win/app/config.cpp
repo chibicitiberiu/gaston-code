@@ -22,7 +22,7 @@ static const char *const BRIDGE_KEYS[] = { "host", "port", "secret" };
  * machines still carry it. Accepted and ignored, so an old INI still loads. */
 static const char *const UI_KEYS[] = { "autoscroll", "font_size",
                                       "automation", "indicator" };
-static const char *const SYNC_KEYS[] = { "root" };
+static const char *const SYNC_KEYS[] = { "root", "off_root" };
 static const char *const GENERAL_KEYS[] = { "model", "effort", "mode",
                                            "page" };
 static const char *const FILES_KEYS[] = { "sweep", "maxkb", "existing" };
@@ -42,7 +42,7 @@ ClientConfig::ClientConfig()
       sweepMin(0), maxFileKb(0), existing(RC_EXISTING_ASK), deadlineMin(0),
       modeCount(0), cmdLog(false)
 {
-    host[0] = secret[0] = syncRoot[0] = '\0';
+    host[0] = secret[0] = syncRoot[0] = syncRootOff[0] = '\0';
     defaultModel[0] = defaultEffort[0] = defaultMode[0] = '\0';
     logDir[0] = '\0';
 }
@@ -143,7 +143,7 @@ bool ConfigStore::load(ClientConfig *cfg)
     bool good =
         m_ini.checkKeys("bridge", BRIDGE_KEYS, 3) &&
         m_ini.checkKeys("ui", UI_KEYS, 4) &&
-        m_ini.checkKeys("sync", SYNC_KEYS, 1) &&
+        m_ini.checkKeys("sync", SYNC_KEYS, 2) &&
         m_ini.getString("bridge", "host", DEFAULT_HOST, cfg->host,
                         sizeof cfg->host) &&
         m_ini.getInt("bridge", "port", DEFAULT_PORT, 1, 65535, &cfg->port) &&
@@ -153,7 +153,9 @@ bool ConfigStore::load(ClientConfig *cfg)
         m_ini.getBool("ui", "automation", true, &cfg->automation) &&
         m_ini.getBool("ui", "indicator", true, &cfg->indicator) &&
         m_ini.getString("sync", "root", DEFAULT_SYNC_ROOT, cfg->syncRoot,
-                        sizeof cfg->syncRoot);
+                        sizeof cfg->syncRoot) &&
+        m_ini.getString("sync", "off_root", "", cfg->syncRootOff,
+                        sizeof cfg->syncRootOff);
     if (good)
         good = loadOptions(cfg);
     if (!good)
@@ -310,6 +312,7 @@ bool ConfigStore::save(const ClientConfig &cfg)
     ok = m_ini.setBool("ui", "automation", cfg.automation) && ok;
     ok = m_ini.setBool("ui", "indicator", cfg.indicator) && ok;
     ok = m_ini.setString("sync", "root", cfg.syncRoot) && ok;
+    ok = m_ini.setString("sync", "off_root", cfg.syncRootOff) && ok;
     ok = saveOptions(cfg) && ok;
     m_ini.flush();
     if (!ok)

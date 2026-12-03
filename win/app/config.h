@@ -41,6 +41,9 @@ struct ClientConfig
     long port;
     char secret[128];
     char syncRoot[128];     /* "" disables sync entirely */
+    /* The folder sharing used while it is switched off, so turning it back
+     * on offers the person's own folder rather than C:\Gaston. */
+    char syncRootOff[128];
     bool autoscroll;
     /* May the agent drive this screen -- read the window tree, click, type,
      * take a picture, raise a window? Declared at the handshake, and the

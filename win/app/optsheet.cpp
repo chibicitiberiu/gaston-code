@@ -501,8 +501,11 @@ void FilesPage::load()
 {
     const ClientConfig &c = m_sheet->work();
     int i, at;
+    /* Sharing off keeps the folder it had (syncRootOff): offering
+     * C:\Gaston on the way back on silently moved every future chat. */
     rc_strcpy(m_root, sizeof m_root, c.syncRoot[0] ? c.syncRoot
-                                                   : "C:\\Gaston");
+                                   : c.syncRootOff[0] ? c.syncRootOff
+                                   : "C:\\Gaston");
     text(ID_FROOT, m_root);
     SendDlgItemMessageA(hwnd(), ID_FROOT, EM_LIMITTEXT, sizeof m_root - 1, 0);
     CheckDlgButton(hwnd(), ID_FSHARE, c.syncRoot[0] ? BST_CHECKED
@@ -547,8 +550,11 @@ void FilesPage::store()
 {
     ClientConfig &c = m_sheet->work();
     int at;
-    if (IsDlgButtonChecked(hwnd(), ID_FSHARE) == BST_CHECKED)
+    getText(ID_FROOT, c.syncRootOff, sizeof c.syncRootOff);
+    if (IsDlgButtonChecked(hwnd(), ID_FSHARE) == BST_CHECKED) {
         getText(ID_FROOT, c.syncRoot, sizeof c.syncRoot);
+        c.syncRootOff[0] = 0;
+    }
     else
         c.syncRoot[0] = 0;
     at = (int)SendDlgItemMessageA(hwnd(), ID_FSWEEP, CB_GETCURSEL, 0, 0);
