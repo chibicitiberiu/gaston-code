@@ -35,6 +35,14 @@ from .synctransport import CHUNK, SyncTransport  # noqa: F401 (CHUNK re-export)
 log = logging.getLogger("bridge.syncrun")
 
 
+def _same_root(a: str, b: str, caps) -> bool:
+    """Two guest roots, compared as the machine compares them."""
+    a, b = a.rstrip("\\/"), b.rstrip("\\/")
+    if getattr(caps, "case", 0):
+        a, b = a.lower(), b.lower()
+    return a == b
+
+
 def _prompts():
     """The prompt texts, imported late. Nothing else in files/ reaches into
     agent/, and a module-level import is one cycle away from breaking it."""
@@ -118,7 +126,8 @@ class Pass:
 
     def __init__(self, transport: SyncTransport, caps: C.Caps | None,
                 root: str, state_dir: str, *, max_file: int = 0,
-                extra_ignore: tuple = (), machine: str = ""):
+                extra_ignore: tuple = (), machine: str = "",
+                expect_root: str = ""):
         # `transport` wraps the one guest connection `Pass` needs (see
         # synctransport.py); `caps` is passed explicitly rather than fished
         # out of a guest that might not be one.
@@ -128,6 +137,10 @@ class Pass:
         #: next machine to mirror the same root gets a file of its own
         #: rather than this one's history (stage 3c).
         self.machine = machine
+        #: The guest folder this side believes the machine is mirroring, or
+        #: "" when it does not know. A scan from any other root is a handover
+        #: still in progress (scan_guest), not the new folder's contents.
+        self.expect_root = expect_root
         #: The client's own choices (Options > Files): the largest file it
         #: wants carried, and patterns it never wants copied.
         self.max_file = max_file or MAX_FILE
@@ -213,6 +226,18 @@ class Pass:
                 f"{files}. Treating a short manifest as truth would read the "
                 f"missing paths as deletions.")
 
+        # A SCAN OF THE FOLDER IT IS LEAVING. Change work directory sends the
+        # machine its new folder and starts a pass at once; the machine
+        # answered from the OLD root before applying the new one, and that
+        # scan became the new folder's baseline -- the old folder's files
+        # seeded into the new mirror, and every later pass refused on the
+        # mismatch, for good (VM test, 2026-12-03). Retry it, as `no_root`,
+        # and BEFORE the baseline is stamped with anything from this scan.
+        if self.expect_root and root and not _same_root(root, self.expect_root,
+                                               self.caps):
+            raise SyncError(
+                f"the machine is still mirroring {root!r}, not "
+                f"{self.expect_root!r} yet", transient=True)
         if self.base.tree_id and tree_id and tree_id != self.base.tree_id:
             raise SyncError(
                 f"this baseline belongs to {self.base.tree_id!r} and the guest "
@@ -649,6 +674,27 @@ class Pass:
             f"meant to be this, call sync_resolve with action=accept-tree and "
             f"the next pass will proceed.")
 
+    def _drop_ignored(self, rows: dict, ignore) -> dict:
+        """The machine's rows, less what the ignore rules leave out.
+
+        BOTH SIDES. The rules used to filter only this side's scan, on the
+        reasoning that they keep host clutter off the machine and should not
+        touch what the machine makes. What that cost, measured on a scratch
+        guest (2026-12-03): a machine file under an ignored path looked new
+        here, was PULLED, and overwrote this side's file of the same name,
+        with no conflict staged -- `temp/` then, but `.git/` and
+        `node_modules/` alike. Every user-facing statement already said an
+        ignored path is not mirrored. Rows dropped here were frozen in the
+        baseline by `_ignores`, so they are not read as deletions.
+        """
+        theirs = ignore
+        if getattr(getattr(self, "caps", None), "case", 0) and hasattr(
+                ignore, "folded"):
+            theirs = ignore.folded()
+        return {k: r for k, r in rows.items()
+                if not theirs(r.display + ("/" if r.type is S.Type.DIR
+                                           else ""))}
+
     async def run(self, ignore=None) -> dict:
         """One reconciliation, start to finish.
 
@@ -657,6 +703,7 @@ class Pass:
         """
         guest_rows = await self.scan_guest()
         ignore = await asyncio.to_thread(self._ignores, ignore)
+        guest_rows = self._drop_ignored(guest_rows, ignore)
         extra = tuple(getattr(self, "extra_ignore", ()) or ())
         if extra:
             # The client's "Never copy" holds for what the MACHINE makes too.

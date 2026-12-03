@@ -84,7 +84,7 @@ MARKER = "# gaston ignore list v1"
 #: (tests/python/meta) gives this file a budget of zero bytes over 120.
 _HEADER = (
     "",
-    "What does not cross to your machine, one pattern per line.",
+    "What is not mirrored, in either direction. One pattern a line.",
     "",
     "A trailing / means a folder. * and ? are wildcards. A line",
     "starting with ! puts something back. Blank lines and lines",
@@ -179,9 +179,10 @@ def _translate(pat: str, flags: int = 0) -> re.Pattern:
 
 
 class _Rule:
-    __slots__ = ("anchored", "base", "dir_only", "negate", "rx")
+    __slots__ = ("anchored", "base", "dir_only", "negate", "raw", "rx")
 
     def __init__(self, pattern: str, base: str, fold: bool = False):
+        self.raw = pattern          # kept so the rule can be re-made folded
         self.base = base
         self.negate = pattern.startswith("!")
         if self.negate:
@@ -255,6 +256,16 @@ class Ignores:
     def __len__(self) -> int:
         return len(self._rules)
 
+    def folded(self) -> Ignores:
+        """The same rules, matching without regard to case.
+
+        For the MACHINE's paths on a guest whose names fold: `temp/` has to
+        catch the `TEMP` a DOS `MD` makes, as the client's own "Never copy"
+        patterns already do.
+        """
+        return Ignores([_Rule(r.raw, r.base, True) for r in self._rules],
+                       self.sources)
+
 
 def load(root: str, *, extra: tuple[str, ...] = (),
          fold_extra: bool = False) -> Ignores:
@@ -300,7 +311,9 @@ def load(root: str, *, extra: tuple[str, ...] = (),
 def client_patterns(extra: tuple, fold: bool) -> Ignores:
     """Only the client's own patterns (Options > Files, "Never copy"), as
     a matcher. Applied to the MACHINE's rows as well as this side's: the
-    person asked for these never to be copied, in either direction. The
-    bridge's DEFAULTS above stay what they were -- host clutter kept off the
-    machine -- and are not applied to what the machine makes."""
+    person asked for these never to be copied, in either direction. Every
+    other rule now is too -- `Pass._drop_ignored` filters the machine's
+    rows with the whole set, since one-way ignoring let a machine file
+    overwrite an ignored host file of the same name (VM test,
+    2026-12-03)."""
     return Ignores([_Rule(p, "", fold) for p in extra], [])

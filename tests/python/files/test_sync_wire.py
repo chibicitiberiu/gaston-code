@@ -24,6 +24,12 @@ from bridge.files.syncrun import Pass, SyncError
 from bridge.files.synctransport import SyncTransport
 from bridge.wire.protocol import Frame
 
+#: What a client with file sharing ON declares. It sends `sync_root` only
+#: when it has one, and the bridge reads an absent header as sharing OFF
+#: and runs no passes (services/sync.py), so a test that wants passes has
+#: to say so the way a real client does.
+SHARING = {"sync_root": "C:\\WORK"}
+
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from harness import _recv, harness  # noqa: F401
 
@@ -1111,7 +1117,7 @@ async def test_a_conflict_puts_a_continue_bar_on_the_users_screen(
     most natural reaction to being told the agent stopped is to type "wait,
     stop", which would have been the message that restarted it.
     """
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     p = a_pass(harness, tmp_path)
     harness.bridge.config.sync_dir = p.root
@@ -1670,7 +1676,7 @@ async def test_a_standing_conflict_does_not_re_raise_the_halt(harness,
     wiring, so a test that reads the counter straight off a Pass passes with
     the fix reverted. It did, when this was written that way.
     """
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     root = str(tmp_path / "tree")
     os.makedirs(os.path.join(root, "notes"))
@@ -1879,7 +1885,7 @@ async def test_a_refused_pass_is_announced_once_not_never(harness, tmp_path):
     single path. first_report cannot be reused here: an abort has no path key
     and raises before the pass saves anything.
     """
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.config.sync_dir = str(tmp_path / "tree")
     harness.bridge.config.sync_state = str(tmp_path / "state")
@@ -1931,7 +1937,7 @@ async def test_a_handover_is_not_announced_as_a_failure(harness, tmp_path):
     the transcript each time, thirty-four of them in one session, which is
     how people learn to ignore the notice that matters.
     """
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.config.sync_dir = str(tmp_path / "tree")
     harness.bridge.config.sync_state = str(tmp_path / "state")
@@ -1955,7 +1961,7 @@ async def test_a_handover_that_never_ends_is_announced(harness, tmp_path):
     """Patience, not blindness. A root that genuinely cannot be made looks
     exactly like a handover for one pass and nothing like one after four, and
     the user has to hear about it while they still remember choosing it."""
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.config.sync_dir = str(tmp_path / "tree")
     harness.bridge.config.sync_state = str(tmp_path / "state")
@@ -1977,7 +1983,7 @@ async def test_a_handover_that_never_ends_is_announced(harness, tmp_path):
 async def test_recovery_is_announced_too(harness, tmp_path):
     """"Sync has stopped" with no matching "sync is working again" leaves the
     user believing it is still down."""
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.config.sync_dir = str(tmp_path / "tree")
     harness.bridge.config.sync_state = str(tmp_path / "state")
@@ -2162,7 +2168,7 @@ async def test_a_reconnecting_guest_reconciles(harness, tmp_path):
     os.makedirs(harness.bridge.config.sync_dir, exist_ok=True)
     os.makedirs(harness.bridge.config.sync_state, exist_ok=True)
 
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     # A folder this conversation has committed to, because that is what makes
     # there be a tree to reconcile at all. A chat that never called a tool
@@ -2170,7 +2176,7 @@ async def test_a_reconnecting_guest_reconciles(harness, tmp_path):
     _commit(harness, harness.bridge.config.sync_dir)
     await harness.close(writer)
 
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     # The scan is asked for without the guest having reported anything.
     req = await _recv(harness, reader, "SYNCSCAN")
     assert req.type == "SYNCSCAN", "attaching did not reconcile"
@@ -2189,7 +2195,7 @@ async def test_the_bridge_has_its_own_sweep(harness, tmp_path):
     os.makedirs(harness.bridge.config.sync_state, exist_ok=True)
     harness.bridge.config.sync_sweep_s = 0.05
 
-    reader, writer = await harness.connect()
+    reader, writer = await harness.connect(hdrs=SHARING)
     await _recv(harness, reader, "OPTIONSEND")
     # No attach pass to answer: a fresh conversation has committed to no
     # folder, so nothing is mirrored and attaching has nothing to reconcile.
@@ -2198,6 +2204,28 @@ async def test_the_bridge_has_its_own_sweep(harness, tmp_path):
 
     req = await _recv(harness, reader, "SYNCSCAN")    # the sweep one
     assert req.type == "SYNCSCAN", "the bridge never swept on its own"
+    await harness.close(writer)
+
+
+async def test_a_machine_that_shares_nothing_gets_no_pass(harness, tmp_path):
+    """File sharing switched OFF on the machine -- no `sync_root` in HELLO --
+    means nothing is mirrored, even for a conversation that already has a
+    folder. It used to be mirrored both ways anyway (VM test, 2026-12-03:
+    files crossed with "Share files" unticked), and every pass then aborted
+    on `no_root`. The sweep that test_the_bridge_has_its_own_sweep relies on
+    must not ask this machine for a scan at all."""
+    harness.bridge.config.sync_dir = str(tmp_path / "tree")
+    harness.bridge.config.sync_state = str(tmp_path / "state")
+    os.makedirs(harness.bridge.config.sync_dir, exist_ok=True)
+    os.makedirs(harness.bridge.config.sync_state, exist_ok=True)
+    harness.bridge.config.sync_sweep_s = 0.05
+
+    reader, writer = await harness.connect()          # no sync_root
+    await _recv(harness, reader, "OPTIONSEND")
+    _commit(harness, harness.bridge.config.sync_dir)
+
+    with pytest.raises((asyncio.TimeoutError, TimeoutError)):
+        await asyncio.wait_for(_recv(harness, reader, "SYNCSCAN"), 1.0)
     await harness.close(writer)
 
 
@@ -2436,6 +2464,37 @@ def test_the_accept_tree_flag_survives_a_baseline_round_trip(tmp_path):
     assert Baseline.load(state).accept_tree is True
 
 
+async def test_a_scan_of_the_folder_it_is_leaving_is_a_handover(harness,
+                                                                tmp_path):
+    """Change work directory sends the machine its new folder and starts a
+    pass at once. On a scratch guest (2026-12-03) the machine answered from
+    the OLD folder before it had applied the new one, that scan became the
+    new folder's baseline, the old files were seeded into the new mirror,
+    and every later pass refused on the mismatch -- sync stopped for good.
+    A scan from any root but the expected one is a handover, retried like
+    `no_root`, and the baseline is not touched by it."""
+    reader, writer = await harness.connect()
+    await _recv(harness, reader, "OPTIONSEND")
+    p = a_pass(harness, tmp_path)
+    p.expect_root = "C:\\WORK\\PROJ"
+    task = asyncio.create_task(p.scan_guest())
+    await fake_scan(harness, reader, writer, {"old.txt": b"x"},
+                    root="C:\\WORK\\WRITEAT2")
+    with pytest.raises(SyncError) as e:
+        await asyncio.wait_for(task, 5)
+    assert e.value.transient, "a handover is retried, not announced"
+    assert not p.base.tree_id and not p.base.guest_root, (
+        "nothing from the old folder's scan reaches the new baseline")
+
+    # The expected root, in the machine's own case, is accepted.
+    p2 = a_pass(harness, tmp_path / "again")
+    p2.expect_root = "C:\\WORK\\PROJ"
+    task = asyncio.create_task(p2.scan_guest())
+    await fake_scan(harness, reader, writer, {}, root="c:\\work\\proj")
+    await asyncio.wait_for(task, 5)
+    await harness.close(writer)
+
+
 async def test_absent_root_in_syncend_is_refused(harness, tmp_path):
     """05.6: an absent root disables both the tree-identity check and
     the MAX_PATH budget check on the root prefix. Refuse rather than
@@ -2482,6 +2541,42 @@ def test_a_never_copy_pattern_holds_for_what_the_machine_makes(tmp_path):
     assert mine("IGN_TEST.BAK") and not mine("IGN_TEST.TXT")
     # On a machine whose names do NOT fold, the pattern means what it says.
     assert not I.client_patterns(("*.bak",), False)("X.BAK")
-    # The bridge's own defaults keep their host-side meaning: an .obj made
-    # on the machine is not swept up by them.
+    # client_patterns is the client's list ONLY: the bridge's defaults are
+    # not in it. (They now filter the machine's rows too, through
+    # Pass._drop_ignored -- see the test below.)
     assert not I.client_patterns((), True)("HELLO.OBJ")
+
+
+def test_an_ignored_path_on_the_machine_is_not_pulled_over_ours(tmp_path):
+    """Found on a scratch guest, 2026-12-03 (sync B7, high): the ignore
+    rules filtered only this side's scan, so a machine file under an ignored
+    path looked new here, was pulled, and OVERWROTE the host's file of the
+    same name -- with no conflict staged. Ignored now means ignored both
+    ways, folded for a machine whose names fold, as "Never copy" already
+    was."""
+    from bridge.files import ignores as I
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    I.seed(str(root))                       # temp/ among the defaults
+    state = tmp_path / "state"
+    state.mkdir()
+    p = Pass.__new__(Pass)
+    p.root = str(root)
+    p.state = str(state / "base.json")
+    p.base = S.Baseline()
+    p.reports = []
+    p.caps = type("Caps", (), {"case": 1})()
+    p.extra_ignore = ()
+
+    rows = {
+        "temp": Entry(type=Type.DIR, display="TEMP"),
+        "temp/t2.txt": Entry(type=Type.FILE, crc=1, display="TEMP/T2.TXT"),
+        ".git/config": Entry(type=Type.FILE, crc=2, display=".GIT/CONFIG"),
+        "src/a.c": Entry(type=Type.FILE, crc=3, display="SRC/A.C"),
+        "src/temp.c": Entry(type=Type.FILE, crc=4, display="SRC/TEMP.C"),
+    }
+    kept = p._drop_ignored(rows, p._ignores(None))
+    assert sorted(kept) == ["src/a.c", "src/temp.c"], (
+        "temp/ and .git/ stay out whatever their case; a FILE named temp.c "
+        "is not a scratch folder")

@@ -289,6 +289,16 @@ class SyncService:
         g = self._get_guest(guest)
         if g is None or not g.link.connected or not self.config.sync_dir:
             return {}
+        if not (getattr(g, "hello", None) or {}).get("sync_root"):
+            # The machine declared NO work root: its person turned file
+            # sharing off. A conversation that already had a folder used to
+            # be mirrored anyway, both ways, and each pass then aborted on
+            # `no_root` (VM test, 2026-12-03). The client refuses the folder
+            # too; this is the same rule on this side. ABSENT, not empty, is
+            # how the client says it (win/net/net.cpp sends the header only
+            # when it has a root), as connection.py already reads it.
+            log.debug("the machine shares nothing; skipping sync (%s)", why)
+            return {}
         mirror = self.workspace.mirror_dir(g)
         if not mirror:
             log.debug("nothing mirrored yet; skipping sync (%s)", why)
@@ -310,6 +320,7 @@ class SyncService:
                     max_file=getattr(prefs, "sync_max_kb", 0) * 1024,
                     extra_ignore=getattr(prefs, "sync_ignore", ()),
                     machine=g.machine,
+                    expect_root=getattr(g, "work_guest", "") or "",
                 )
                 got = await p.run()
                 g.guest_sync_root = p.guest_root
