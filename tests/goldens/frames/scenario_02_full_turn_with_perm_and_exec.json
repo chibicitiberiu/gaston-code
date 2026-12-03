@@ -95,6 +95,15 @@
     "type": "PERMEND"
   },
   {
+    "body": "notice\nt Allowed, this once.\n.\n",
+    "headers": {
+      "enc": "raw",
+      "mode": "append",
+      "total": "5"
+    },
+    "type": "TEXT"
+  },
+  {
     "body": "vol c:",
     "headers": {
       "id": "x1",
@@ -108,7 +117,7 @@
     "headers": {
       "enc": "raw",
       "mode": "append",
-      "total": "5"
+      "total": "6"
     },
     "type": "TEXT"
   },

@@ -121,3 +121,9 @@ off = "Off"
 ask = "Ask me"
 check = "Checker decides"
 allow = "Allow"
+
+# Under a sealed permission card, so the transcript says what was decided.
+[answer]
+allow = "Allowed, this once."
+always = "Allowed for this chat."
+deny = "Denied."
