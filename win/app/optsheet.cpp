@@ -1073,7 +1073,10 @@ void openFolder(const char *dir)
     Dll sh(LoadLibraryA("shell32.dll"));
     PFN_SHEXEC run = sh.valid()
         ? (PFN_SHEXEC)GetProcAddress(sh.get(), "ShellExecuteA") : 0;
-    if (run) run(NULL, "explore", dir, NULL, NULL, SW_SHOWNORMAL);
+    /* "open", as Open work directory does. "explore" failed on a stock
+     * Windows 98 with "Cannot find the file '/e,/idlist,...'" -- the verb
+     * hands Explorer arguments that install does not understand. */
+    if (run) run(NULL, "open", dir, NULL, NULL, SW_SHOWNORMAL);
 }
 
 class MiscPage : public Page

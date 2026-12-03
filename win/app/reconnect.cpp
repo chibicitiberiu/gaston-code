@@ -12,7 +12,7 @@ Reconnector::Reconnector(HWND hwnd, rc_net *net, const ClientConfig *cfg,
                          ReconnectListener *listener)
     : m_hwnd(hwnd), m_net(net), m_cfg(cfg), m_exeDir(exeDir),
       m_html(html), m_listener(listener),
-      m_backoffMs(1000), m_retryNoted(false)
+      m_backoffMs(1000), m_retryNoted(false), m_refused(false)
 {
     if (m_hwnd) SetTimer(m_hwnd, TIMER_STATUS, 1000, NULL);
 }
@@ -122,11 +122,23 @@ void Reconnector::onConnected()
 {
     m_backoffMs = 1000;
     m_retryNoted = false;
+    /* A retry armed by a disconnect that this connection has replaced. Left
+     * running, it fires on the live link and tears it down (VM test,
+     * 2026-12-03: 172 connections in a row after one Options change). */
+    KillTimer(m_hwnd, TIMER_RECONNECT);
 }
 
 void Reconnector::schedule()
 {
+    if (m_refused)
+        return;
     SetTimer(m_hwnd, TIMER_RECONNECT, (UINT)m_backoffMs, NULL);
+}
+
+void Reconnector::refuse()
+{
+    m_refused = true;
+    KillTimer(m_hwnd, TIMER_RECONNECT);
 }
 
 void Reconnector::reset()
@@ -134,6 +146,7 @@ void Reconnector::reset()
     KillTimer(m_hwnd, TIMER_RECONNECT);
     m_backoffMs = 1000;
     m_retryNoted = false;
+    m_refused = false;
 }
 
 bool Reconnector::handleTimer(WPARAM timerId)

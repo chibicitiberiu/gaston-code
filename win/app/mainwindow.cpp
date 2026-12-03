@@ -232,11 +232,35 @@ void MainWindow::buildMenu(HWND hwnd)
  * lost took real time to produce. */
 bool MainWindow::confirmSwitch()
 {
-    return !(m_turn && m_turn->active())
-        || MessageBoxA(Window::hwnd(),
+    if (m_turn && m_turn->active()
+        && MessageBoxA(Window::hwnd(),
                        "A request is still running.\n\n"
                        "Opening another conversation will stop it. Continue?",
-                       RC_TITLE, MB_YESNO | MB_ICONQUESTION) == IDYES;
+                       RC_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
+        return false;
+    /* A DRAFT TOO, the way New Session already asks. A switch from the list
+     * used to leave the half-written message in the box under a different
+     * conversation, one Enter from going to the wrong one (VM test,
+     * 2026-12-03). Yes discards it, as the question says. */
+    return discardDraft("Opening another conversation will discard it. "
+                        "Continue?");
+}
+
+/* Asks before discarding an unsent message, and discards it on Yes. True if
+ * there was none or the person agreed. Shared by a switch and New Session,
+ * whose prompt said "will discard it" and then left the text in the box. */
+bool MainWindow::discardDraft(const char *what)
+{
+    char msg[160];
+    if (!m_input || m_input->isEmpty())
+        return true;
+    rc_strf(msg, sizeof msg, "You have a message you have not sent.\n\n%s",
+            what);
+    if (MessageBoxA(Window::hwnd(), msg, RC_TITLE,
+                    MB_YESNO | MB_ICONQUESTION) != IDYES)
+        return false;
+    SetWindowTextA(m_input->box(), "");
+    return true;
 }
 
 /* app/chatlist.h's `switching` callback: a switch was confirmed and is about
@@ -501,6 +525,12 @@ void MainWindow::onOptions(rc_frame *f)
      * returns without touching anything when the path has not changed. */
     if (m_options && strcmp(f->type, "OPTIONSEND") == 0) {
         const char *want = m_options->workPath();
+        /* SHARING OFF MEANS OFF. The bridge names the folder a conversation
+         * already has whatever this side declared, and applying it here
+         * mirrored that folder both ways with "Share files" unticked -- the
+         * setting someone turns off for privacy (VM test, 2026-12-03). */
+        if (!m_cfg->syncRoot[0])
+            want = "";
         if (!rc_workdir_apply(want) && want && *want && m_html) {
             char msg[256];
             rc_strf(msg, sizeof(msg),
@@ -825,6 +855,21 @@ void MainWindow::onError(rc_frame *f)
      * `msg` straight into insertAdjacentHTML, so a '<' anywhere in either
      * ended the document. */
     if (m_html) m_html->error(line);
+    /* A REFUSED HANDSHAKE IS NOT AN OUTAGE. The bridge's `bad_*` codes --
+     * a wrong secret, a version or a cap it will not accept -- say the same
+     * thing every time, and retrying did, once a second, a new line each,
+     * forever (89 in 70 s on a scratch guest). Stop, say what to change,
+     * and try again when the settings do. */
+    if (code && strncmp(code, "bad_", 4) == 0) {
+        if (m_reconnector) m_reconnector->refuse();
+        if (m_html)
+            m_html->notice(strcmp(code, "bad_secret") == 0
+                ? "The secret does not match the bridge's GASTON_SECRET. Set "
+                  "it in Configure > Options > Connection; this will not "
+                  "retry until you do."
+                : "The bridge refused this connection. It will not retry "
+                  "until the settings change (Configure > Options).");
+    }
     if (m_turn) m_turn->abort();
     setBusy(0);
 }
@@ -1524,7 +1569,15 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 
     case WM_RC_STATE:
         refreshStatus();
-        if ((rc_state)wp == RC_FAILED || (rc_state)wp == RC_DISCONNECTED) {
+        /* ONLY IF IT IS STILL DOWN. The message is posted, so a reconnect
+         * that stops a live link (an Options change) gets the OLD link's
+         * "disconnected" after the NEW one is up. Acted on, it took down
+         * the bars, the turn and the menus of the new connection and armed
+         * a retry that killed it -- once a second, until the program was
+         * closed (VM test, 2026-12-03). */
+        if (((rc_state)wp == RC_FAILED || (rc_state)wp == RC_DISCONNECTED)
+            && (m_net->state == RC_FAILED
+                || m_net->state == RC_DISCONNECTED)) {
             /* Take the bar down FIRST.
              *
              * Nothing did, once, and ui_refresh_enables ORs
@@ -1679,12 +1732,8 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
              * the shortcut would be unreachable exactly when you are using
              * the app. Guard the destructive act, not the key. "The person at
              * the keyboard never loses a byte." */
-            if (m_input && !m_input->isEmpty()
-                && MessageBoxA(hwnd,
-                               "You have a message you have not sent.\n\n"
-                               "Starting a new session will discard it. "
-                               "Continue?",
-                               RC_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
+            if (!discardDraft("Starting a new session will discard it. "
+                              "Continue?"))
                 return 0;
             /* NO FOLDER IS ASKED FOR. This used to put up a dialog, and
              * it was the last piece of a design that has been replaced twice
@@ -1987,7 +2036,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         case IDM_ABOUT: {
             char msg[420];
             rc_strf(msg, sizeof(msg),
-                      RC_TITLE "\n\n"
+                      RC_TITLE " " RC_VER_STR "\n\n"
                       "A native Windows 98 client for Claude Code.\n"
                       "Built with Open Watcom; the transcript is MSHTML.\n\n"
                       "Not affiliated with Anthropic.\n\n"

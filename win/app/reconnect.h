@@ -50,6 +50,10 @@ public:
     void onConnected();
     void schedule();
     void reset();
+    /* The bridge refused the handshake -- a wrong secret, a version it does
+     * not speak. Retrying cannot fix that, so schedule() does nothing until
+     * reset(), which an Options change calls. */
+    void refuse();
     /* True if `timerId` was one of the three this class owns. */
     bool handleTimer(WPARAM timerId);
 
@@ -68,6 +72,7 @@ private:
     ReconnectListener *m_listener;
     int m_backoffMs;
     bool m_retryNoted;
+    bool m_refused;
 };
 
 #endif /* RC_RECONNECT_H */

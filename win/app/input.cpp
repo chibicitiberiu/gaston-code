@@ -177,10 +177,14 @@ bool ComposeBox::compose(const char *text)
         return false;
     }
     SetWindowTextA(m_box, text);
-    /* Caret to the end, so typing continues the line rather than landing in
-     * front of the command -- EM_SETSEL with both ends past the text. */
-    SendMessageA(m_box, EM_SETSEL, (WPARAM)-1, (LPARAM)-1);
     SetFocus(m_box);
+    /* Caret to the end, so typing continues the line rather than landing in
+     * front of the command. NOT EM_SETSEL(-1, -1): a start of -1 means
+     * "deselect" and leaves the caret where it was, which after
+     * SetWindowText is position 0 -- so typing a name after /rename gave
+     * "name/rename" and went to the agent as a message (VM test). */
+    int end = GetWindowTextLengthA(m_box);
+    SendMessageA(m_box, EM_SETSEL, (WPARAM)end, (LPARAM)end);
     return true;
 }
 

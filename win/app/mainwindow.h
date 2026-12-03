@@ -88,6 +88,7 @@ public:
 
     /* ChatListListener */
     bool confirmSwitch();
+    bool discardDraft(const char *what);
     void onSwitching();
     void onSwitched(rc_frame *f);
 
