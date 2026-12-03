@@ -2580,3 +2580,27 @@ def test_an_ignored_path_on_the_machine_is_not_pulled_over_ours(tmp_path):
     assert sorted(kept) == ["src/a.c", "src/temp.c"], (
         "temp/ and .git/ stay out whatever their case; a FILE named temp.c "
         "is not a scratch folder")
+
+
+async def test_a_file_over_the_largest_cap_is_said_once_to_both(tmp_path):
+    """Options > Files > Largest refused a file and said so only in the
+    bridge's log: the person never learned it stayed behind, and the agent
+    found out only by asking sync_status (VM test, 2026-12-03)."""
+    from bridge.files.reporter import Reporter
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    (root / "big.bin").write_bytes(b"x" * 300 * 1024)
+    p = Pass.__new__(Pass)
+    p.root = str(root)
+    p.state = str(tmp_path / "base.json")
+    p.base = S.Baseline()
+    p.reporter = Reporter(p.base, p.state)
+    p.reports = []
+    p.max_file = 256 * 1024
+    assert await p.push("big.bin", None) is False
+    assert await p.push("big.bin", None) is False      # a second pass
+    user, agent = p.base.pending_notice, p.base.pending_notice_agent
+    assert len(user) == 1 and len(agent) == 1, "once, not every pass"
+    assert "Largest" in user[0] and "300 KB" in user[0]
+    assert "do not split it" in agent[0]

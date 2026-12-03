@@ -122,6 +122,8 @@ resume_after_stop = '''The user pressed Continue: they have finished with the fi
 # person with a path they cannot open (VM test, 2026-12-03).
 conflict_user = '''{rel}: you and the agent both changed it. Your version is kept and the agent's is saved. Press Continue when you have finished with the file, and the agent will merge the two.'''
 shape_user = '''{rel} is a file on one side and a folder on the other, so nothing was changed on either. Sync for that one path is stopped until you tell the agent which it should be.'''
+cap_user = '''{rel} was not copied: it is {size} KB, and Largest in Options > Files is {cap} KB. Raise it there to copy this file.'''
+cap_agent = '''SYNC: {rel} ({size} KB) was not copied to the machine: it is over the {cap} KB limit the user set (Options > Files, Largest). If they need it there, tell them; do not split it or copy it some other way to get round their setting.'''
 
 # prepended to the user's message, once, when a conversation commits to a
 # folder on a machine this bridge is not mirroring.

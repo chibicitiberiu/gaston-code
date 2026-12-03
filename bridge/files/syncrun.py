@@ -327,6 +327,18 @@ class Pass:
             self.reports.append(
                 f"skipped {rel}: {len(data)} bytes exceeds the {cap} cap; "
                 f"one file must not hold the wire")
+            # TOLD, not only logged. The log was the one place this went, so
+            # the person never learned a file had stayed behind and the agent
+            # learned only by calling sync_status (VM test, 2026-12-03).
+            # Once per file and size, not every pass.
+            reporter = getattr(self, "reporter", None)
+            if reporter is not None and reporter.first_report(
+                    rel, f"cap:{len(data)}:{cap}", None, None):
+                pr = _prompts()
+                kb = {"rel": rel, "size": (len(data) + 1023) // 1024,
+                      "cap": cap // 1024}
+                self.note(pr.text("machine.sync.cap_agent", **kb),
+                          user=pr.text("machine.sync.cap_user", **kb))
             return False
         # The tree's rules, not just the content's: `-text` turns off both
         # conversion and folded comparison, `eol=lf` keeps the comparison and
