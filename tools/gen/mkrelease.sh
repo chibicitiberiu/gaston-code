@@ -159,34 +159,38 @@ cp "$HERE/win/tools_detect.ini"       "$G/tools_detect.ini"
 # user-mode networking's gateway and secret=dev-secret is published in this
 # repository. A stranger's install must start from neither.
 cat > "$G/gaston.ini" <<'INI'
-; Gaston Code -- client configuration. Read from this file, beside
-; GASTON.EXE, every time the program starts.
+; Gaston Code -- client settings. Read from this
+; file, beside GASTON.EXE, every time it starts.
 ;
-; EDIT THE THREE VALUES UNDER [bridge] BEFORE FIRST RUN. Until you do, the
-; client will start, show its window, and fail to connect -- which is what
-; it is supposed to do rather than guess.
+; SET THE THREE VALUES UNDER [bridge] BEFORE FIRST
+; RUN, here or in Options > Connection. Until then
+; the client starts and does not connect.
 
 [bridge]
-; The modern machine running the bridge, as an address this Windows 98 box
-; can actually reach. A name only works if this machine can resolve it, so
-; an IP address is the safe answer.
+; The modern machine running the bridge, as an
+; address this machine can reach. A name works only
+; if this machine can resolve it; an IP address is
+; the safe choice.
 host=192.168.1.2
 port=7890
-; MUST match GASTON_SECRET in the bridge's environment. Anything that is
-; not this exact string is refused at the handshake.
+; Must match GASTON_SECRET on the bridge. Any other
+; value is refused at the handshake.
 secret=change-me
 
 [ui]
-; 1 scrolls the transcript as output arrives; 0 leaves it where you put it.
+; 1 scrolls the transcript as output arrives;
+; 0 leaves it where you put it.
 autoscroll=1
-; 1 lets the agent see and use this screen: take screenshots, read
-; windows, click and type. Off until you turn it on, here or in the
-; Configure menu ("Let it use this screen").
+; 1 lets the agent see and use this screen: take
+; screenshots, read windows, click and type. Off
+; until you turn it on, here or in Options >
+; Permissions.
 automation=0
 
 [sync]
-; The directory on THIS machine that the bridge mirrors. It is created if it
-; does not exist. Everything under it is visible to the agent.
+; The folder on THIS machine that the bridge
+; mirrors. Created if it does not exist. Everything
+; under it is visible to the agent.
 root=C:\WORK
 INI
 
