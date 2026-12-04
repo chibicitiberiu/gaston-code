@@ -12,10 +12,13 @@ bool configHostIsExample(const ClientConfig &cfg)
 {
     return strcmp(cfg.host, DEFAULT_HOST) == 0;
 }
-/* Where a conversation's own folder goes -- C:\Gaston\LISTFILE and so on.
+/* Where a conversation's own folder goes -- C:\WORK\LISTFILE and so on.
  * Empty still disables sync, and an INI that already names a root keeps it:
- * the default only applies to a machine that has never had one. */
-static const char DEFAULT_SYNC_ROOT[] = "C:\\Gaston";
+ * the default only applies to a machine that has never had one. The shipped
+ * ini and the guide say C:\WORK too; this was C:\Gaston, which is the
+ * install folder, so a machine with no ini mirrored the client's own exe,
+ * ini and log. */
+static const char DEFAULT_SYNC_ROOT[] = "C:\\WORK";
 
 static const char *const BRIDGE_KEYS[] = { "host", "port", "secret" };
 /* font_size is RETIRED, not unknown: older clients wrote it and INIs on real

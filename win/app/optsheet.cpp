@@ -502,10 +502,10 @@ void FilesPage::load()
     const ClientConfig &c = m_sheet->work();
     int i, at;
     /* Sharing off keeps the folder it had (syncRootOff): offering
-     * C:\Gaston on the way back on silently moved every future chat. */
+     * the default on the way back on silently moved every future chat. */
     rc_strcpy(m_root, sizeof m_root, c.syncRoot[0] ? c.syncRoot
                                    : c.syncRootOff[0] ? c.syncRootOff
-                                   : "C:\\Gaston");
+                                   : "C:\\WORK");
     text(ID_FROOT, m_root);
     SendDlgItemMessageA(hwnd(), ID_FROOT, EM_LIMITTEXT, sizeof m_root - 1, 0);
     CheckDlgButton(hwnd(), ID_FSHARE, c.syncRoot[0] ? BST_CHECKED
@@ -542,7 +542,7 @@ bool FilesPage::onKillActive()
     getText(ID_FROOT, root, sizeof root);
     if (!(root[0] && root[1] == ':' && root[2] == '\\'))
         return refuse(ID_FROOT, "The work folder root is a full path, such "
-                                "as C:\\Gaston.");
+                                "as C:\\WORK.");
     return true;
 }
 
