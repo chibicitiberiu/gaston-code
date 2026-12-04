@@ -347,7 +347,7 @@ void PermissionBar::push(int kind, const char *id, const char *prompt, int allow
             return;
         }
         rc_log("bar: kind %d already has id \"%s\" outstanding, refusing "
-               "new id \"%s\" (see audit finding 01.13)", kind, e->id, id);
+               "new id \"%s\"", kind, e->id, id);
         return;
     }
     if (m_depth >= BAR_STACK_MAX) {

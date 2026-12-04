@@ -587,7 +587,7 @@ static void run_one(rc_frame *f)
 
     if (r.stopLeaked)
         rc_log("rpc: exec %s was stopped but its process is still there; "
-               "on Win98 that is a REDIR32 zombie (BACKLOG 14)", ctx.id);
+               "on Win98 that is a REDIR32 zombie", ctx.id);
     rc_log("rpc: exec %s done status=%s code=%lu bytes=%lu in %lums",
            ctx.id, status, (unsigned long)r.exitCode,
            (unsigned long)r.bytes, (unsigned long)r.ms);
