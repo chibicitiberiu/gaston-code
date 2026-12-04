@@ -607,7 +607,7 @@ bool Connection::adopt(SOCKET accepted)
     return true;
 }
 
-/* Both threads come from core/thread.h, which carries what used to be
+/* Both threads come from core/thread.h, which carries what would otherwise be
  * repeated here: _beginthreadex rather than CreateThread, a non-NULL
  * thread-id slot, and the std::bad_alloc catch that keeps an out-of-memory
  * from ending the process with no log. */

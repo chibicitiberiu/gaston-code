@@ -4,10 +4,9 @@
 #include "core/rc_cpp.h"
 #include <stdlib.h>
 
-/* Transfer progress. The byte counters used to sit in the status bar all the
- * time as a running total, which told you nothing: the interesting question is
- * whether something is moving RIGHT NOW and how much of it is left. These are
- * shown while a transfer is in flight and cleared when it goes quiet.
+/* Transfer progress. A running total in the status bar tells you nothing: the
+ * interesting question is whether something is moving RIGHT NOW and how much
+ * of it is left. These are shown while a transfer is in flight and cleared when it goes quiet.
  *
  * Two shapes, because there are two kinds of traffic. A page load arrives in
  * several chunks and has a known size, so it shows as done/total. Streamed

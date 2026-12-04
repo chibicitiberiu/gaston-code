@@ -303,8 +303,8 @@ def test_non_ascii_header_value_survives_encode():
 def test_non_ascii_header_round_trips_through_cp1252():
     """Latin-1 characters survive the header encoding unchanged.
 
-    Kept to Latin-1 deliberately. The em dash and euro this test used to carry
-    are folded to ASCII now, because Win98's bitmap UI font has no glyphs in
+    Kept to Latin-1 deliberately. The em dash and euro are folded to ASCII,
+    because Win98's bitmap UI font has no glyphs in
     the CP1252 0x80-0x9F range -- see test_fold.py."""
     f = Frame("SESSION", {"title": "café naïve ½ £5"})
     back = Frame.decode(f.encode()[4:])

@@ -641,7 +641,7 @@ def test_a_refused_commit_takes_its_temp_file_with_it(commit_cases):
 
 
 def test_the_verification_branch_is_reachable_and_does_not_fault(commit_cases):
-    """The path that used to skip its cleanup.
+    """The path that must not skip its cleanup.
 
     Asserts what is reachable from outside: the branch is live, it answers
     -1, and it does not fault when the file is already gone. It cannot

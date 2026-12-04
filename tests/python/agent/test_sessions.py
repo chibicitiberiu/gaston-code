@@ -46,11 +46,10 @@ def test_tool_use_is_summarised_not_dumped():
     """ONE argument, the telling one, clipped -- exactly what the live path
     writes.
 
-    This used to assert the opposite: that no input was replayed at all, so a
-    call rendered as `tool -> Bash` when you came back to a conversation and
-    `Bash command: ls -la ...` while it was happening. That is the "opening an
-    old conversation makes it lose formatting" complaint surviving in the one
-    block type nobody checked. Summarised still means summarised -- the whole
+    A call must not render as a bare `tool -> Bash` when you come back to a
+    conversation and `Bash command: ls -la ...` while it was happening: that
+    is the "opening an old conversation makes it lose formatting" complaint.
+    Summarised still means summarised -- the whole
     input dict never appears, and the value is clipped at 160 characters, so
     a replayed page is no larger than the live one was.
     """
@@ -260,7 +259,7 @@ def test_an_explicit_limit_still_wins(monkeypatch):
 
 
 def test_a_failed_listing_is_empty_rather_than_an_exception(monkeypatch):
-    """The chat list is drawn from this; a raise here used to be a dead
+    """The chat list is drawn from this; a raise here would leave a dead
     left-hand column with no explanation."""
     from bridge.agent import sessions as S
 

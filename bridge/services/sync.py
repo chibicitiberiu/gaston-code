@@ -553,9 +553,9 @@ class SyncService:
                 )
                 return
             # Non-None because kind == "scan", checked just above; that is
-            # what the Optional on `Wait` is FOR -- see its docstring, where
-            # a SYNCENT bearing a put's id used to be a KeyError that took
-            # the connection down.
+            # what the Optional on `Wait` is FOR -- see its docstring: a SYNCENT
+            # bearing a put's id must not become a KeyError that takes the
+            # connection down.
             assert entry.rows is not None and entry.display is not None
             rows, display = manifest.parse_rows(f.body, guest.caps)
             entry.rows.update(rows)

@@ -205,10 +205,9 @@ static void reject_sync_busy(rc_frame *f);
  * bridge reaps a guest that has been silent for 90 seconds, because a machine
  * that GPFs leaves no FIN behind and would otherwise hold the slot forever.
  * But `last_seen` only moves when a frame arrives, and with no sync root this
- * function used to send NOTHING -- so a user reading a permission prompt was
- * hung up on after 90 seconds, against a documented 600-second deadline for
- * that very prompt. The bridge has handled PING since the beginning and the
- * guest had never sent one. */
+ * function would send NOTHING -- so a user reading a permission prompt would
+ * be hung up on after 90 seconds, against a documented 600-second deadline for
+ * that very prompt. The bridge handles PING; the guest has to send one. */
 static void rpc_maybe_nudge(void)
 {
     DWORD now = GetTickCount();
@@ -302,9 +301,8 @@ static void rpc_watch_start(void)
     p_next_change  = (FNCN)GetProcAddress(k32, "FindNextChangeNotification");
     p_close_change = (FCCN)GetProcAddress(k32, "FindCloseChangeNotification");
 
-    /* Three different reasons, and they used to share one line reading "no
-     * directory watcher", which cost an investigation on real hardware: that
-     * wording says the PLATFORM cannot watch a directory, when the usual cause
+    /* Three different reasons, so not one line reading "no directory
+     * watcher": that wording says the PLATFORM cannot watch a directory, when the usual cause
      * is that nothing has asked it to yet. g_sync_root stays empty until the
      * bridge names a tree, so with sync off it is empty for the whole run and
      * the honest answer is that there is nothing to watch. Say which. */
@@ -474,12 +472,12 @@ static void run_one(rc_frame *f)
     rc_strf(ctx.id, sizeof(ctx.id), "%s", id);
 
     {
-        /* 03.15: this used to clamp silently. The bridge mirrors the same
+        /* The clamp is logged, not silent. The bridge mirrors the same
          * floor/default/ceiling in tools.py and clamps before it ever asks
          * (so the guest normally never sees an out-of-range request), but
          * that agreement is held by comments on both sides, not enforced --
          * if it ever drifts, or a frame reaches EXEC some other way, a
-         * clamped request used to just run for less time than asked with no
+         * clamped request would just run for less time than asked with no
          * sign anywhere that it happened, and a timeout that resulted told
          * the model it had "timed out" against a limit it never actually
          * requested. Logging the clamp when it happens does not put anything
@@ -634,9 +632,9 @@ static unsigned rpc_thread_body(void *arg)
          * I/O, so draining it first cannot starve anything. */
         /* Take one frame under the lock, decide what it is, and do the WORK
          * outside -- rc_syncrpc_handle is file I/O and must not run holding
-         * g_lock. The release used to sit in the middle of the `if`, so the
-         * function had two exits from one locked region; the guard takes the
-         * frame and the flag, and the handling happens after the block. */
+         * g_lock. The guard takes the frame and the flag, and the
+         * handling happens after the block, so the locked region has one
+         * exit. */
         {
             ScopedLock lock(&g_lock);
             if (g_syncq_n) {
@@ -721,10 +719,9 @@ static unsigned rpc_thread_body(void *arg)
      * on the wire; after it, exactly RPC_SYNCQ_MAX of them arrive just before
      * the close. */
     /* One item per pass, each taken under the guard and answered outside it.
-     * This used to hold the section across the whole loop and drop it in the
-     * middle of each iteration to send the ack -- correct, but with three
-     * Enter/Leave calls in two nesting levels and a separate `else` whose
-     * only job was to release. */
+     * Holding the section across the whole loop and dropping it mid-iteration
+     * to send the ack would be correct, but costs three Enter/Leave calls in
+     * two nesting levels and a separate `else` whose only job is to release. */
     for (;;) {
         rc_frame *q = NULL;
         {
@@ -1004,8 +1001,8 @@ int rc_rpc_join(DWORD timeout_ms)
 
     /* THE WATCHER HANDLE IS CLOSED AFTER THE JOIN, NOT BEFORE.
      *
-     * It used to be closed here, first, on the calling (UI) thread -- while
-     * rpc_thread may still be inside WaitForMultipleObjects with that very
+     * Closing it first, on the calling (UI) thread, would race
+     * rpc_thread, which may still be inside WaitForMultipleObjects with that very
      * handle in hs[1]. rc_rpc_stop has only cleared g_running and signalled
      * g_wake by this point, so the worker being still in the wait is the
      * ordinary case, not a narrow race.

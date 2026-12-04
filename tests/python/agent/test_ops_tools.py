@@ -81,8 +81,8 @@ def test_a_client_that_never_said_is_not():
 
 
 def test_list_dir_refuses_at_once_for_an_old_client():
-    """It used to send FSLS anyway, and an old client's UI thread logged it
-    as unhandled while the tool waited four minutes."""
+    """It must not send FSLS anyway: an old client's UI thread logs it
+    as unhandled while the tool waits four minutes."""
     fs = FakeFs()
     text, err = _call(Guest(ops=0), "list_dir", {"path": "C:\\"}, fs=fs)
     assert err and "too old" in text

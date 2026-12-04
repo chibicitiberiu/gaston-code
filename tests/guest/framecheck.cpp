@@ -146,8 +146,8 @@ static void limit_cases(void)
     int i;
 
     /* A frame carrying more headers than rc_frame can hold must be REFUSED.
-     * It used to keep the first sixteen and drop the rest in silence, which
-     * loses a well-formed header -- and if the lost one is `id`, an ack is
+     * Keeping the first sixteen and dropping the rest in silence would
+     * lose a well-formed header -- and if the lost one is `id`, an ack is
      * answered to nobody. */
     pos = addf(payload, sizeof(payload), pos, "TEST\n", 0, 0);
     for (i = 0; i < RC_MAX_HEADERS + 1; i++)
@@ -180,8 +180,8 @@ static void limit_cases(void)
         rc_frame_parse(payload, pos, &f) != 0,
         "a value past RC_MAX_VAL drops the frame");
 
-    /* A repeated key drops the frame. The guest used to append it and then
-     * never read it, because rc_frame_get returns the first match. */
+    /* A repeated key drops the frame: appending it would never be read,
+     * because rc_frame_get returns the first match. */
     pos = 0;
     pos = addf(payload, sizeof(payload), pos, "TEST\nid=1\nid=2\n\n", 0, 0);
     say("duplicate-key-refused",

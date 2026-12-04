@@ -119,19 +119,15 @@ PermissionBar::PermissionBar(HWND parent, HINSTANCE inst, HFONT font,
      * and the mnemonics below are how a bar raised mid-sentence gets an
      * answer without the user reaching for the mouse.
      *
-     * L/W/N, and NOT the obvious A/L/D. The comment here used to read "A/L/D
-     * avoid the menu bar's F/C/M/E/H", which was true when it was written and
-     * stopped being true when app/optmenu.cpp added the Mode and Commands
-     * menus: the bar now owns F, C, **D** (Mo&de), M (&Model), E (&Effort),
-     * **A** (Comm&ands) and H. A menu-bar mnemonic beats a child button's, so
-     * Alt+A opened Commands and Alt+D opened Mode -- two of the bar's three
-     * answers were unreachable from the keyboard.
+     * L/W/N, and NOT the obvious A/L/D: the menu bar owns F, C, **D**
+     * (Mo&de), M (&Model), E (&Effort), **A** (Comm&ands) and H
+     * (app/optmenu.cpp). A menu-bar mnemonic beats a child button's, so
+     * Alt+A would open Commands and Alt+D Mode -- two of the bar's three
+     * answers unreachable from the keyboard.
      *
-     * Found by pressing Alt+A on the real machine with a permission prompt
-     * up and watching the Commands menu drop down. It matters more since the
-     * bar stopped taking focus on its own (see show()): that change is right,
-     * and it is only safe if the keyboard route it leaves behind actually
-     * works.
+     * It matters more since the bar does not take focus on its own (see
+     * show()): that is only safe if the keyboard route it leaves behind
+     * actually works.
      *
      * L(al&low), W(al&ways), N(de&ny) are all free of the menu bar. Continue
      * takes N too -- it and Deny are never on screen together, because a halt
@@ -496,8 +492,8 @@ bool PermissionBar::frame(rc_frame *f)
     return false;
 }
 
-/* The reply keys/vals shape this used to build inline; both call sites below
- * (Allow/Always/Deny) need exactly this. */
+/* The reply keys/vals shape that both call sites below (Allow/Always/Deny)
+ * need. */
 void PermissionBar::reply(BarEntry *e, const char *action)
 {
     const char *keys[2];

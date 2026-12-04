@@ -127,11 +127,10 @@ echo "  corpus: $(wc -c < "$CORPUS") bytes, crc32 $KIT_CRC, matches the tree"
 # is the per-box file, gitignored, and the only one that carries a real secret
 # -- then the ISO build's staged copy, which is the permissive default.
 #
-# It USED to be the staged copy only, which meant carrying a per-box secret
-# required building a whole tools ISO first (mktools-iso.sh is where the
-# override is read) for the sake of one 980-byte text file. That was fine while
-# the kit was a floppy nobody could put a secret on. It is not fine now that
-# the kit IS the channel, so the override is read here too, from the same path
+# Reading only the staged copy would mean carrying a per-box secret required
+# building a whole tools ISO first (mktools-iso.sh is where the override is
+# read) for the sake of one 980-byte text file. The kit IS the channel for
+# the secret, so the override is read here too, from the same path
 # mktools-iso.sh reads it from -- one file, two readers, no third copy.
 GREMOTE_INI_SRC="$GSTAGE/GREMOTE.INI"
 GREMOTE_INI_WHENCE="the ISO build's staged default"

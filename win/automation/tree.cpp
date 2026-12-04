@@ -379,10 +379,9 @@ WalkEnd TreeWalker::walk(const WalkOptions &opt, NodeSink &sink)
     if (opt.root)
     {
         /* excludePid is a RULE, not a filter, so it holds for an explicit
-         * root too. It used to be applied only while enumerating, which
-         * meant `root = our own window` walked it happily -- the one caller
-         * that mattered remembered to check first (uirpc's base_options),
-         * and the walker let every other caller forget. Its children are in
+         * root too, not only while enumerating: otherwise
+         * `root = our own window` is walked happily, and every caller must
+         * remember to check first (uirpc's base_options does). Its children are in
          * the same process, so there is nothing below to descend into. */
         if (opt.excludePid && inProcess(opt.root, opt.excludePid))
         {

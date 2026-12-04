@@ -22,12 +22,12 @@ const char *rc_state_name(rc_state s);
  *
  * It is a HARD cap: a send waits up to its budget for the sender to drain
  * room, and if the queue is still full after that it fails the send rather
- * than enqueueing past the limit. It used to be soft -- a writer that waited
- * out its budget enqueued anyway, reasoning that losing a frame on a stream
- * with no resync is worse than overshooting by one. Measured against a peer
- * that genuinely stops reading (tests/python/test_guest_net.py's slow-reader
- * scenario), that "by one" was false: each blocked caller enqueued past the
- * cap in turn, without bound, on a machine with 28KB free. A failed send is
+ * than enqueueing past the limit. A soft cap -- a writer that waited
+ * out its budget enqueuing anyway, on the reasoning that losing a frame on a
+ * stream with no resync is worse than overshooting by one -- fails against a
+ * peer that genuinely stops reading (tests/python/test_guest_net.py's
+ * slow-reader scenario): each blocked caller enqueues past the cap in turn,
+ * without bound, on a machine with 28KB free. A failed send is
  * a return value every caller already has to handle for other reasons (OOM,
  * oversized frame, a dead link); a queue that grows without bound under
  * backpressure is not. */

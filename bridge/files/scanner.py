@@ -78,12 +78,11 @@ def scan_bridge_tree(
                 continue
             keep_dirs.append(d)
         dirnames[:] = keep_dirs
-        # Directories go through exactly the same filter as files, and this
-        # used to be file-only. `con/x.c` was correctly refused as a file
-        # while `con` itself went out as a SYNCMKDIR -- so the bridge asked
-        # Windows 98 to create `C:\WORK\con`, which is the `\con\` shape
-        # that can take the machine down. It came back `bad_path` that
-        # time; "the guest refused it" is not a filter.
+        # Directories go through exactly the same filter as files. Filtering
+        # only files would refuse `con/x.c` while `con` itself went out as a
+        # SYNCMKDIR -- the bridge asking Windows 98 to create
+        # `C:\WORK\con`, which is the `\con\` shape that can take the
+        # machine down. "The guest refuses it" is not a filter.
         #
         # A refused directory prunes its subtree. Walking into it would
         # produce children that are individually legal and have nowhere to

@@ -1,10 +1,8 @@
 """Which Claude Code this bridge will run, settled before the socket opens.
 
-THIS USED TO BE SOMEBODY ELSE'S PROBLEM. Every host artefact carried its
-own CLI, because claude-agent-sdk's platform wheels bundle one as package
-data, so there was nothing to find and nothing to get wrong. The release
-now installs the SDK from its sdist, which carries no binary, and the CLI
-is the user's -- which makes "where is it, and is it new enough" the most
+THE CLI IS THE USER'S. claude-agent-sdk's platform wheels bundle one as
+package data, but the release installs the SDK from its sdist, which carries
+no binary -- which makes "where is it, and is it new enough" the most
 likely failure in the whole product.
 
 AND THE OLD FAILURE WAS NOT A BAD MESSAGE, IT WAS AN EXCEPTION. The agent

@@ -3,8 +3,8 @@
 Three things are remembered, and all three are the same shape of fact -- a
 conversation id and something this bridge decided about it:
 
-  * **whose it is.** The chat list used to show everything
-    `list_sessions()` returned, which on a working machine is mostly
+  * **whose it is.** The chat list cannot show everything
+    `list_sessions()` returns, which on a working machine is mostly
     conversations from a desktop with a different set of tools, a different
     screen and a different idea of what a path looks like. Continuing one of
     those *from Windows 98* rarely makes sense. There is no settable tag in
@@ -17,10 +17,10 @@ conversation id and something this bridge decided about it:
     (`machine`, minted once and kept beside the exe -- `win/app/machineid.h`)
     and the id is filed beside `mine`.
   * **its model, effort and permission mode.** THE CONVERSATION'S, not the
-    machine's. These used to live on the guest and nowhere else, which meant
-    opening a chat you had set to Plan and Opus gave you whatever the last
-    chat was using, and a bridge restart put every conversation back on the
-    process defaults. Neither is a choice anyone made.
+    machine's. Held only on the guest, they would give a chat you had set to
+    Plan and Opus whatever the last chat was using, and a bridge restart
+    would put every conversation back on the process defaults. Neither is a
+    choice anyone made.
   * **its folder**, on both sides. Remembered rather than read back from the
     session: a conversation's folder is named after the conversation, and the
     CLI names the conversation from its FIRST MESSAGE -- by which point the
@@ -38,7 +38,7 @@ beside it filled up normally. One row written from one place is harder to get
 that wrong.
 
 The cost, stated rather than discovered later: a corrupt file now loses the
-chat list, the folders AND the settings together, where it used to lose one.
+chat list, the folders AND the settings together, where separate files lost one.
 All three are logged-and-ignored rather than fatal and all recover by using
 the app -- the chat list refills, a folder is renamed on the next message,
 settings cost three menu selections -- so the trade is deliberate.

@@ -64,9 +64,8 @@ int rc_workdir_apply(const char *path)
      * "guest scan returned no_root", which is a sentence nobody should have
      * to decode to find out a directory needed making.
      *
-     * This used to make one level only, which was fine while every folder
-     * sat directly under C:\Gaston and stopped being fine the moment the
-     * user could pick one: C:\Projects\Retro\Build is an ordinary answer
+     * It makes every level, not one: the user can pick any folder, and
+     * C:\Projects\Retro\Build is an ordinary answer
      * to "where should this conversation work", and three of its four
      * components can be absent. */
     if (!rc_mkpath(want)) {

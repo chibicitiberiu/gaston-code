@@ -336,16 +336,16 @@ class ConnectionService:
             h.get("machine")
             or "(no id -- it sees every conversation this bridge started)",
         )
-        # BOTH HALVES, OR NEITHER. This used to print the guest's declared
-        # share and stop, which is how one log came to hold
+        # BOTH HALVES, OR NEITHER. Printing only the guest's declared
+        # share would let one log hold
         #     guest mirrors C:\\WORK
         # and, two minutes later and from the same connection,
         #     no folder is mirrored from this machine
-        # with nothing joining them. Both lines were true: the guest had been
-        # configured with a share, and this bridge had not been given
-        # `--sync-dir`, so nothing was being copied. The operator could not
-        # see the disagreement, and neither could the agent, which put a file
-        # in the root of C: instead. The agent is told now (machine.toml's
+        # with nothing joining them. Both lines would be true: the guest is
+        # configured with a share, and this bridge has not been given
+        # `--sync-dir`, so nothing is copied. The operator could not
+        # see the disagreement, and neither could the agent, which would put a file
+        # in the root of C: instead. The agent is told (machine.toml's
         # `no_sync_declared_folder`); this is the same sentence for the
         # operator.
         #

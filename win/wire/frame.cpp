@@ -91,10 +91,10 @@ int rc_frame_parse(char *payload, unsigned len, rc_frame *out)
         *eq = '\0';
 
         /* A frame with more headers than we can hold is REFUSED, not quietly
-         * shortened. This used to be `if (nheaders < MAX)` with no else, so
-         * header seventeen simply disappeared -- while the two checks just
-         * below already dropped the frame for an over-long key or value. The
-         * one case that lost data in silence was the one where the data was
+         * shortened. `if (nheaders < MAX)` with no else would make header
+         * seventeen simply disappear, while the two checks just below
+         * already drop the frame for an over-long key or value. The one case
+         * that lost data in silence would be the one where the data is
          * perfectly well-formed and there was merely too much of it. If the
          * missing header is `id`, an ack is answered to nobody and the far
          * side waits out its whole timeout.

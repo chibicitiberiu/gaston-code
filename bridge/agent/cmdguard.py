@@ -33,20 +33,17 @@ of the VOCABULARY or the GRAMMAR. A guard whose logic is data is a guard
 anyone can edit into agreeing with them; a guard whose grammar is Python is a
 guard that only works on one machine.
 
-THE FILE USED TO BE CALLED `doscmd.py`, AND THE NAME WAS THE LEAST OF IT.
-Moving the verb lists into `bridge/profiles/<shell>.toml` left four regexes
-behind as Python fallbacks -- including `^[A-Za-z]:`, a drive letter -- so the
-shell that had supposedly left was still deciding what a path looked like the
-moment a second shell profile existed. Two further holes were measured at the
-same time and are what the `caps` argument is for:
+NO SHELL GRAMMAR LIVES IN THIS FILE, not even as a fallback. A Python
+fallback such as `^[A-Za-z]:`, a drive letter, would keep deciding what a
+path looks like the moment a second shell profile existed. Two further holes
+are what the `caps` argument is for:
 
     del /WORK/x     root=/work   ->  None      (case-folded unconditionally)
     del /work/$T/x  root=/work   ->  None      (only %...% counted as a variable)
 
 Both are the dangerous direction: a write outside the mirror, reported as
-inside, with nothing shown to the user. `caps.case` had been negotiated at
-the handshake and stored on the session for a year before anything read it
-here.
+inside, with nothing shown to the user. `caps.case` is negotiated at the
+handshake and read here.
 """
 
 from __future__ import annotations

@@ -33,8 +33,8 @@
 #include "inproc/shm.h"
 
 /* The layout, the name and the version all live in inproc/shm.h, which the
- * controller and the probe include too. There used to be a second copy of
- * the struct in probe.c, which is a layout that can drift while both sides
+ * controller and the probe include too. A second copy of
+ * the struct in probe.c would be a layout that can drift while both sides
  * still compile. */
 static HANDLE   g_map;
 static RcInShm *g_shm;

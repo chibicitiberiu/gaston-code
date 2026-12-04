@@ -8,9 +8,9 @@ WATCOM  ?= /usr/bin/watcom
 OWBIN    = $(WATCOM)/binl64
 
 # Every generated file goes here and nothing generated goes anywhere else.
-# Source directories stay readable: `ls win/` used to show fourteen .o files,
-# six .exe files, a .map, a stray .err and an orphaned transcript.o whose
-# source had been deleted. One gitignored tree also means
+# Source directories stay readable: no .o, .exe, .map or .err files beside
+# the sources, and no orphaned object outliving its source. One gitignored
+# tree also means
 # `rm -rf build` is a complete clean with nothing left behind.
 BUILD   ?= $(TOP)/build/win
 
@@ -671,15 +671,14 @@ $(BUILD)/workcheck.exe: $(WORKCHECK_OBJS)
 PROBE_OBJS = $(call objs,research/guest/probe.c $(MINIZ)) $(LIBCORE)
 # The corpus is a PREREQUISITE of the probe, not an optional extra beside it.
 # `probe deflate` reads CORPUS.TXT from its own directory and REFUSES without
-# it -- deliberately, because the synthetic sample it used to build compressed
-# 164:1 and its throughput was quoted for a year as a threshold it could not
-# support. A refusal cannot be misread; a fallback was.
+# it -- deliberately, because a synthetic sample compresses 164:1 and its
+# throughput cannot support a threshold. A refusal cannot be misread; a
+# fallback can.
 #
 # Which means a probe.exe built without the file beside it is a probe that
-# cannot answer gate 0.5c, and that is exactly how the Wine driver broke when
-# the refusal landed: tests/python/guest/test_guest_probe.py runs the real
-# binary and asserts on the round trip, and got the refusal instead. Building
-# the corpus here fixes it at the source rather than teaching one caller to
+# cannot answer gate 0.5c: tests/python/guest/test_guest_probe.py runs the real
+# binary and asserts on the round trip, and would get the refusal instead.
+# Building the corpus here fixes it at the source rather than teaching one caller to
 # carry its own copy -- tools/gen/mkw98kit.sh copies this same file onto the
 # floppy, so there is one generator and one output.
 #
@@ -707,14 +706,13 @@ $(BUILD)/probe.exe: $(PROBE_OBJS)
 
 # `all` builds the CHECK BINARIES TOO, and that is not tidiness.
 #
-# It used to be gaston.exe alone, so every check binary was only ever
-# rebuilt by naming its own target. tests/python runs them under Wine, which
-# means the suite happily ran an hours-old netcheck.exe against freshly
-# changed net.cpp and reported a pass -- the exact failure the standing rule
-# about verifying the real thing exists to stop, arriving through the build
-# system instead of the platform. Caught when a new --slowsend mode was
-# "missing" from a binary that predated it, and the test's own argv parse
-# printed the flag as a hostname.
+# With gaston.exe alone, every check binary is only rebuilt by naming its own
+# target. tests/python runs them under Wine, so the suite would happily run an
+# hours-old netcheck.exe against freshly changed net.cpp and report a pass --
+# the exact failure the standing rule about verifying the real thing exists
+# to stop, arriving through the build system instead of the platform (a new
+# --slowsend mode "missing" from a binary that predated it, the flag printed
+# as a hostname).
 #
 # The cost is a few seconds. A green suite that tested the previous commit is
 # worth far less than that.
@@ -753,14 +751,12 @@ $(BUILD)/rpccheck.exe: $(RPCCHECK_OBJS)
 	@$(WLINK) system nt option quiet, osversion=4.0 $(LIBS) name $@ $(LINKIN)
 	@echo "built $@"
 
-# Header dependencies come from the compiler. They used to be "every object
-# depends on every header" over a hardcoded directory list, which was right
-# about the failure it prevented and wrong about how: adding two fields to
-# rc_transcript did not rebuild main.o, so main.c allocated the OLD struct
-# while transcript.c wrote past the end of it, corrupting the next global.
-# The symptom was PostMessage failing on a valid HWND -- nowhere near the
-# change. The wildcard fixed that, but a header in a directory missing from
-# the list silently had no dependents at all.
+# Header dependencies come from the compiler, not from "every object depends
+# on every header" over a hardcoded directory list: a header in a directory
+# missing from the list silently has no dependents, so adding two fields to
+# rc_transcript would not rebuild main.o, main.c would allocate the OLD struct
+# while transcript.c wrote past the end of it, corrupting the next global --
+# with PostMessage failing on a valid HWND, nowhere near the change.
 #
 # -ad writes a make-style .d beside each object listing exactly the headers it
 # included (Watcom omits its own SDK headers). -adfs keeps '/' separators.
@@ -873,9 +869,9 @@ $(OBJ)/app/htmlview.o: CFLAGS += -wcd=146 -wcd=602
 # the ones that must not.
 $(OBJ)/tests/guest/cppcheck.o: CFLAGS += -wcd=146 -wcd=602
 
-# THE DEFAULT IS -os AND -ot IS THE EXCEPTION. This file used to
-# default to -otexan with six directories overridden to -os, each override
-# measured and argued for separately: app/ (UI code, 458,249 -> 438,793 with
+# THE DEFAULT IS -os AND -ot IS THE EXCEPTION. The alternative, -otexan by
+# default with six directories overridden to -os, was measured per
+# directory: app/ (UI code, 458,249 -> 438,793 with
 # the chat list and option menus on the STL), most of fs/ (refusals and
 # one-shot syscalls, with xfer measuring identical either way), most of
 # sync/ (frame handling and adapters, once the CRC pass was scanner.cpp
@@ -1023,11 +1019,10 @@ $(BUILD)/gaston.exe: $(OBJS) $(BUILD)/gaston.res | msgids
 	  map=$(BUILD)/gaston.map $(LIBS) name $@ $(LINKIN)
 	@echo "built $@ ($$(stat -c%s $@) bytes)"
 
-# The CMOV gate used to be a count against a baseline, and the baseline moved
-# three times without a single real instruction behind it: 1 -> 2 -> 1 -> 7.
+# The CMOV gate does not count against a baseline: a count moved three times
+# without a single real instruction behind it, 1 -> 2 -> 1 -> 7.
 #
-# The mechanism was understood by the second move and is worth keeping, because
-# it applies to any linear disassembly of this image. `objdump -d` walks the
+# The mechanism applies to any linear disassembly of this image. `objdump -d` walks the
 # whole AUTO section, and Open Watcom puts read-only data in AUTO beside code,
 # so a GUID table or the padding between two library functions decodes as
 # whatever its bytes happen to spell. Adding a function slides the data after

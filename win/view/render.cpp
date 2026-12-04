@@ -675,7 +675,7 @@ static bool emitPermission(const Ctx &c)
         /* One line of lookahead, by copying the cursor. Two kinds pair --
          * a lead with its description and a table key with its value --
          * and a copied iterator is a struct assignment, which is cheaper
-         * than the array of lines this used to need. */
+         * than an array of lines. */
         LineIter ahead = it;
         bool hasAhead = ahead.next();
 

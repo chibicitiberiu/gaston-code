@@ -244,8 +244,8 @@ class _Compiler:
         `[Ctrl+Shift+S]` for a chord, `[[` and `{{` for a literal bracket.
         The closers double too: `]]` and `}}` type ONE `]` or `}`. A lone
         closer is literal as well, but an agent escaping `{}` writes
-        `{{}}`, and that used to type `{}}` -- measured on the Athlon,
-        reported as success."""
+        `{{}}`, and that must type `{}`, not `{}}` (typed as the latter on the
+        Athlon, reported as success)."""
         run: list[str] = []
         said: list[str] = []
 

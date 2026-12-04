@@ -62,7 +62,7 @@ void ComposeBox::doSend()
         return;
     }
 
-    /* Heap, not the stack this used to be on inside main.cpp. RC_INPUT_MAX
+    /* Heap, not the stack. RC_INPUT_MAX
      * is exactly one page (4096 bytes); Open Watcom emits no stack probe for
      * a frame that size, which is precisely the fault tools/check/stackframes.py
      * (make check's "stack frames" gate) exists to catch -- its own
@@ -82,11 +82,10 @@ void ComposeBox::doSend()
         return;
     }
 
-    /* status_refresh() used to run between note_tx_done and the
-     * SetWindowTextA that clears the box; it now runs just after, bundled
-     * into `sent` with ui_set_busy(1) -- both are synchronous UI refreshes
-     * with no dependency on one another or on the box's text, so the reorder
-     * is not observable. */
+    /* status_refresh() runs just after the SetWindowTextA that clears the
+     * box, bundled into `sent` with ui_set_busy(1) -- both are synchronous UI
+     * refreshes with no dependency on one another or on the box's text, so
+     * the order is not observable. */
     if (sendText(buf)) SetWindowTextA(m_box, "");
     HeapFree(GetProcessHeap(), 0, buf);
     SetFocus(m_box);

@@ -146,9 +146,8 @@ def test_one_installed_profile_is_still_used_when_nothing_named_a_shell():
 def test_several_profiles_and_no_word_from_anyone_is_a_refusal(
         second_shell, caplog):
     """Not a fallback. Inventing an answer is the one thing this module may
-    not do, and four regexes used to be Python defaults -- including
-    `^[A-Za-z]:`, a drive letter -- so this case kept resolving DRIVE LETTERS
-    for a shell it had no tables for."""
+    not do, and Python defaults such as `^[A-Za-z]:`, a drive letter, would
+    resolve DRIVE LETTERS for a shell it had no tables for."""
     import logging
     with caplog.at_level(logging.ERROR):
         why = G.reason(r"del C:\WORK\x", guest_root=r"C:\WORK")

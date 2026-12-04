@@ -85,13 +85,10 @@ class rc_pagebar {
     void goto_n(int n);
 
 public:
-    /* net: kept for the fallback path only. This module used to send GETBLOCKS
-     *      through it directly, with the return discarded, on the reasoning
-     *      that "there is no larger 'what the user asked for' wrapper this
-     *      needs beyond the raw send." That was wrong on its own terms --
-     *      app/bar.h has taken a FrameSender (app/sender.h) for exactly this since it was
-     *      written -- and it made the page strip the one user-initiated send
-     *      in the tree that failed in silence.
+    /* net: kept for the fallback path only. GETBLOCKS must not go through
+     *      it directly with the return discarded: a user-initiated send that
+     *      fails in silence is the one thing the FrameSender (app/sender.h,
+     *      as app/bar.h takes) exists to prevent.
      * send: main.cpp's ui_send. A page request either goes out or the user is
      *      told why not.
      * html: RANGE/RANGEEND clear and scroll the transcript --

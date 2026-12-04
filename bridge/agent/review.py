@@ -192,10 +192,9 @@ def _options(cli_path: str | None = None):
 class _Warm:
     """One reviewer process started AHEAD of need.
 
-    Every review used to be a fresh `query()`: a CLI cold start, several
-    seconds, before the model read a word -- and Auto sends every call it
-    does not allow outright through here. A connected client waits idle
-    instead; each review uses it for ONE question and then it is closed and
+    A fresh `query()` per review costs a CLI cold start, several seconds,
+    before the model reads a word -- and Auto sends every call it does not
+    allow outright through here. A connected client waits idle instead; each review uses it for ONE question and then it is closed and
     the next one started in the background, so no review ever sees another
     review's conversation.
     """

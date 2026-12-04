@@ -20,8 +20,8 @@
 
 #include "app/title.h"
 
-/* What a turn asks of whoever owns the input. One method, where a bare
- * function pointer used to be: it had no context, so it could only reach
+/* What a turn asks of whoever owns the input. One method, not a bare
+ * function pointer: a pointer has no context, so it could only reach
  * the compose box and the Stop button through globals. */
 class TurnListener
 {

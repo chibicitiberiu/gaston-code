@@ -44,10 +44,9 @@ GUEST_API = {
 def _modules():
     """Every suite in the tree, as (layer/name, path).
 
-    Walks, because the suites live one directory down now. This used to
-    `listdir` a single flat directory, and when the files moved it kept
-    passing while looking at four of them -- which is the same failure it
-    exists to catch, so it is worth saying twice: a check that enumerates
+    Walks, because the suites live one directory down. A `listdir` of a single
+    flat directory would keep passing while looking at four of them -- which
+    is the same failure this exists to catch, so it is worth saying twice: a check that enumerates
     has to enumerate the thing that grew, not the thing it was written
     beside.
     """

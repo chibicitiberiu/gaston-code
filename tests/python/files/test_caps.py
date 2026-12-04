@@ -1,6 +1,6 @@
 """What the client at the other end is, and why the defaults lean the way they do.
 
-The path rules used to be Windows 9x rules with Windows 9x numbers baked into
+The path rules are not Windows 9x rules with Windows 9x numbers baked into
 the bridge. Every one of them is a property of the CLIENT, and the bridge is
 meant to survive being pointed at MS-DOS, Windows 3.1, NT 4 -- or a PDP running
 Unix, which shares none of them.

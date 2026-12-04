@@ -58,8 +58,8 @@ drive = "^[A-Za-z]:"
 # it points is unknown -- which means ASK, not "safe". `%` alone is right
 # for this shell: `%PATH%`, `%1`, and a stray `%` are all unresolvable here.
 # A shell whose sigil is `$` or `~` says so instead, and the guard stops
-# quietly resolving the wrong ones. (It used to be `"%" in token`, in
-# Python, which read `del /work/$TARGET/x` as inside the mirror.)
+# quietly resolving the wrong ones: a hardcoded `"%" in token` in Python
+# would read `del /work/$TARGET/x` as inside the mirror.
 variables = "%"
 
 # How a path is spelled. `altsep` is accepted on input and folded to `sep`:
@@ -95,10 +95,10 @@ switch_max = 8
 #
 # The bridge composes `<detected path> <run_switch>` and sends that to the
 # guest, which splices it in front of the command and knows nothing else
-# about shells. It used to pick between `command.com` and `cmd.exe` itself
-# from `GetVersion()` -- so a machine with a second shell installed could not
-# be asked to use it, and the guard on this side was judging by a grammar the
-# other side might not have been running.
+# about shells. It does not pick between `command.com` and `cmd.exe` itself
+# from `GetVersion()`: a machine with a second shell installed could then not
+# be asked to use it, and the guard on this side would judge by a grammar the
+# other side might not be running.
 #
 # A shell that needs no switch omits this and gets the bare path.
 run_switch = "/c"

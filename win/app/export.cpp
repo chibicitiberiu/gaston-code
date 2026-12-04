@@ -376,11 +376,9 @@ int rc_export::frame(rc_frame *f)
             cleanup("the bridge reported a failure");
             return 1;
         }
-        /* AGAINST RECORD BYTES, which is what `total` counts. It used to
-         * compare sink.received() -- written bytes -- and those were the
-         * same number only while the bridge sent the finished document.
-         * Comparing them now would fail every export, since markup is
-         * longer than the records it came from. */
+        /* AGAINST RECORD BYTES, which is what `total` counts. Comparing
+         * sink.received() -- written bytes -- would fail every export, since
+         * markup is longer than the records it came from. */
         if (total && recordBytes != total) {
             rc_log("export: short by %lu record bytes",
                    total - recordBytes);

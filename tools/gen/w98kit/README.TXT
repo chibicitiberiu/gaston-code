@@ -131,8 +131,8 @@ CORPUS.TXT AND FOCUSPRB.EXE
 
   CORPUS.TXT is not a document. It is 210K of this project's own
   text and code, and the deflate step times itself against it --
-  real prose rather than the repeating block it used to use,
-  which compressed 164 to 1 and flattered the result badly. Leave
+  real prose rather than a repeating block, which compresses
+  164 to 1 and flatters the result badly. Leave
   it beside PROBE.EXE; the step says so if it is missing.
 
   FOCUSPRB.EXE asks whether Windows lets a program raise somebody

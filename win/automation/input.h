@@ -201,8 +201,8 @@ public:
      * AN UNKNOWN NAME IS A REFUSAL AND NOTHING IS TYPED -- `badKey` is then
      * filled with the offending token. A plain `[` that opens nothing this
      * recognises is also refused rather than typed, because the alternative
-     * is what used to happen: the brackets went into the user's text box and
-     * the call reported success. Pass NULL for `badKey` if the name is not
+     * is the brackets going into the user's text box and the call reporting
+     * success. Pass NULL for `badKey` if the name is not
      * wanted. */
     /* `sent`, when given, receives the number of KEYSTROKES delivered -- not
      * the length of `text`. With named keys the two differ: `[Enter]` is

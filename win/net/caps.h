@@ -1,8 +1,8 @@
 /* What this client IS, for the bridge's path and content rules.
  *
- * The bridge used to have Windows 9x baked in: CP1252, MAX_PATH 260, the DOS
+ * The bridge has no Windows 9x baked in (CP1252, MAX_PATH 260, the DOS
  * device names, `< > : " \ | ? *`, trailing dots stripped, case-insensitive,
- * CRLF. All of that is a property of THIS machine, and the same bridge is
+ * CRLF). All of that is a property of THIS machine, and the same bridge is
  * meant to serve MS-DOS, NT 4, or something with no relation to either.
  *
  * One HELLO header per option, each holding a small integer. Not packed bits:

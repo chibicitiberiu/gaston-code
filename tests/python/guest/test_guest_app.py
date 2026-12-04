@@ -245,7 +245,7 @@ def test_the_session_end_handler_is_traced_from_entry_to_exit(verdicts):
 
 
 def test_the_log_says_when_the_process_is_staying_up(verdicts):
-    """The closing line used to end "nothing below this line is ours", which
+    """The closing line must not end "nothing below this line is ours", which
     on the staying-up path is false -- the watchdog writes under it fifteen
     seconds later if the machine is somehow still there. That line is the
     first thing a person reads after a forced restart, so it has to name

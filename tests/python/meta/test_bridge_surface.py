@@ -6,13 +6,13 @@ naming `bridge` and calling a method on it: a service that does is coupled to
 the whole object graph, and a method deleted from Bridge breaks it at runtime
 rather than at import.
 
-WHY THIS TEST EXISTS. `agent/tools.py` used to be handed the Bridge and call
-`bridge.workspace.guest_work_root(...)`, `bridge.guest_exec.run_on_guest(...)` and two more. That
-worked only because Bridge forwarded each one to a service. When the services
-stopped being reached through it, the closure was left calling methods the
-object it had been handed no longer had -- and nothing failed. The unit tests
-passed, because they hand `build()` a fake; the goldens passed, because a
-prompt does not run a command. It surfaced as the model telling the user
+WHY THIS TEST EXISTS. A closure handed the Bridge that calls
+`bridge.workspace.guest_work_root(...)` or `bridge.guest_exec.run_on_guest(...)`
+works only while Bridge forwards each one to a service. Once the services are
+no longer reached through it, the closure calls methods the object no longer
+has -- and nothing fails. The unit tests pass, because they hand `build()` a
+fake; the goldens pass, because a prompt does not run a command. It surfaces
+as the model telling the user
 "there appears to be a connection issue with the guest machine setup", on a
 640x480 screen, twenty minutes after the suite went green.
 """

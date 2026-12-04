@@ -1,7 +1,7 @@
 /* uiengine.h -- the desktop handlers both programs run.
  *
- * The analogue of `fs/ops.h`: behaviour that used to live in one exe's RPC
- * file, lifted out so a second exe can run it rather than copy it. Each
+ * The analogue of `fs/ops.h`: behaviour kept out of any one exe's RPC file
+ * so a second exe can run it rather than copy it. Each
  * caller supplies a `UiLink` (ui/uilink.h) and keeps its own op names, its
  * own frame types and its own id.
  *

@@ -339,8 +339,8 @@ static int commitcases(const char *root)
     }
 
     /* readonly_fail: the same, but the target is held open so the rename
-     * fails. The attribute MUST still be restored -- it used to be left
-     * stripped (05.4). */
+     * fails. The attribute MUST still be restored, not left
+     * stripped. */
     if (make_temp(root, "cc_rofail.txt", "new", 3, full, tmp)) {
         DWORD ro;
         DWORD wrote = 0;

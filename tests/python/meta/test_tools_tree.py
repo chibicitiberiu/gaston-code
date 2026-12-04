@@ -212,12 +212,11 @@ GENERATORS = [("tools/gen/mkicon.py", "win/resources/gaston.ico"),
 def test_a_generator_reproduces_its_committed_asset(script, asset, tmp_path):
     """Run it and the tree must not change.
 
-    This is not pedantry about reproducibility. Both generators were writing
-    into `win/app/`, which is where these assets used to live before they
-    moved to `win/resources/` -- their own docstrings had been updated and
-    their code had not. Running either one produced sixteen untracked files
-    beside the source and left the committed assets untouched, so the
-    generator of record silently stopped being the generator of anything.
+    This is not pedantry about reproducibility. Both generators must write
+    into `win/resources/`, not `win/app/`. A generator writing to the wrong
+    directory produces untracked files beside the source and leaves the
+    committed assets untouched, so the generator of record silently stops
+    being the generator of anything.
 
     Byte-identical is the right assertion because it was ALSO true the whole
     time: the output was correct, just filed in the wrong drawer, which is

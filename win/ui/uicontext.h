@@ -32,7 +32,7 @@ public:
     Input        input;
     CallDeadline deadline;
 
-    /* THE INJECTOR IS NOT HERE, and it used to be. The in-process tier is
+    /* THE INJECTOR IS NOT HERE. The in-process tier is
      * the client's alone -- it needs HOOKDLL.DLL beside the exe and a deny
      * list with no force escape -- and a member here links inject.cpp into
      * gremote, which refuses that tier rather than serving it. It lives

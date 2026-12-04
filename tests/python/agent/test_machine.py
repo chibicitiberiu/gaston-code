@@ -51,8 +51,8 @@ def test_prompt_does_not_promise_file_sync_when_there_is_none():
     assert "/work" in out
     assert "Nothing here is copied to the connected machine on its own" in out
     # And the third correction, for the same reason as the first two: the
-    # prompt used to say "there is no tool that transfers them", which stopped
-    # being true when put_file shipped. Refusing a thing it can do is the same
+    # prompt must not say "there is no tool that transfers them": put_file
+    # does. Refusing a thing it can do is the same
     # class of mistake as promising one it cannot -- so what is asserted now
     # is that BOTH halves are said: the mirror is off, and one file at a time
     # can still be moved deliberately.
@@ -381,9 +381,8 @@ def test_no_toolchain_body_is_resident():
 
 
 def test_a_second_toolchain_is_listed_and_is_no_longer_a_dead_end():
-    """It used to go in as an inventory row and nothing more -- a name with
-    no way to learn anything about it. Now the row is still a row and the
-    note behind it is one call away."""
+    """A second toolchain is an inventory row, not a bare name with no way to
+    learn anything about it: the note behind the row is one call away."""
     out = tools_block([WATCOM, Found("turboc", "toolchain", r"C:\TC", True)])
     assert r"C:\TC" in out          # listed
     assert "**watcom**" in out

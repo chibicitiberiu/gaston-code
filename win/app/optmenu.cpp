@@ -103,18 +103,17 @@ bool OptionMenus::frame(rc_frame *f)
         int on = (cur && *cur == '1');
         /* The first row of a batch -- of ANY kind -- resets the menus.
          *
-         * This used to require kind=="model", on the reasoning that the
-         * bridge always sends models first, which is true. What it could not
-         * survive was the batch being CUT: the bridge sends models, efforts,
+         * Requiring kind=="model" (the bridge always sends models first)
+         * would not survive the batch being CUT: the bridge sends models, efforts,
          * work, modes, commands, then OPTIONSEND, so a drop anywhere in that
-         * window left opts_open latched at 1 with nothing to clear it --
-         * main.cpp's disconnect branch reset the bar and the sync PUT and
-         * never touched this. On reconnect the whole batch was resent and
-         * every row APPENDED: the Model menu listed every model twice, then
-         * three times; menu_work gained a row per outage; effort_ok was never
-         * cleared, so switching to Haiku left the Effort button claiming a
-         * level for a model that has none. After four outages n_model hit
-         * MAX_OPTS and rows were dropped -- possibly the one carrying
+         * window leaves opts_open latched at 1 with nothing to clear it --
+         * main.cpp's disconnect branch resets the bar and the sync PUT and
+         * never touches this. On reconnect the whole batch is resent and
+         * every row APPENDS: the Model menu lists every model twice, then
+         * three times; menu_work gains a row per outage; effort_ok is never
+         * cleared, so switching to Haiku leaves the Effort button claiming a
+         * level for a model that has none. After four outages n_model hits
+         * MAX_OPTS and rows are dropped -- possibly the one carrying
          * current=1, leaving the toolbar showing the bare noun "Model" for
          * the rest of the session.
          *

@@ -147,7 +147,7 @@ async def test_run_turn_locked_error(turn_deps):
 
 def test_a_stopped_turn_says_stopped_whatever_the_sdk_called_it():
     """Stop during a tool call ends the SDK turn as error_during_execution;
-    the guest used to render that as a failure that may not have run."""
+    the guest must not render that as a failure that may not have run."""
     assert turn_verdict(False, "", True, "error_during_execution", True) == (
         False, "stopped")
     assert turn_verdict(True, "", True, "success", True) == (False, "stopped")

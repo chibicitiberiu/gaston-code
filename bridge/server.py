@@ -624,11 +624,9 @@ def _summarise(args: dict) -> str:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     # NAMED, not taken from sys.argv[0]. Run as `-m bridge.server` argparse
-    # prints "usage: server.py", which is the one name nobody types. This
-    # used to be read from a GASTON_PROG environment variable that the
-    # AppImage and Windows-zip launchers set; both are gone, the wheel's
-    # console script is the only way users start this, and it is called
-    # gaston-bridge.
+    # prints "usage: server.py", which is the one name nobody types. The
+    # wheel's console script is the only way users start this, and it is
+    # called gaston-bridge.
     ap = argparse.ArgumentParser(description="Gaston Code bridge",
                                  prog="gaston-bridge")
     ap.add_argument("--host", default="127.0.0.1",
@@ -676,15 +674,15 @@ def default_sync_root() -> str:
     SYNC IS ON WHENEVER THERE IS A WORK DIRECTORY, which is the design and
     not a convenience: a conversation's folder is created on the guest the
     first time a tool runs, and from that moment the two sides are supposed
-    to converge. A bridge started without `--sync-dir` used to leave the
+    to converge. A bridge started without `--sync-dir` would leave the
     guest half of that arrangement in place and the bridge half missing --
-    the client made `C:\WORK\<title>`, named it in the prompt, and nothing
-    was mirrored into it. Every file then had to travel by `put_file`, which
+    the client makes `C:\WORK\<title>`, names it in the prompt, and nothing
+    is mirrored into it. Every file then has to travel by `put_file`, which
     writes bytes with no opinion about line endings, so a batch file written
-    on this side did not run on that side (research/measurements/
+    on this side does not run on that side (research/measurements/
     batch-eol-and-dir-b-p200-20261001.txt). The sync layer converts; the
-    one-off path does not. Having the default be "no mirror" meant the
-    cheaper, lossier path was what you got by accident.
+    one-off path does not. A default of "no mirror" would make the
+    cheaper, lossier path the one you get by accident.
 
     STABLE, NOT RANDOM. `mkdtemp` would be a new tree on every restart, so
     the baseline would be thrown away and every conversation would re-sync

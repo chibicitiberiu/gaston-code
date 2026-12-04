@@ -3,8 +3,8 @@
  * Not the CRT heap: "memory is the binding constraint", and letting `new`
  * reach a second allocator would split the budget in two.
  *
- * ONE definition, here, not inline in a header. It used to be inline in
- * rc_cpp.h, which gave the replacement only to files that included it; with
+ * ONE definition, here, not inline in a header. Inline in rc_cpp.h would give
+ * the replacement only to files that included it; with
  * the STL passing strings and vectors between files, memory allocated by one
  * allocator would be freed by the other. The linker takes this object's
  * definitions ahead of the runtime's because libcore is searched first.

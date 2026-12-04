@@ -417,11 +417,10 @@ def tools_block(found: list, path: list | None = None) -> str:
             "tool above that is missing from it still runs by full path.",
         ]
 
-    # THE SHELL NOTE USED TO BE RENDERED HERE IN FULL, and nothing takes its
+    # THE SHELL NOTE IS NOT RENDERED HERE IN FULL, and nothing takes its
     # place at the bottom of the block: it is a headline at the top of the
-    # list and a `toolnote` call away, like every other note. The argument
-    # for the exception, what was wrong with it and what carries the urgent
-    # fact now are all recorded above MAX_FACT_BLOCKS.
+    # list and a `toolnote` call away, like every other note. What carries
+    # the urgent fact is recorded above MAX_FACT_BLOCKS.
     return "\n".join(out)
 
 

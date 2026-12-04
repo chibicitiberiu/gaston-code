@@ -15,8 +15,8 @@ living on `Pass` and reaching back to mutate `guest.sync.seq` directly.
 
 `SyncTransport` is the other half: one guest connection to send sync frames
 over and register replies against. It owns the request/send/await/cleanup
-sequence that used to be duplicated once per RPC across `scan_guest`, `push`,
-`pull` and `mkdir` in syncrun.py -- allocate an id, install a `Wait`, send,
+sequence shared by `scan_guest`, `push`, `pull` and `mkdir` in syncrun.py --
+allocate an id, install a `Wait`, send,
 await the future under a timeout, and always pop the entry in a `finally`,
 regardless of the shape of the reply.
 """

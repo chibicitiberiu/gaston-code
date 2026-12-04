@@ -113,8 +113,8 @@ static bool stayRunningAfterLogoff()
     }
     if (reg(0, RSP_SIMPLE_SERVICE))
     {
-        /* The wording used to say "it will outlive a logoff", which was
-         * the API's promise rather than this platform's behaviour. */
+        /* Not "it will outlive a logoff": that is the API's promise, not
+         * this platform's behaviour. */
         rc_log("gremote: registered as a service process; the logoff "
                "broadcast still arrives and WM_ENDSESSION is declined");
         return true;

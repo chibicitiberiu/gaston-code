@@ -207,9 +207,9 @@ _ACP_CODECS = {
 #: A Python codec name -> the charset label to put in a <meta> tag. IE5 on
 #: the guest reads the exported transcript, and a document whose bytes and
 #: whose declared charset disagree renders as mojibake in a file the user
-#: keeps. The two used to be independently hardcoded -- `fold.encode` said
-#: cp1252 and `html.py` said `windows-1252` -- correctly paired by accident
-#: and wrong together on any other machine.
+#: keeps. Both come from one table: `fold.encode` says cp1252 where
+#: `html.py` says `windows-1252`, and hardcoding the two separately is
+#: right only by accident and wrong together on any other machine.
 _HTML_CHARSET = {
     "utf-8": "utf-8", "latin-1": "iso-8859-1",
     # The CJK pages have conventional IANA names that browsers of the era

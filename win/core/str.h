@@ -45,8 +45,7 @@
  *      nothing else -- while refusing would fail a drive that would other-
  *      wise have worked, over a 49th character. The log line is what keeps
  *      it from being silent. (Note this is NOT "the reply cannot carry the
- *      id": a frame header value holds RC_MAX_VAL bytes, so it always can.
- *      That was this convention's first draft and it was wrong.)
+ *      id": a frame header value holds RC_MAX_VAL bytes, so it always can.)
  *
  *   4. IGNORE IT, because the destination is display or a log. Say so only if
  *      it is not obvious.

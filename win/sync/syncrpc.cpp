@@ -292,21 +292,21 @@ static struct {
      * No race is needed for this one. do_put's first chunk opens
      * <root A>\<rel>.gaston-tmp and stores the full temp path here; if the
      * work directory changes before SYNCPUTEND -- an ordinary OPTIONSEND
-     * between two chunks -- do_putend used to call rc_sync_commit with the
-     * LIVE root, so `full` became <root B>\<rel> and MoveFileA moved the file
+     * between two chunks -- do_putend calling rc_sync_commit with the
+     * LIVE root would make `full` <root B>\<rel> and MoveFileA moved the file
      * out of tree A into tree B, or failed and left an orphaned .gaston-tmp
      * in A that the next scan offered to the bridge as a new file.
      *
-     * The id, the relative path and the temp name were already captured for
-     * the life of the transfer; the root was the one piece looked up fresh. */
+     * The id, the relative path and the temp name are captured for the life
+     * of the transfer; the root is captured with them, not looked up fresh. */
     char   root[MAX_PATH];
     /* Where the first chunk's file bytes begin, as the parser measured it. */
     unsigned data_off;
 } g_put;
 
 /* The sink that owns the handle, the temp file and the "is one running"
- * flag, which used to be three fields of g_put and a set of rules about
- * which of them meant what.
+ * flag, in place of three fields of g_put and a set of rules about which of
+ * them means what.
  *
  * On the heap, created on the first PUT, because a ChunkSink has a
  * constructor and a file-scope object with a non-trivial constructor runs
@@ -575,9 +575,9 @@ static void do_putend(rc_net *net, rc_frame *f)
          * file) and a failed rename are not disk-space problems either --
          * both point at something else holding the path right after we let go
          * of it, the same "try again" shape as the file being open for read in
-         * do_get. `no_space` used to be the catch-all for every non-zero
-         * return that was not a mismatch or the reserve, which sent the model
-         * looking at free disk space for a cause that was actually a lock. */
+         * do_get. `no_space` is not the catch-all for every non-zero
+         * return that is not a mismatch or the reserve: that would send the
+         * model looking at free disk space for a cause that is actually a lock. */
         if (st == COMMIT_UNVERIFIABLE || st == COMMIT_RENAME_FAILED) {
             put_fail(net, id, "locked");
             return;
@@ -773,8 +773,7 @@ static void do_get(rc_net *net, rc_frame *f)
     }
 
     /* `bad_path`, matching do_put and do_mkdir -- not `missing`. The cause is
-     * identical (the relative path was refused) and used to be reported as
-     * `missing` here alone, which reads as "the user deleted the file" and
+     * identical (the relative path was refused), and `missing` would read as "the user deleted the file" and
      * would send the bridge down the wrong branch entirely: `missing` is
      * something a retry can never fix, `bad_path` is something the bridge
      * sent that it should not have. */

@@ -45,11 +45,10 @@ class PresentationService:
                         guest, guest.view.parse.feed(text))
                 else:
                     # The only other style is "thinking" (session.py's
-                    # on_thinking). It used to build its own div from the
-                    # style NAME, which is how .thinking came to be emitted
-                    # for as long as the class has existed without ever
-                    # having a stylesheet rule: an interpolated class name
-                    # is invisible to every guard on either side.
+                    # on_thinking). It goes through H.thinking, not a div built
+                    # from the style NAME: an interpolated class name is
+                    # invisible to every guard on either side, and would emit
+                    # a class with no stylesheet rule.
                     await self.write_block(guest, H.thinking(text))
             c = Coalescer(sink)
             c.set_link_speed(guest.link.link_bps)
@@ -174,7 +173,7 @@ class PresentationService:
         # ONE OF THESE, NEVER BOTH. A reader following live is getting an
         # APPEND anyway, so the new count rides on it; a reader who has paged
         # back is getting nothing, so the count is the whole message. Sending
-        # GREW in both cases was the first draft of this stage and roughly
+        # GREW in both cases roughly
         # doubles the frame count of a long turn, each frame its own write
         # and drain on a link measured in single digits of KB/s, to redraw
         # the same string in the page bar.
@@ -286,7 +285,7 @@ class PresentationService:
         )
         # CHUNKED ON RECORD BOUNDARIES, like the export. A window is `limit`
         # records and a record can be `maxblock` bytes, so a joined window is
-        # not bounded by the frame cap the way a page used to be -- 90 blocks
+        # not bounded by the frame cap the way a page is -- 90 blocks
         # of 60KB is 5MB. The guest appends whatever whole records arrive in
         # a frame, so several frames read the same as one.
         budget = MAX_FRAME - 1024

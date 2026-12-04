@@ -1,4 +1,4 @@
-/* Does libview turn records into the markup the bridge used to send?
+/* Does libview turn records into the expected markup?
  *
  * Runs the real win/view/render.cpp against records it builds here, and
  * prints one `verdict<TAB>case<TAB>detail` row per case for

@@ -63,12 +63,11 @@ def parse_rows(body: bytes, caps) -> tuple[dict, dict]:
             if len(raw) != plen:
                 raise ValueError(f"declared path length {plen} but only got {len(raw)} bytes")
 
-            # EVERYTHING BELOW USED TO SIT OUTSIDE THIS `try`, and the
-            # docstring above promised it did not. Splitting the line was
-            # guarded; converting it was not. So an unrecognised type letter,
-            # a non-numeric mtime, or a checksum that was not a number raised
-            # ValueError straight out of parse_rows, up through `sync_frame`
-            # and `handle`, to the connection pump's outermost `except
+            # EVERYTHING BELOW STAYS INSIDE THIS `try`, as the docstring above
+            # promises. An unrecognised type letter, a non-numeric mtime, or a
+            # checksum that is not a number would otherwise raise ValueError
+            # straight out of parse_rows, up through `sync_frame` and
+            # `handle`, to the connection pump's outermost `except
             # Exception`. That does not skip a row -- it drops the guest's
             # connection in the middle of a manifest.
             #

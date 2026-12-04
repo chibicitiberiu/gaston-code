@@ -1,9 +1,8 @@
 /* shm.h -- the backchannel between the client and code inside a target.
  *
  * ONE definition, included by the DLL, by the controller and by the probe.
- * There used to be two: `hookdll.c` held the struct and `probe.c` held a
- * copy of it, which is a layout that can drift silently while both sides
- * still compile. The field it would drift over decides whose import table
+ * Two copies (one in `hookdll.c`, one in `probe.c`) would be a layout that
+ * can drift silently while both sides still compile. The field it would drift over decides whose import table
  * gets rewritten.
  *
  * Shape: a request block the controller writes, a response block the

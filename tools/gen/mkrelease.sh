@@ -118,9 +118,8 @@ for f in gaston.exe gremote.exe gupdate.exe; do
   [ -f "$BIN/$f" ] || { echo "mkrelease: $BIN/$f missing" >&2; exit 1; }
 done
 
-# ITS OWN TWO FILES, NOT THE DIRECTORY. This used to be `rm -rf "$OUT"`,
-# which was right while mkrelease was the only thing writing there. It is
-# not any more: mkwheel.sh and mkguide.py write the other two assets into
+# ITS OWN TWO FILES, NOT THE DIRECTORY. `rm -rf "$OUT"` would be wrong
+# because mkrelease is not the only thing writing there: mkwheel.sh and mkguide.py write the other two assets into
 # the same directory, and no ordering of the three saves them -- run first,
 # mkrelease deletes nothing and its sums cover two of four; run last, it
 # deletes the other two. So it removes what it is about to replace and
@@ -473,9 +472,8 @@ for z in "$OUT/gaston-$VERSION-win98.zip" "$OUT/gremote-$VERSION-win98.zip"; do
   unzip -l "$z" | sed -n '4,$p' | head -n -2 | sed 's/^/    /'
 done
 
-# NO SHA256SUMS HERE. It used to write one over `*.zip`, which after the
-# wheel joined the release would have hashed the guide zip and silently
-# MISSED the wheel -- `.whl` is not `*.zip`. A sums file that covers some
+# NO SHA256SUMS HERE. One written over `*.zip` would hash the guide zip and
+# silently MISS the wheel -- `.whl` is not `*.zip`. A sums file that covers some
 # of the assets is worse than none, because it looks complete. `make
 # release` writes one over everything, once, last.
 echo

@@ -68,10 +68,9 @@ def test_status_says_so_before_a_folder_exists(b):
 
 
 def test_status_says_so_plainly_when_sync_is_off(tmp_path):
-    """And NAMES A DESTINATION. It used to end "there is no tool that would
-    copy it", which was stale (`put_file` copies one) and was the shape of
-    answer that left an agent with nowhere to write and a drive root to write
-    it in. With no guest attached there is no
+    """And NAMES A DESTINATION. It must not end "there is no tool that would
+    copy it" (`put_file` copies one): that answer leaves an agent with
+    nowhere to write and a drive root to write it in. With no guest attached there is no
     work root to name either, so what it says here is ask."""
     bridge = Bridge("s", host="127.0.0.1", port=0)
     out = bridge.sync.sync_status_text()
@@ -308,7 +307,7 @@ async def test_the_preamble_says_writing_again_is_not_an_option(b):
     out = await b.turn_runner.with_sync_preamble("go on")
     assert "REFUSES your writes" in out
     assert "Continue" in out, "names what lifts the refusal"
-    # It used to end "ask the user whether they have finished with the
+    # It must not end "ask the user whether they have finished with the
     # file" -- the second question the standing rule forbids, since pressing
     # Continue is that answer.
     assert "whether they have finished" not in out

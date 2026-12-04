@@ -23,11 +23,10 @@ import time
 #: are reached from HERE and not from the repo root.
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-#: Both constants that used to live here -- a fixed point in the title bar
-#: and a fixed point in the client area -- are gone. They were measured
-#: against one window position at one screen size, and the day the guest was
-#: switched to 800x600 they pointed at the desktop and at somebody else's
-#: window. `focus` then alt-tabbed six times and refused, which reads as "the
+#: There are no fixed points here, neither in the title bar nor in the client
+#: area: such constants are measured against one window position at one
+#: screen size, and at 800x600 they point at the desktop and at somebody
+#: else's window. `focus` then alt-tabbed six times and refused, which reads as "the
 #: window would not come forward" while the DOS box sat in front of it.
 #: `find_caption` looks for the title bar instead.
 
@@ -169,10 +168,10 @@ def find_console(im):
 def taskbar_first_button(im):
     """x of the first TASK button, found rather than assumed.
 
-    This used to be the literal 170, with a comment saying it was "past the
-    Start button and the quick-launch icons". Measured on this guest the
+    Not a literal such as 170 "past the Start button and the quick-launch
+    icons". Measured on this guest the
     Start button ends at 58, quick launch at 143 and the first task button
-    begins at 155 -- so 170 had fifteen pixels of margin, and quick launch
+    begins at 155 -- so 170 has fifteen pixels of margin, and quick launch
     grows by about 25 pixels with every icon somebody drags onto it. A
     fourth icon puts 170 ON one, and a single click there LAUNCHES it. A
     localised Start button ("Demarrer") moves everything right again.
@@ -373,8 +372,8 @@ def serial_log() -> str:
 def fetch(guest_path: str, quiet: float = 1.5, limit: float = 60.0) -> str:
     """A guest TEXT file's contents, by `TYPE <path> > COM1`.
 
-    Screenshots of a scrolling DOS box were how a guest log used to be read,
-    a page at a time. This returns it whole. The serial file is appended to
+    This returns a guest log whole, where screenshots of a scrolling DOS box
+    read it a page at a time. The serial file is appended to
     and shared, so only what arrives after the command is returned; the
     transfer is taken as finished once the file stops growing for `quiet`
     seconds. TEXT only: TYPE stops at the first ^Z, so a binary file comes

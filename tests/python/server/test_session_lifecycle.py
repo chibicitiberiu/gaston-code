@@ -370,7 +370,7 @@ async def test_a_spawned_task_that_raises_says_so(harness, caplog):
     asyncio's "Task exception was never retrieved" whenever the task object
     was collected. It is what would have surfaced 02.1."""
     async def boom():
-        raise RuntimeError("the thing that used to vanish")
+        raise RuntimeError("the reply that must not vanish")
 
     with caplog.at_level(logging.ERROR):
         harness.bridge._spawn(boom())
@@ -384,7 +384,7 @@ async def test_a_spawned_task_that_raises_says_so(harness, caplog):
     # to read past, and is exactly the non-report this finding is about. An
     # assertion on the exception text alone passes on the bug.
     assert "background task failed" in caplog.text
-    assert "the thing that used to vanish" in caplog.text
+    assert "the reply that must not vanish" in caplog.text
 
 
 async def test_a_cancelled_task_is_not_reported_as_a_failure(harness, caplog):
@@ -514,8 +514,8 @@ async def test_an_unknown_shell_is_refused_by_name(harness):
 
 async def test_the_named_shell_becomes_the_invocation_prefix(harness):
     """Path from detection, switch from the profile, spliced by the guest.
-    The guest used to choose between command.com and cmd.exe itself from
-    GetVersion(), so a machine with a second shell installed could not be
+    The guest does not choose between command.com and cmd.exe itself from
+    GetVersion(): a machine with a second shell installed could then not be
     asked to use it."""
     r, w = await harness.connect()
     await _recv(harness, r, "OPTIONSEND")
@@ -632,7 +632,7 @@ async def test_a_restarted_bridge_reopens_the_conversation_the_machine_names(
     assert f.headers.get("id") == "stored-7"
     # And the options batch, which carries the folder the guest mirrors.
     # A freshly started bridge has no client and no cached model list, so
-    # it used to send none -- sync sat on "no_root" in the reopened chat.
+    # it must still send them, or sync sits on "no_root" in the reopened chat.
     frames = await harness.recv_until(r, ("OPTIONSEND",))
     work = [x for x in frames
             if x.type == "OPTION" and x.headers.get("kind") == "work"]

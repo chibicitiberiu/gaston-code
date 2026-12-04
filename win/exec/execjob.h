@@ -50,11 +50,11 @@ struct ExecOptions
     /* The invocation prefix spliced in front of the command, e.g.
      * "C:\\WINDOWS\\COMMAND.COM /c"; NULL or empty spawns it directly.
      *
-     * THE GUEST DOES NOT CHOOSE. This used to be a flag, with the shell
-     * picked here from GetVersion() -- so a machine with a second shell
+     * THE GUEST DOES NOT CHOOSE. A flag with the shell picked here from
+     * GetVersion() would mean a machine with a second shell
      * (4DOS beside COMMAND.COM) could not be asked to use it, and the
-     * bridge's command guard judged a command against whichever grammar it
-     * had guessed rather than the one that would run it. The machine
+     * bridge's command guard would judge a command against whichever grammar
+     * it had guessed rather than the one that would run it. The machine
      * reports which shells it HAS; the model picks one per call; this
      * splices what it is told and knows nothing else about shells. */
     const char *shell;

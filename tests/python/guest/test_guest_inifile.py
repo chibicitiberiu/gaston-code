@@ -106,9 +106,8 @@ def test_a_lookup_does_not_depend_on_a_sentinel_surviving(verdicts):
     default for something a person had written into the file.
 
     The second case is the one that asserts there was no such substitution, and
-    it does NOT require the bytes back. It used to, and real Windows 98 SE failed
-    it with `(empty)`: a control-character value cannot be read on 9x at all. Our
-    code was right and the assertion was wrong. What both platforms do agree on,
+    it does NOT require the bytes back: real Windows 98 SE returns `(empty)`,
+    since a control-character value cannot be read on 9x at all. What both platforms do agree on,
     and what the old code got wrong, is that A KEY THAT EXISTS NEVER READS BACK
     AS THE CALLER'S DEFAULT -- Wine gives the bytes, 98 gives an empty string,
     and the broken version gave "fallback". The detail column still shows which

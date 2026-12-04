@@ -19,8 +19,8 @@ enum { ROT_NOTHING = 0, ROT_DONE = 1 };
 /* Format "<stamp> <text>\r\n" into `out`, which is `cap` bytes INCLUDING the
  * terminator. Returns the number of bytes to write.
  *
- * ONE buffer and therefore ONE WriteFile. The stamp and the text used to be
- * two buffers written in two calls, which on a process that dies mid-line can
+ * ONE buffer and therefore ONE WriteFile. The stamp and the text in two
+ * buffers written in two calls, on a process that dies mid-line, can
  * leave a timestamp with nothing after it -- and this file's whole job is to
  * be intact after the thing it was describing stopped.
  */
@@ -59,8 +59,8 @@ static DWORD rc_log_format(char *out, unsigned cap, const char *fmt, va_list ap)
  *
  * THE HANDLE IS READ UNDER THE LOCK, and that is the fix.
  *
- * It used to be tested once at the top of rc_log, unlocked, and closed in
- * rc_log_close, also unlocked. A thread past that test could reach WriteFile
+ * Testing it once at the top of rc_log, unlocked, with rc_log_close closing
+ * it unlocked too, would let a thread past that test reach WriteFile
  * after the close had happened -- and Win9x recycles handle values
  * aggressively, so the write does not fail, it lands in whatever file got that
  * number next. net.cpp documents the identical hazard for the socket

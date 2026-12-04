@@ -1,6 +1,6 @@
 """The per-conversation store.
 
-One row per conversation, holding three things that used to be three files:
+One row per conversation, holding three things that older bridges kept in three files:
 whether this bridge started it, what model/effort/mode it was set to, and
 which folder it works in. The merge is the subject of half of these -- an
 older bridge may still be writing the old files, so they are read on every

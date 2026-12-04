@@ -2,7 +2,7 @@
  * while a request or a page load is actually moving, and cleared once it
  * goes quiet.
  *
- * The counters used to sit there ALL the time as a running total, which told
+ * The counters are not shown ALL the time as a running total, which tells
  * you nothing: the interesting question is whether something is moving
  * RIGHT NOW and how much of it is left. Two shapes, because there are two
  * kinds of traffic. A page load arrives in several chunks and has a known

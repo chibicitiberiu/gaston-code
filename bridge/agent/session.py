@@ -494,7 +494,7 @@ class Session:
 
         # NOT log.debug: an unrecognised SDK message type ending a turn with
         # no text and no tool call (RateLimitEvent was one, before the branch
-        # above) used to leave the user staring at an idle app with nothing
+        # above) would leave the user staring at an idle app with nothing
         # on screen to say why -- silently breaking CLAUDE.md's "the person at
         # the keyboard never loses a byte". No test in this suite can catch
         # this class of bug; it needs the live SDK in a state nothing here

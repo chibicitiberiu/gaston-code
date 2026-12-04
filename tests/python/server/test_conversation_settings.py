@@ -6,12 +6,12 @@ store, the write and the read were all present and `settings.json` was still
 never created, because every write ran at a moment when the conversation had
 no id to be keyed on.
 
-The reason this was not caught is in `harness.FakeSession`: it used to assign
-`session_id` in `__init__`, so `guest.conv_id` was true from the instant a
-client existed. The real `Session` learns its id from the SDK's `init`
-message, which arrives during the FIRST TURN -- so the fake was true exactly
-where production was false. The fake defers it now, and these tests are
-written against that.
+The reason this was not caught is in `harness.FakeSession`: assigning
+`session_id` in `__init__` would make `guest.conv_id` true from the instant
+a client existed. The real `Session` learns its id from the SDK's `init`
+message, which arrives during the FIRST TURN -- so such a fake is true
+exactly where production is false. The fake defers the id, and these tests
+are written against that.
 """
 
 from __future__ import annotations

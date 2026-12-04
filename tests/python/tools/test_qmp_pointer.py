@@ -183,10 +183,10 @@ def test_the_coarse_ceiling_is_what_qemu_will_carry():
 def test_every_transport_offers_the_same_surface():
     """The three transports differ only in how a command reaches qemu.
 
-    They used to differ in more than that: the methods were copied between
-    classes by assignment, one class was missing `DOUBLE_GAP`, and `dclick`
-    raised AttributeError through that one and worked through the other.
-    Inheritance makes that unrepresentable; this says so out loud.
+    Methods copied between classes by assignment would let one class miss
+    `DOUBLE_GAP`, so `dclick` would raise AttributeError through that one and
+    work through the other. Inheritance makes that unrepresentable; this says
+    so out loud.
     """
     for cls in (qmp.SockMonitor, qmp.LibvirtMonitor, qmp.VirshMonitor):
         assert issubclass(cls, qmp.Monitor)

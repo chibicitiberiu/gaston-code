@@ -92,12 +92,10 @@ KEYMAP = {
 class Monitor:
     """Everything that drives the guest's devices. Subclasses supply `cmd`.
 
-    This used to be three classes that borrowed methods from each other by
-    assignment -- `shot = Qmp.shot`, and so on down a list that had to be
-    maintained by hand. A borrowed method reading `self.DOUBLE_GAP` needs
-    DOUBLE_GAP borrowed too, and it was not: `dclick` raised AttributeError
-    through one class and worked through the other. The list is gone; the
-    behaviour lives in one place and the subclasses differ only in how a
+    The transports do not borrow methods from each other by assignment
+    (`shot = Qmp.shot` and so on): a borrowed method reading `self.DOUBLE_GAP`
+    needs DOUBLE_GAP borrowed too, or `dclick` raises AttributeError
+    through one class and works through the other. The behaviour lives in one place and the subclasses differ only in how a
     command reaches QEMU, which is the only thing that actually differs.
     """
 
@@ -123,12 +121,11 @@ class Monitor:
     def type(self, text: str) -> None:
         """Type `text` into the guest, or refuse.
 
-        It used to `continue` past anything it could not map, which is how
-        `ECHO x >> file` arrived in the guest as `ECHO x  file`: the two `>`
-        were dropped in silence, the command printed to the screen instead of
-        writing a file, and the sync pass that followed drew a perfectly
-        reasonable conclusion from a test that had never set up its own
-        precondition. A driver that silently types something other than what
+        It must not `continue` past anything it cannot map: `ECHO x >> file`
+        would arrive in the guest as `ECHO x  file`, the two `>` dropped in
+        silence, the command printing to the screen instead of writing a file,
+        and a following sync pass drawing a reasonable conclusion from a test
+        that never set up its own precondition. A driver that silently types something other than what
         you asked for is worse than one that does nothing.
         """
         # ASCII alnum only: 'é'.isalnum() is True in Python and there is no

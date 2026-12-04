@@ -218,8 +218,8 @@ static void immediate_survives_busy_job(void)
      * is sidestepped through the wire protocol's own header rather than by
      * faking anything.
      *
-     * It used to be `shell=0` against a flag, and exec.c picked the shell
-     * itself from GetVersion(). It picks nothing now -- see ExecOptions. */
+     * exec.c picks no shell itself (it does not consult GetVersion()) --
+     * see ExecOptions. */
     xkeys[0] = "id";         xvals[0] = "x1";
     xkeys[1] = "timeout_ms"; xvals[1] = "8000";
     xkeys[2] = "shell";      xvals[2] = "";

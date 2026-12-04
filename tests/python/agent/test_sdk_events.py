@@ -73,11 +73,10 @@ def test_a_degraded_turn_that_produced_nothing_is_a_failure():
     """The original complaint: the prompt vanished and the status bar said
     `done`, directly beneath a notice saying the request may not have run.
 
-    The EXAMPLE changed and the rule did not. This used to pass
-    "RateLimitEvent", which is no longer a degrading event -- reading that
-    literally is what led to a proposal to narrow `turn_verdict` itself,
-    which would have reopened this bug. The function is correct; what was
-    wrong was upstream, where every unread event marked the turn degraded.
+    The example is not "RateLimitEvent", which is no longer a degrading
+    event: narrowing `turn_verdict` itself on that account would reopen this
+    bug. The function is correct; what was wrong was upstream, where every
+    unread event marked the turn degraded.
     """
     from bridge.server import turn_verdict
     ok, subtype = turn_verdict(True, "_SomeUnknownEvent", False, "success")
@@ -118,8 +117,8 @@ def test_a_turn_that_succeeded_without_saying_anything_is_not_a_success():
     at all. The Windows 98 client showed the user their own message and
     `done 0s $?` -- complete, in no time, for no money.
 
-    This line used to assert the opposite, which is how the hole survived:
-    `turn_verdict(True, "", False, "success") == (True, "success")`.
+    Asserting `turn_verdict(True, "", False, "success") == (True, "success")`
+    is how the hole survived, so this line asserts the opposite.
     """
     from bridge.server import turn_verdict
     assert turn_verdict(True, "", False, "success") == (False, "no_output")

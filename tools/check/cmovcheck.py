@@ -2,8 +2,8 @@
 """Fail if a CMOV lands in code WE compiled.
 
 A Pentium MMX has no CMOV; the compiler is told `-5` so it emits none, and
-this is the gate that says so. It used to be a COUNT against a baseline, and
-the baseline moved three times without anything being wrong:
+this is the gate that says so. It does not COUNT against a baseline, because
+a count moved three times without anything being wrong:
 
     1 -> 2 -> 1 -> 7
 

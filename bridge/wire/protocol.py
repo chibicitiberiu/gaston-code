@@ -476,9 +476,9 @@ def exec_cmd(exec_id: str, command: str, *, timeout_ms: int, shell: str = "",
     truncated at 255 bytes silently, and a truncated command is still
     EXECUTED -- `del c:\\temp\\*.tmp` cut short becomes `del c:\\temp\\*`.
 
-    `encode_exact`, NOT `fold.encode`. This used to fold, which is the display
-    transliterator: it rewrote the command on its way to the wire, so the
-    bytes that ran were not the bytes anything had inspected. U+00B7 became
+    `encode_exact`, NOT `fold.encode`. Folding is the display transliterator:
+    it would rewrite the command on its way to the wire, so the bytes that
+    ran would not be the bytes anything had inspected. U+00B7 became
     '.', U+2502 became '|', U+00BB became '>>'. See fold.encode_exact.
 
     It raises on a character CP1252 cannot carry. Callers refuse; nobody

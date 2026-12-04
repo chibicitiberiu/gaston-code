@@ -115,8 +115,7 @@ private:
 ClientApp::ClientApp(HINSTANCE instance, int show)
     : App(instance), m_show(show), m_stop(&m_net)
 {
-    /* rc_net and ClientConfig are C structs that used to be zero-filled
-     * statics. */
+    /* rc_net and ClientConfig are C structs, zeroed here by hand. */
     m_exeDir[0] = '\0';
     memset(&m_config, 0, sizeof m_config);
     memset(&m_net, 0, sizeof m_net);

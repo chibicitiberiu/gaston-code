@@ -1528,7 +1528,7 @@ async def test_sync_stands_aside_while_the_user_has_a_prompt_open(
     await harness.close(writer)
 
 
-# --- unreadable paths, which used to go nowhere -----------------------------
+# --- unreadable paths, which must not go nowhere -----------------------------
 
 async def test_an_unreadable_path_reaches_the_agent_once(harness, tmp_path):
     """`reports` is only read if the agent thinks to call sync_status.
@@ -1874,7 +1874,7 @@ async def test_reconcile_halt_clears_a_bar_nothing_is_latched_for(
 
 async def test_a_refused_pass_is_announced_once_not_never(harness, tmp_path):
     """A tree_id mismatch stops the WHOLE layer -- no file moves in either
-    direction -- and it used to be a log warning and nothing else. Sync could
+    direction -- and a log warning alone is not enough. Sync could
     be dead for an hour with the agent still reporting files as delivered and
     the user seeing no reason to doubt it.
 

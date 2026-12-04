@@ -64,15 +64,15 @@ static int short_form(const char *path, char *out, unsigned cap)
 
 /* Is `inner` at or below `outer`, whatever either one is SPELLED as?
  *
- * The check used to be a plain string compare, and the destination is an
- * editable EDIT control -- so a user who typed `C:\GASTON~1\Copy` against a
- * current folder of `C:\Gaston Work` was told the two were unrelated. The
- * copy then wrote into the tree it was reading: `Copy/x` became
- * `C:\GASTON~1\Copy\Copy\x`, the walk descended into its own output, and the
- * destination grew `Copy\Copy\Copy...` until RC_SYNC_MAX_DEPTH or
- * RC_SYNC_MAX_FILES stopped it. Bounded, so nothing hung and nothing was
- * destroyed -- but the destination was ruined, the walk returned -2, and the
- * whole garbage tree was then offered to the bridge. A mapped drive against
+ * A plain string compare is not enough, and the destination is an
+ * editable EDIT control -- so a user who types `C:\GASTON~1\Copy` against a
+ * current folder of `C:\Gaston Work` would be told the two are unrelated. The
+ * copy would then write into the tree it is reading: `Copy/x` becomes
+ * `C:\GASTON~1\Copy\Copy\x`, the walk descends into its own output, and the
+ * destination grows `Copy\Copy\Copy...` until RC_SYNC_MAX_DEPTH or
+ * RC_SYNC_MAX_FILES stops it. Bounded, so nothing hangs and nothing is
+ * destroyed -- but the destination is ruined, the walk returns -2, and the
+ * whole garbage tree is then offered to the bridge. A mapped drive against
  * its UNC path does the same.
  *
  * Both forms are compared: full (GetFullPathNameA resolves `.`, `..` and a

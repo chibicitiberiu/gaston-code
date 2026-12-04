@@ -322,9 +322,8 @@ def test_an_unnamed_shell_gets_no_verdict_rather_than_the_wrong_one(
     """With two shells, nothing named and nothing reported, refusing is the
     answer.
 
-    Not a fallback. Four regexes -- including `^[A-Za-z]:`, a drive letter --
-    used to be Python defaults, so this case kept resolving DRIVE LETTERS for
-    a shell it had no tables for.
+    Not a fallback. Python defaults such as `^[A-Za-z]:`, a drive letter,
+    would resolve DRIVE LETTERS for a shell it had no tables for.
 
     This is now the LAST resort rather than the ordinary path for a guest
     that reported no inventory, which is what made it a bug: see
@@ -398,7 +397,7 @@ def test_a_dotted_slash_token_is_a_path_not_a_switch():
 
 
 def test_a_swallowed_destination_is_reported_rather_than_passed():
-    """Measured against the real profile, this used to come back None.
+    """Measured against the real profile, this must not come back None.
 
     For `del` the hole closes itself -- every argument is swallowed, `targets`
     is empty, and the "no destination" branch asks anyway. For `copy` and

@@ -173,8 +173,8 @@ async def test_input_produces_text_and_turn_end(harness):
 async def test_fakegui_can_decode_a_real_deflated_text_frame(harness):
     """fakegui's whole value is "if fakegui works and the guest does not, the
     bug is in the C" -- which only holds if fakegui actually speaks the
-    protocol. It used to not inflate `enc=deflate` bodies at all and read TEXT
-    by a `style=` header the bridge no longer sends. Drive the real FakeGui
+    protocol: inflating `enc=deflate` bodies and reading TEXT without a
+    `style=` header, which the bridge no longer sends. Drive the real FakeGui
     class against a real bridge connection and check it can both decode a
     genuinely compressed frame and render it without raising, using its own
     persistent inflate stream the way win/net/net.cpp's guest does.
@@ -596,8 +596,8 @@ async def test_effort_options_follow_the_selected_model(harness):
 async def test_model_menu_ticks_the_cli_default_not_a_generic_default(
     harness,
 ):
-    """02.23: _make_session runs the session on `guest.model or self.model`,
-    but _send_options used to read guest.model alone -- empty until the Model
+    """_make_session runs the session on `guest.model or self.model`,
+    so _send_options must not read guest.model alone -- empty until the Model
     menu is actually used. Starting the bridge with --model set (self.model)
     therefore ran the session on that model while the menu ticked whatever
     the "default" alias resolves to instead."""
@@ -616,7 +616,7 @@ async def test_model_menu_ticks_the_cli_default_not_a_generic_default(
 
 
 async def test_effort_menu_ticks_the_cli_default(harness):
-    """Same bug as above, for --effort (02.23): the Effort menu used to read
+    """Same bug as above, for --effort: the Effort menu must not read
     guest.effort alone and show nothing ticked when only the CLI default was
     set."""
     harness.bridge.config.model = "opus"
@@ -638,10 +638,10 @@ async def test_talking_to_a_chat_shares_no_files_at_all(harness, tmp_path):
     """A conversation that has not called a tool has no committed folder,
     nothing is mirrored, and no pass runs.
 
-    This is not tidiness. The live root used to be held on the GUEST and
-    reported in HELLO, so it outlived a bridge restart: a fresh bridge was
-    told the machine was mirroring C:\\Gaston\\OK, picked that tree's
-    baseline and then ran its first pass against its own whole shared
+    This is not tidiness. A live root held on the GUEST and reported in
+    HELLO would outlive a bridge restart: a fresh bridge would be told the
+    machine was mirroring C:\\Gaston\\OK, pick that tree's
+    baseline and then run its first pass against its own whole shared
     directory. With nothing mirrored until the bridge names a tree, there is
     no tree to disagree about."""
     r, w = await harness.connect(hdrs={"sync_root": "C:\\Gaston"})
@@ -772,12 +772,10 @@ async def test_a_new_chat_is_not_asked_for_a_folder_at_all(harness, tmp_path):
     """New chat sends NEWSESSION with NO folder header, because there is
     nothing to ask.
 
-    The guest used to put up a dialog for one. That was the last piece of a
-    design replaced twice over -- a folder is named after the conversation
-    and the CLI titles a conversation from its first message, so the prompt
-    asked the user to invent a name before there was anything to base it on.
-    By the end the bridge had stopped reading the header, so the dialog was
-    asking a question and discarding the answer.
+    The guest puts up no dialog for one: a folder is named after the
+    conversation and the CLI titles a conversation from its first message,
+    so a prompt would ask the user to invent a name before there was anything
+    to base it on, and the bridge no longer reads the header.
     """
     r, w = await harness.connect(hdrs={"sync_root": "C:\\Gaston"})
     await harness.recv_until(r, {"OPTIONSEND"})
@@ -1265,9 +1263,8 @@ async def test_export_of_an_empty_conversation_still_carries_its_heading(harness
     """Exporting before saying anything should produce a valid, if dull,
     file rather than a zero-byte one or an error.
 
-    It used to assert the bytes ended in </html>, which was the bridge
-    building the document. The guest writes the <html> and the </html> now
-    (win/app/export.cpp), so what this end can still promise is that the
+    The guest writes the <html> and the </html> (win/app/export.cpp), so the
+    bytes do not end in </html>; what this end can still promise is that the
     stream is well-formed records and carries the heading -- an export
     with no heading would be a file with no title and no date.
     """
@@ -1309,9 +1306,8 @@ async def test_ready_names_the_conversation_not_just_the_connection(harness):
     # THE FIRST CONNECT HAS NO CONVERSATION TO NAME, and that is not a
     # defect: `_attach` builds a client eagerly, but the SDK does not assign
     # an id until the first turn runs, so there is genuinely nothing to put
-    # in the header yet. This assertion used to read the other way round and
-    # passed only because the test double handed out an id in __init__ --
-    # production has never sent a `conv` on a first connect.
+    # in the header yet. Production never sends a `conv` on a first connect;
+    # a test double that hands out an id in __init__ would hide that.
     ready_f = [f for f in frames if f.type == "READY"][-1]
     assert not g.conv_id, "no turn has run, so there is no conversation"
     assert not ready_f.headers.get("conv")
@@ -1333,9 +1329,9 @@ async def test_ready_names_the_conversation_not_just_the_connection(harness):
 
 
 async def test_switching_a_chat_starts_no_process(harness, monkeypatch):
-    """Opening a conversation to READ it used to spawn a full CLI subprocess
-    with --resume. Nothing was billed, but browsing the list to find something
-    paid a process start per click."""
+    """Opening a conversation to READ it must not spawn a full CLI subprocess
+    with --resume. Nothing is billed, but browsing the list to find something
+    would pay a process start per click."""
     r, w = await harness.connect()
     await harness.recv_until(r, {"OPTIONSEND"})
     g = harness.bridge.connection.guest
@@ -1381,8 +1377,8 @@ async def test_the_menus_survive_a_switch_with_no_client(harness, monkeypatch):
 async def test_choosing_a_model_with_no_client_is_not_a_no_op(
     harness, monkeypatch,
 ):
-    """It used to be exactly that: the menu re-ticked the old model and
-    nothing said why."""
+    """Must not be a silent no-op: the menu would re-tick the old model and
+    nothing would say why."""
     r, w = await harness.connect()
     await harness.recv_until(r, {"OPTIONSEND"})
     g = harness.bridge.connection.guest
@@ -1404,8 +1400,8 @@ async def test_choosing_a_model_with_no_client_is_not_a_no_op(
 async def test_a_switch_denies_what_the_old_conversation_left_pending(
     harness, monkeypatch,
 ):
-    """The cleanup used to live inside _make_session, which a switch no
-    longer calls. The guest hides its bar on the strength of the deny, so a
+    """The cleanup lives outside _make_session, which a switch does not
+    call. The guest hides its bar on the strength of the deny, so a
     prompt that outlived the switch would be unanswerable."""
     reader, writer, task = await _connect_and_ask(harness)
     await _recv(harness, reader, "PERMREQ")
@@ -1520,10 +1516,9 @@ async def test_a_new_chat_starts_in_the_default_mode_and_keeps_its_own(
 
 async def test_a_conversation_gets_its_own_settings_back(harness, tmp_path,
                                                         monkeypatch):
-    """Per CONVERSATION, not per machine. These used to live on the guest and
-    nowhere else, so opening a chat you had set to Plan gave you whatever the
-    last chat was using, and a bridge restart put everything back on the
-    process defaults."""
+    """Per CONVERSATION, not per machine. Held only on the guest, they would
+    give a chat you had set to Plan whatever the last chat was using, and a
+    bridge restart would put everything back on the process defaults."""
     import bridge.server as srv
     from bridge.agent.conversations import Conversations
 
@@ -1634,12 +1629,12 @@ async def test_settings_chosen_before_the_first_message_are_not_refused(
 ):
     """The window where a user most wants these: between New chat and typing.
 
-    It used to build the client immediately, so Model, Effort and Mode all
-    acted on a session that existed but had never run a turn -- and the CLI
-    refuses control requests against one. Picking a mode said "Could not
-    change the permission mode", and picking an effort tried to fork a
-    session with no history. Nothing was applied and the toolbar snapped
-    back.
+    The client must not be built immediately: Model, Effort and Mode would
+    act on a session that exists but has never run a turn, and the CLI
+    refuses control requests against one. Picking a mode would say "Could not
+    change the permission mode", and picking an effort would try to fork a
+    session with no history. Nothing would be applied and the toolbar would
+    snap back.
     """
     r, w = await harness.connect()
     await harness.recv_until(r, {"OPTIONSEND"})
@@ -2338,11 +2333,10 @@ async def test_guest_truncation_is_attributed_to_the_guest_not_the_bridge(
 
 
 async def test_a_timed_out_command_is_reported_as_an_error(harness):
-    """03.46: server.py's isError set used to be {spawn_failed, too_long,
-    busy, cancelled} -- a command killed at the timeout has status=timeout,
-    which was absent from that set, so it came back to the model as a
-    SUCCESS with only a prose preamble, unlike every other terminal exec
-    failure."""
+    """server.py's isError set must include status=timeout, not only
+    {spawn_failed, too_long, busy, cancelled}: a command killed at the
+    timeout would otherwise come back to the model as a SUCCESS with only a
+    prose preamble, unlike every other terminal exec failure."""
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
     task = asyncio.create_task(harness.bridge.guest_exec.run_on_guest("pause", timeout_ms=5000,
@@ -2413,11 +2407,11 @@ def test_an_empty_tool_result_still_says_something():
 
 async def test_an_overlong_cwd_is_refused_rather_than_clipped(harness):
     """`cwd` travels as a header, and the guest's parser caps a header value
-    at 255 bytes. It used to CLIP there, in silence, and hand the short path
+    at 255 bytes. Clipping there in silence would hand the short path
     to CreateProcessA -- which names a DIFFERENT, existing directory, so the
-    command ran somewhere nobody chose and nothing reported it.
+    command would run somewhere nobody chose and nothing would report it.
 
-    The guest drops the frame now, which is loud but useless on its own: a
+    The guest drops the frame, which is loud but useless on its own: a
     dropped frame is a command that never answers. The bridge is the side
     that can say something intelligible, so it refuses first.
     """
@@ -2480,13 +2474,13 @@ async def test_a_keepalive_keeps_an_idle_guest_alive(harness):
 
 async def test_a_second_client_cannot_clobber_the_first_s_pipelined_frames(
         harness):
-    """Frames arriving in the same read as HELLO used to be parked on the
+    """Frames arriving in the same read as HELLO must not be parked on the
     BRIDGE (self._early) between _read_hello and _pump.
 
     That is per-process state on a per-connection value. A second client's
-    HELLO overwrote the first's pipelined frames before _pump had consumed
-    them -- and it did so BEFORE being rejected as a duplicate, so a
-    connection that was about to be refused corrupted the live one.
+    HELLO would overwrite the first's pipelined frames before _pump had
+    consumed them -- BEFORE being rejected as a duplicate, so a
+    connection that was about to be refused would corrupt the live one.
 
     They travel with the HELLO now, so there is nothing to clobber.
     """
@@ -2515,12 +2509,12 @@ async def test_the_chat_list_follows_a_forked_conversation(harness):
     list does not". This is the cause.
 
     Session._session_id is only set from the init SystemMessage, which
-    arrives DURING a turn -- so the chat-list refresh used to be gated on
-    `guest.sess_id` changing, and `guest.sess_id = guest.claude.session_id or
-    guest.sess_id` run immediately after the effort fork assigned None (the
-    SDK had not reported the new id yet) and kept the pre-fork id, so the
-    comparison saw no change and never pushed. The registry and the chat
-    list then named the old conversation until some later turn happened to
+    arrives DURING a turn -- so a chat-list refresh gated on
+    `guest.sess_id` changing would fail: `guest.sess_id = guest.claude.session_id or
+    guest.sess_id` runs immediately after the effort fork assigned None (the
+    SDK has not reported the new id yet) and keeps the pre-fork id, so the
+    comparison sees no change and never pushes. The registry and the chat
+    list would then name the old conversation until some later turn happened to
     write a file.
 
     Fixed by pushing on the message itself rather than on a value it happens
@@ -2755,10 +2749,10 @@ async def test_a_command_reaching_outside_the_mirror_is_announced(harness):
     body = frame.body.decode("cp1252")
 
     # THE COMMAND COMES FIRST, and only a two-character marker precedes it
-    # (02.4). This used to read "! <warning> -- <summary>", and the guest
-    # draws the bar as one SS_ENDELLIPSIS line of roughly seventy legible
-    # characters -- so a user approving a command saw the guard's sentence,
-    # an ellipsis, and nothing at all of what they were approving.
+    # Not "! <warning> -- <summary>": the guest draws the bar as one
+    # SS_ENDELLIPSIS line of roughly seventy legible characters -- so a user
+    # approving a command would see the guard's sentence, an ellipsis, and
+    # nothing at all of what they were approving.
     assert body.startswith("! ")
     assert body.index("outside the work folder") > 10
     # The path keeps the case the model wrote it in -- only the marker is
@@ -3112,8 +3106,8 @@ def test_illegal_characters_come_from_caps_not_from_a_literal():
 
 
 def test_a_guest_path_is_joined_with_the_separator_the_guest_uses():
-    """The one place the bridge spells a guest path. It used to spell it with
-    a backslash unconditionally, while `paths.py` kept "/" as the wire
+    """The one place the bridge spells a guest path. It must not spell it with
+    a backslash unconditionally: `paths.py` keeps "/" as the wire
     separator everywhere else on purpose."""
     assert paths.sep_of("C:\\GASTON") == "\\"
     assert paths.sep_of("/srv/gaston") == "/"

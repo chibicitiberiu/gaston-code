@@ -19,7 +19,7 @@ grow a `client_id` lookup into, so it
 stays with `_attach`, the session-lifecycle half, rather than moving here
 with the stateless half. One consequence worth stating plainly: negotiation
 now runs to completion (including the caps parse) before the busy check
-does, where the caps parse used to run after it. Nothing tests the order
+does, the caps parse running before it. Nothing tests the order
 between "busy" and "bad_caps", and no client can usefully tell them apart --
 both mean "try again, but not like that" -- so the reorder is judged safe
 rather than proven so.

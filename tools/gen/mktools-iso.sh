@@ -125,12 +125,12 @@ call_timeout_ms=2000
 script_ms=600000
 step_ms=120000
 INI
-# A LOCAL vm/gremote.ini REPLACES THE HEREDOC, and it is said out loud. The
-# copy used to be `2>/dev/null || true` with nothing printed either way, so a
-# missing override was indistinguishable from a present one and the permissive
-# default travelled without anybody choosing to send it.
+# A LOCAL vm/gremote.ini REPLACES THE HEREDOC, and it is said out loud. A
+# copy that is `2>/dev/null || true` with nothing printed either way makes a
+# missing override indistinguishable from a present one, and the permissive
+# default travels without anybody choosing to send it.
 #
-# THE CRLF FOLD RUNS AFTER THE COPY, not before. It used to run before, so an
+# THE CRLF FOLD RUNS AFTER THE COPY, not before. Run before, an
 # overriding file written on Linux landed in the staging directory with bare LF
 # -- which tools/gen/mkw98kit.sh then rejects, correctly, hours later and with
 # the heredoc nowhere in sight. The fold strips \r first so a file that is
@@ -237,9 +237,9 @@ REM machine", which is the wrong conclusion -- and the ISO never had the
 REM matching line.
 IF EXIST D:\HOOKDLL.DLL COPY /Y D:\HOOKDLL.DLL C:\GASTON > NUL
 REM gaston.ini is an 8.3 name, so the CD's GASTON.INI IS the file the app
-REM opens. The app used to read retroclaude.ini, and a plain copy of
-REM the CD's RETROCL.INI once left it on compiled-in defaults with an empty
-REM sync root and no error anywhere -- the long names below are that lesson.
+REM opens. A plain copy of a CD's 8.3 name, when the app reads a long
+REM name, leaves the app on compiled-in defaults with an empty sync root and
+REM no error anywhere -- hence the long names below.
 REM /Y is inert here -- under COMMAND.COM /c, COPY overwrites silently -- and
 REM is kept for whoever types the line by hand, where it stops the
 REM "Overwrite (Yes/No/All)?" prompt. Measured on the guest: the

@@ -147,10 +147,9 @@ public:
 
 /* --- one owner, any resource --------------------------------------------
  *
- * `Handle` and `FindHandle` used to be written out longhand here, and the
- * moment a `FILE *` wanted the same treatment it was going to be a third
- * copy of the same eight lines. This is that shape once, with the release
- * supplied as a policy.
+ * `Handle`, `FindHandle` and a `FILE *` guard are one shape, written once with
+ * the release supplied as a policy, rather than copies of the same eight
+ * lines.
  *
  * WHY A POLICY AND NOT A FUNCTION POINTER, which is the obvious alternative
  * and was measured against this one. Win32's handle types are NOT distinct:

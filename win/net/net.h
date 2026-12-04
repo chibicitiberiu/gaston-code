@@ -25,9 +25,9 @@
  *         it is already struggling.
  *     Get this wrong and it is a double free, which on 9x is a reboot.
  *   - NOBODY sends on the socket except the sender thread. rc_net_send queues
- *     a built frame and returns. It used to hold a critical section across a
- *     blocking send(), which meant a 32KB result on a slow link froze the UI
- *     thread -- and with a second sender it would have interleaved two frames
+ *     a built frame and returns. Holding a critical section across a
+ *     blocking send() would freeze the UI thread on a 32KB result over a slow
+ *     link -- and with a second sender would interleave two frames
  *     on a stream that has no resync, dropping the link.
  */
 #ifndef RC_NET_H

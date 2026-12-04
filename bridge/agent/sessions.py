@@ -70,7 +70,7 @@ def _age_group(when) -> str:
 
 #: How many rows to ask the SDK for when the caller does not say.
 #:
-#: NOT 50, which it used to be, because every caller here FILTERS what comes
+#: NOT 50, because every caller here FILTERS what comes
 #: back -- `send_sessions` keeps only the conversations this bridge started,
 #: `conv_title` and `workspace.stored_work_dir` look for one id -- and
 #: `list_sessions()` with no `directory` returns the newest sessions ON THE
@@ -228,12 +228,12 @@ def _text_of(message) -> list[tuple[str, str]]:
         elif btype == "thinking":
             continue  # not replayed: it is long and was never the point
         elif btype == "tool_use":
-            # THE SAME LINE THE LIVE PATH WRITES, not a shorter one -- a
-            # replayed call used to read `tool -> Write` while the live path
-            # wrote `Write file_path: /home/.../plan.md`, so an old
-            # conversation looked duller than the one you were having.
-            # `telling_argument` is the shared answer to "which
-            # argument matters", keeping the two paths from drifting again.
+            # THE SAME LINE THE LIVE PATH WRITES, not a shorter one -- the
+            # live path writes `Write file_path: /home/.../plan.md`, and a
+            # bare `tool -> Write` would make an old conversation look duller
+            # than the one you are having. `telling_argument` is the shared
+            # answer to "which argument matters", keeping the two paths from
+            # drifting.
             name = block.get("name", "?")
             args = block.get("input")
             told = _perms.telling_argument(args) if isinstance(args, dict) \

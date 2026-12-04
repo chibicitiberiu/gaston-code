@@ -834,8 +834,8 @@ bool runWorkDirDialog(HWND parent, HINSTANCE inst, const char *current,
                 /* Cancelled during the TRANSFER, after SETWORK went out. The
                  * proposal is in flight and the next OPTION batch applies the
                  * new folder, so saying "this conversation still works in
-                 * <old>" -- which this branch used to say unconditionally --
-                 * told the user their files were in one place and the agent
+                 * <old>" -- which this branch must not say unconditionally --
+                 * would tell the user their files were in one place and the agent
                  * in another. The folder HAS changed; only the wait was
                  * interrupted. */
                 rc_strf(text, sizeof(text),

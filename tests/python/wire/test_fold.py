@@ -21,8 +21,8 @@ def test_cp1252_extras_survive():
     Latin-1 only, though: everything here is 0xA0 or above, which Win98's
     bitmap UI font renders correctly. The 0x80-0x9F range is representable in
     CP1252 but has no glyphs in that font, so it is folded instead -- see
-    test_nothing_in_the_80_9f_range_survives_folding. The euro used to be in
-    this list and is not, because on the guest it rendered as a capital I."""
+    test_nothing_in_the_80_9f_range_survives_folding. The euro is not in
+    this list, because on the guest it renders as a capital I."""
     for ch in "éüñçß£°½¼¾":
         assert fold(ch) == ch, f"{ch!r} is in CP1252 and should pass through"
 
