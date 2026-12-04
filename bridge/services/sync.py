@@ -331,8 +331,12 @@ class SyncService:
                 # ONLY WHAT MOVED, at INFO. A pass runs every half minute and
                 # at every exec, and an idle one printed all eleven counters
                 # as zeros -- two thirds of a session's log.
+                # The notice queues are standing state, not what this pass
+                # did: a notice waiting for the agent's next turn is listed
+                # on every pass until it is delivered.
                 moved = {k: v for k, v in got.items()
-                         if k not in ("reports", "notices") and v}
+                         if k not in ("reports", "notices", "agent_notices")
+                         and v}
                 log.log(logging.INFO if moved else logging.DEBUG,
                         "sync (%s): %s", why, moved or "nothing to do")
                 for line in got.get("new_reports", []):
