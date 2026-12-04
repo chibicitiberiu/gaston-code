@@ -7,7 +7,9 @@
 
 static const char DEFAULT_HOST[] = "192.168.1.2";
 static const long DEFAULT_PORT = 7890;
-static const char DEFAULT_SECRET[] = "dev-secret";
+/* The shipped placeholder, the same as the released gaston.ini's: a client
+ * with no ini writes this, and configNeedsSetup asks for a real one. */
+static const char DEFAULT_SECRET[] = "change-me";
 
 bool configHostIsExample(const ClientConfig &cfg)
 {
@@ -16,7 +18,7 @@ bool configHostIsExample(const ClientConfig &cfg)
 
 bool configNeedsSetup(const ClientConfig &cfg)
 {
-    return configHostIsExample(cfg) || strcmp(cfg.secret, "change-me") == 0;
+    return configHostIsExample(cfg) || strcmp(cfg.secret, DEFAULT_SECRET) == 0;
 }
 
 int configAutomationLevel(const ClientConfig &cfg)

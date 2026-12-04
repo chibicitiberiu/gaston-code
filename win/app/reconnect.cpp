@@ -39,6 +39,21 @@ void Reconnector::tryConnect()
     unsigned tools_len = 0;
 
     if (m_listener) m_listener->refreshStatus();
+    /* NOTHING TO DIAL while the host or secret is still the shipped example:
+     * the first-run Options page is asking for both, and each attempt would
+     * hold the window for up to three seconds behind it. Said once; OK in
+     * Options resets this and connects. */
+    if (configNeedsSetup(*m_cfg)) {
+        if (!m_retryNoted) {
+            rc_log("connect: not dialling; the host or secret is still the "
+                   "shipped example");
+            if (m_html)
+                m_html->notice("Set the bridge's address and secret in "
+                               "Configure > Options > Connection.");
+            m_retryNoted = true;
+        }
+        return;
+    }
     /* SHARING OFF before saying hello.
      *
      * HELLO carries `sync_root` straight from the live sync layer, and the
@@ -87,19 +102,6 @@ void Reconnector::tryConnect()
             /* Escaped now. The host comes from the INI, so this was
              * unescaped user-supplied text going into the document. */
             if (m_html) m_html->notice(msg);
-            /* The example address from the shipped ini connects to nothing
-             * on purpose -- and a first-time user who skipped the edit would
-             * see only "Cannot reach 192.168.1.2", retrying forever, with
-             * nothing saying that address was never theirs. */
-            if (configHostIsExample(*m_cfg)) {
-                rc_log("connect: host is still the example from the "
-                       "shipped gaston.ini");
-                if (m_html)
-                    m_html->notice("That is the example address gaston.ini "
-                                   "ships with. Set the bridge's address and "
-                                   "secret in Configure > Options > "
-                                   "Connection.");
-            }
             m_retryNoted = true;
             /* Once per outage, right after the one notice that is also once
              * per outage -- the retry timer fires every few seconds and
