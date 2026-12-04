@@ -46,7 +46,8 @@ BUILD = os.environ.get("BUILD", os.path.join(HERE, "build", "win"))
 #: otherwise Lutris's wine-ge build if it is installed, else `wine` on PATH.
 _LUTRIS_WINE = os.path.expanduser(
     "~/.local/share/lutris/runners/wine/wine-ge-8-26-x86_64/bin/wine")
-WINE = os.environ.get("WINE") or (
+_WINE_ENV = os.environ.get("WINE", "")
+WINE = (shutil.which(_WINE_ENV) or _WINE_ENV) if _WINE_ENV else (
     _LUTRIS_WINE if os.path.exists(_LUTRIS_WINE)
     else shutil.which("wine") or _LUTRIS_WINE)
 #: OUTSIDE THE WORKSPACE, deliberately. A wine prefix contains

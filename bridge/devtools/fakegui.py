@@ -29,7 +29,7 @@ which is not what a ~200 line break-glass tool is for.
 No longer ~200 lines -- restoring conformance cost the length back. Still
 resist making it a framework.
 
-    python -m bridge.fakegui --port 7890
+    python -m bridge.devtools.fakegui --port 7890
     /quit  /stop  /model <name>  /resume  /raw  /continue  /allow  /always  /deny
 """
 
