@@ -48,7 +48,12 @@ const char *rc_frame_get(const rc_frame *f, const char *key)
 }
 
 /* Parses in place. `payload` must stay alive for the lifetime of the frame;
- * ownership passes to the frame via _raw. */
+ * ownership passes to the frame via _raw.
+ *
+ * Every refusal below returns -1, and "drops the frame" in the comments
+ * means the frame is never delivered: the connection treats -1 as a
+ * malformed frame and closes the link (wire/connection.cpp), as the bridge
+ * does for a frame it cannot parse. */
 int rc_frame_parse(char *payload, unsigned len, rc_frame *out)
 {
     char *p, *end, *nl, *eq;

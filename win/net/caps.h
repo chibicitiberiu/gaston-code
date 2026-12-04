@@ -147,8 +147,10 @@ extern "C" {
 
 /* Which block vocabulary this build understands (view/render.h
  * RC_BLOCKS_VERSION). Bumped when a kind, an attribute or a payload tag
- * changes meaning; the bridge refuses a version it does not know rather
- * than sending records this client would render as nothing. */
+ * changes meaning. The bridge records it (bridge/files/caps.py) and
+ * checks only that it is in range; a bridge that changes the vocabulary
+ * must compare it before sending records this client would render as
+ * nothing. */
 #define RC_CAP_BLOCKS RC_BLOCKS_VERSION
 
 /* How much of a tool result to send. The ONE appearance number that stays
