@@ -56,8 +56,8 @@ public:
 
 /* The cancel chords: Ctrl+Alt+Shift+F12 in the client, F11 in gremote.
  *
- * Two, because both programs can run at once (BACKLOG 19, "two programs
- * can drive one desktop") and RegisterHotKey is first-come -- one chord
+ * Two, because both programs can run at once (two programs
+ * can drive one desktop) and RegisterHotKey is first-come -- one chord
  * would mean the second program silently has no keyboard cancel at all.
  *
  * Here rather than in the indicator, because the OTHER half of a global

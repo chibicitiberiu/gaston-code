@@ -21,20 +21,18 @@ int  rc_rpc_start(rc_net *net);
 /* The configured sync root, pushed once from main.c's startup -- the same
  * moment it also calls rc_syncrpc_set_root (app/main.cpp, right next to it)
  * -- rather than this module reading it back through syncrpc.c's own
- * accessor. Audit finding 01.25: rpc_watch_start/rpc_maybe_nudge used to call
- * rc_syncrpc_root() to decide whether to start a directory watcher, which is
- * this module reaching into a different module's state for what is really
- * its own configuration. Call before the first rc_rpc_start() -- the watcher
+ * accessor: deciding whether to start a directory watcher by calling
+ * rc_syncrpc_root() would be this module reaching into a different
+ * module's state for what is really its own configuration. Call before the first rc_rpc_start() -- the watcher
  * is set up once, on the first call, not on every reconnect. */
 void rc_rpc_set_sync_root(const char *root);
 
 /* Offer a freshly parsed frame to the RPC layer.
  *
- * THE ROUTING VOCABULARY LIVES HERE, not in the networking layer. net.c used
- * to hard-code EXEC, EXECKILL and the SYNC prefix in its reader loop, which
- * made a real net<->rpc cycle -- the transport knowing the names of the tools
- * it carries -- and meant every tool Phase 6 adds would put another branch in
- * the socket code. There are eight such tools planned.
+ * THE ROUTING VOCABULARY LIVES HERE, not in the networking layer. The
+ * transport must not know the names of the tools it carries: that would
+ * make a real net<->rpc cycle and mean every new tool puts another branch
+ * in the socket code.
  *
  * Which of the four LANES a frame belongs to -- UI, JOB, STREAM or IMMEDIATE
  * -- is a table in frameproto.h, not a branch here either. See its comment

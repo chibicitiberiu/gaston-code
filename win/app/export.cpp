@@ -23,10 +23,10 @@
  * loop. */
 typedef BOOL (WINAPI *PFN_GETSAVEFILENAMEA)(LPOPENFILENAMEA);
 
-/* --- the document the guest now writes ----------------------------------
+/* --- the document the guest writes --------------------------------------
  *
- * The bridge built this until stage 3 C3 and cannot any more: it has
- * neither the markup nor the stylesheet. The skeleton is compiled in for
+ * The bridge cannot build this: it has neither the markup nor the
+ * stylesheet. The skeleton is compiled in for
  * the same reason the live view's is -- see win/app/htmlview.cpp -- and
  * the two stylesheets are the files beside the exe, copied in.
  */
@@ -230,7 +230,7 @@ int rc_export::begin(HWND owner, const char *suggested)
      * file: the open would truncate it in place before a byte arrived, and
      * every abort would delete it. Losing a pre-existing file the bridge never
      * touched is the one thing an export must not do. beginAbsolute refuses
-     * rather than truncating. (audit 01.37) */
+     * rather than truncating. */
     if (!sink.beginAbsolute(path, exportNames())) {
         DWORD err = GetLastError();
         if (err == ERROR_FILENAME_EXCED_RANGE) {
@@ -290,14 +290,11 @@ int rc_export::frame(rc_frame *f)
         ExportSink out(sink);
         if (!sink.active()) return 1;
 
-        /* THE ORDER CHECK, moved rather than lost. It used to be
-         * ChunkSink's: `off` was in written bytes and the sink compared it
-         * against what it had. From stage 3 C3 this side RENDERS, so the
-         * file is markup and the two numbers are different lengths --
-         * sink.write is given sink.received() and its check can never
-         * fire. win/fs/xfer.h names that check load-bearing ("It is
-         * CHECKED, not trusted... Two of the three implementations this
-         * replaces did not check"), so it is here instead, against the
+        /* THE ORDER CHECK lives here, not in ChunkSink. This side RENDERS,
+         * so the file is markup and `off` (record bytes) and the written
+         * bytes are different lengths -- sink.write is given
+         * sink.received() and its own check can never fire. win/fs/xfer.h
+         * names that check load-bearing, so it is made here, against the
          * count of record bytes consumed.
          *
          * A chunk that does not continue where the last stopped means a

@@ -1,7 +1,7 @@
 /* tree.h -- copy, move and delete the way an agent expects any OS to.
  *
  * Windows 98 gives MoveFileA, which renames within a drive and copies a FILE
- * across drives but refuses a folder (measured on the Athlon, 2026-10-02);
+ * across drives but refuses a folder (measured on the Athlon);
  * CopyFileA, which copies one file; and RemoveDirectoryA, which removes an
  * empty folder. The agent on the other end has been trained on `cp -r`,
  * `mv` and `rm -r`. These close the gap on the guest, where the bytes are,

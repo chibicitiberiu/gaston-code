@@ -44,7 +44,7 @@ const char *rc_syncrpc_root(void);
 void        rc_syncrpc_set_home(const char *home);
 /* Copies into the caller's buffer under the lock, and returns 1 if there was
  * anything to copy. The bare-pointer accessor this replaces handed out the
- * shared buffer, which the UI thread can overwrite mid-read (mem-audit F7). */
+ * shared buffer, which the UI thread can overwrite mid-read. */
 int         rc_syncrpc_home_copy(char *out, unsigned cap);
 
 /* Files this layer has finished moving, either way, since the process

@@ -63,18 +63,17 @@ rc_cache *rc_cache::create(const char *exe_dir)
  * P001.HT2 and P002.HT2 resolve to one name -- page 2 overwrites page 1,
  * page_count() stops at 1, and paging back offline shows the wrong page with
  * nothing to say so. Unlikely on a C:\GASTON install; listed because it is
- * the ignored-return class this codebase set out to close. (audit 01.37) */
+ * the ignored-return class this codebase set out to close. */
 int rc_cache::path_for(char *out, unsigned cap, int n) const
 {
     /* .HT2, NOT .HTM, and the version is in the FILENAME rather than in a
-     * FORMAT file beside the pages. Stage 3 C2 changed what a page holds
-     * -- records, not markup -- and a P###.HTM written by an older build
-     * would render as escaped text.
+     * FORMAT file beside the pages. A page holds records, not markup, and
+     * a P###.HTM written by an older build would render as escaped text.
      *
      * The obvious shape, a FORMAT file that open_session checks and a
      * directory it throws away when the version differs, LOSES DATA. The
-     * cold-start-with-no-bridge path calls open_session and then bails at
-     * mainwindow.cpp:620-631 if page_count() is zero -- so the first
+     * cold-start-with-no-bridge path calls open_session and then bails out
+     * in MainWindow if page_count() is zero -- so the first
      * launch after an upgrade with no bridge reachable would delete the
      * cached conversation before printing the "bridge not reachable"
      * notice, with nothing to re-fetch it from. It would also need a
@@ -82,7 +81,7 @@ int rc_cache::path_for(char *out, unsigned cap, int n) const
      *
      * With the version in the name: page_count() finds none, the client
      * re-fetches from the bridge, nothing is deleted, and the old files
-     * sit there until BACKLOG 11a gets round to them. */
+     * are left for sweep_orphans. */
     return rc_strf(out, cap, "%s\\P%03d.HT2", dir, n);
 }
 
@@ -139,18 +138,16 @@ void rc_cache::open_session(const char *session_id)
  *             begin_page writes under the temporary name and end_page
  *             renames, precisely so half a page is never readable as a whole
  *             one -- but nothing ever removed the leftovers.
- *   P###.HTM  a page written before stage 3 C2, when a page held markup
- *             rather than records. path_for moved to .HT2 instead of adding
- *             a FORMAT file, because a version file that throws a directory
- *             away loses the conversation on the cold-start path. The .HTM
- *             files were left for "BACKLOG 11a", by name, and this is it.
+ *   P###.HTM  a page written by an older build, when a page held markup
+ *             rather than records. path_for uses .HT2 instead of a FORMAT
+ *             file, because a version file that throws a directory
+ *             away loses the conversation on the cold-start path.
  *
  * WHAT IS DELIBERATELY NOT SWEPT: pages left over from a different window
  * size. After the page-size setting changes the same conversation renumbers,
  * so high-numbered files from the old size are stale -- but nothing on disk
  * records the size a page was written at, and the obvious fix is the FORMAT
- * file this module already refused. A marker was designed for stage 4 and
- * dropped: the limit is not even known on the cold-start path (it is filled
+ * file this module already refused. A marker would not work either: the limit is not even known on the cold-start path (it is filled
  * during connect), rc_cache cannot see it, and when the window size changes
  * EVERY page boundary moves -- so "sweep the stale ones" means "delete the
  * conversation", on the one path where the bridge cannot give it back. The
@@ -297,11 +294,9 @@ void rc_cache::end_page()
 
     /* A PAGE THIS CACHE WILL NOT READ BACK IS NOT WORTH PUBLISHING.
      *
-     * load_page refuses anything over CACHE_PAGE_MAX, and until stage 3b
-     * nothing could reach it: the bridge capped a page at 16KB of text on a
-     * 32MB box and twice that at the hard cap. The client picks the window
-     * now and picks it in BLOCKS -- up to 360 of them, each allowed to be
-     * maxblock bytes -- so the product is no longer bounded by anything
+     * load_page refuses anything over CACHE_PAGE_MAX. The client picks the
+     * window and picks it in BLOCKS -- up to 360 of them, each allowed to be
+     * maxblock bytes -- so the product is not bounded by anything
      * near 64KB. Writing one anyway would leave a file that reads back as
      * nothing, after restoreCache had already told the reader it was about
      * to show them the conversation.

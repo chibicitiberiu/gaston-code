@@ -1,10 +1,9 @@
 /* Records to markup. libview; libcore only.
  *
- * The client's half of stage 3. The bridge sends what a thing IS -- a
+ * The client's half of rendering. The bridge sends what a thing IS -- a
  * paragraph, a fence, a table, a permission card -- and this decides what it
- * looks like. Before this, the bridge sent finished HTML written to IE5's
- * constraints, and a second client would have had to parse that HTML back
- * into the structure the bridge had already worked out and thrown away.
+ * looks like. A second client does not have to parse finished HTML back
+ * into the structure the bridge had already worked out.
  *
  * NOTHING HERE KNOWS THE WIRE. A record arrives as bytes with a length and
  * leaves as bytes in a ByteSink; which frame carried it is the exe's
@@ -12,9 +11,8 @@
  *
  * THE MARKUP IS NOT IN THIS FILE. It is in win/resources/view.tpl, beside
  * the exe, so that changing how a block looks is an edit and a restart
- * rather than a rebuild -- a 4-minute iteration into a 30-second one, which
- * notes/PROGRESS.md:955 records the value of. The same argument the
- * stylesheet already won. A missing or malformed file DEGRADES to a
+ * rather than a rebuild -- a 4-minute iteration into a 30-second one. The
+ * same argument as the stylesheet. A missing or malformed file DEGRADES to a
  * compiled-in last resort rather than refusing to start, because the box is
  * updated by hand with COPY and a half-updated one is a real state.
  *

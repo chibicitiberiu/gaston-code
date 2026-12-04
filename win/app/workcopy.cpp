@@ -73,7 +73,7 @@ static int short_form(const char *path, char *out, unsigned cap)
  * RC_SYNC_MAX_FILES stopped it. Bounded, so nothing hung and nothing was
  * destroyed -- but the destination was ruined, the walk returned -2, and the
  * whole garbage tree was then offered to the bridge. A mapped drive against
- * its UNC path does the same. (audit 01.34)
+ * its UNC path does the same.
  *
  * Both forms are compared: full (GetFullPathNameA resolves `.`, `..` and a
  * relative path against the current directory) and short (8.3). Either one
@@ -179,7 +179,7 @@ void survey_sink(void *ctx, const char *rel, const rc_sync_stat *st)
      * has changed, so a refusal never leaves half a tree behind" -- that one
      * did. The sync layer solves the identical problem with
      * RC_SYNC_WORK_SUFFIX, computed up front and declared to the bridge; this
-     * is the same reserve for the same reason. (audit 01.31)
+     * is the same reserve for the same reason.
      *
      * Charged unconditionally rather than only when a collision is possible:
      * whether a given file collides is not known until the destination is
@@ -276,7 +276,7 @@ int rc_worksurvey_run(const char *src, const char *dst, unsigned maxpath,
      * the empty destination the user typed. A later TOODEEP or TOOBIG refusal
      * can therefore leave an empty tree behind, which is stated here so the
      * rest of the module does not reason from a guarantee that is not
-     * whole. (audit 01.37) */
+     * whole. */
     if (!rc_mkpath(dst)) {
         out->refusal = RC_WORK_NODST;
         return 0;

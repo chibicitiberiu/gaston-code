@@ -179,10 +179,9 @@ void rc_statusbar::refresh(rc_state net_state, const char *host, int port,
         set_pane(2, buf);
 
         if (html) {
-            /* THE MARKUP IS IN view.tpl from stage 3 C2, including the
-             * spinner's <img>. It was built here with rc_strf, which is
-             * also the precedent that makes the template substituter
-             * refuse to hand a loaded value to a formatter: a designer
+            /* THE MARKUP IS IN view.tpl, including the spinner's <img>,
+             * and the template substituter refuses to hand a loaded value
+             * to a formatter: a designer
              * writing `width:100%` into view.tpl would otherwise be an
              * arbitrary format directive against a mismatched argument
              * list.

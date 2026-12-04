@@ -163,8 +163,8 @@ void ConnectionPage::load()
     char port[16];
     const ClientConfig &c = m_sheet->work();
     /* While setup is needed, the example host and the built-in secret are
-     * not shown: filled in, they read as working settings (VM test v045
-     * U2). Empty boxes say what is missing. */
+     * not shown: filled in, they read as working settings. Empty boxes say
+     * what is missing. */
     bool setup = configNeedsSetup(c);
     text(ID_HOST, setup && configHostIsExample(c) ? "" : c.host);
     rc_strf(port, sizeof port, "%ld", c.port);
@@ -880,12 +880,10 @@ bool ToolsPage::onCommand(WORD id, WORD code, HWND ctl)
 
 /* --- Add a tool: ONE form, not four questions ------------------------------
  *
- * It used to be four `askLine` modals in a row. Four is wrong for one
- * record: you cannot see what you have already said, you cannot go back to
- * fix the first answer without cancelling all of it, and Cancel on the
- * third leaves the first two typed for nothing -- the old code just carried
- * on with whatever had been entered. A tool is one thing, so it is one
- * dialog. BACKLOG 30.
+ * Four `askLine` modals in a row would be wrong for one record: you cannot
+ * see what you have already said, you cannot go back to fix the first
+ * answer without cancelling all of it, and Cancel on the third leaves the
+ * first two typed for nothing. A tool is one thing, so it is one dialog.
  *
  * And Browse, because the marker file is a full path somebody was being
  * asked to type from memory. comdlg32 is resolved at the call, the way
@@ -1606,8 +1604,7 @@ bool rc_options_run(HWND parent, HINSTANCE inst, const ClientConfig &cur,
     /* THE V1 TYPE, not just the V1 size. comctl32 steps through this array
      * by each element's dwSize, so a dwSize smaller than the element put
      * the second page in the middle of the first: it was read as garbage
-     * and dropped without a word, leaving a one-tab sheet (measured on
-     * the VM, 2026-10-04). */
+     * and dropped without a word, leaving a one-tab sheet. */
     PROPSHEETPAGEA_V1 psp[RC_OPT_COUNT];
     PROPSHEETHEADERA psh;
     int i;

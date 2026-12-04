@@ -7,11 +7,9 @@
  * REMOTE.md is explicit that the two must not drift into each other, and a
  * shared handler that knew either spelling is how they would.
  *
- * Moved out of ui/uisteps.cpp and ui/uirpc.cpp on 2026-10-02, unchanged
- * except for the seam. uisteps.cpp was ABSORBED rather than renamed beside
- * this file: a new translation unit costs ~2,144 bytes of -xs machinery
- * before any of its own code (win/Makefile), and the client had 2,679 bytes
- * of its committed-at-load budget left.
+ * One translation unit rather than two: each costs ~2,144 bytes of -xs
+ * machinery before any of its own code, and the client's committed-at-load
+ * budget is nearly spent.
  *
  * UIRUN, the `input` tool's step list:
  *
@@ -110,10 +108,9 @@ void rc_ui_base_options(WalkOptions &o, UiLink &link, DWORD selfPid,
          * 0 -- which the walker reads as "no filter" and answers with the
          * WHOLE DESKTOP. Silently, which is worse than refusing.
          *
-         * Found 2026-10-03 driving `scope=pid` through gremote, and it is
-         * the shipping client's bug too: bridge/wire/protocol.py sends the
-         * pid as a decimal string and this is the only thing that reads it.
-         * strtoul with base 0 takes that, and takes 0xffffba15 as well, so
+         * The shipping client sends the pid as a decimal string
+         * (bridge/wire/protocol.py) and this is the only thing that reads
+         * it. strtoul with base 0 takes that, and takes 0xffffba15 as well, so
          * neither side has to change to be fixed. */
         const char *pidText = rc_frame_get(f, "pid");
         o.pid = pidText && pidText[0]
@@ -202,11 +199,11 @@ bool TreeSink::onNode(const Node &n)
      * at all.
      *
      * AND NEVER FOR A HIDDEN WINDOW. One condition, four symptoms, all of
-     * them measured on the Pentium 200 on 2026-10-23 (BACKLOG 39, and
-     * research/measurements/ui-cancel-p200-20261023.txt):
+     * them measured on the Pentium 200
+     * (research/measurements/ui-cancel-p200-20261023.txt):
      *
-     *  1. IT MOVES THE DESKTOP. win/checks/probe.c has refused to walk
-     *     hidden windows since phase 0 and says why: "probe msaa left the
+     *  1. IT MOVES THE DESKTOP. research/guest/probe.c refuses to walk
+     *     hidden windows and says why: "probe msaa left the
      *     Start menu open every run while probe screen, same driving, never
      *     did. A closed Start menu is a window that still exists and is
      *     merely hidden, and asking oleacc for its accessible object appears
@@ -237,8 +234,8 @@ bool TreeSink::onNode(const Node &n)
     /* NOR A WINDOW WHOSE THREAD HAS JUST NOT ANSWERED. Its WM_GETTEXT timed
      * out a moment ago, and AccessibleObjectFromWindow sends WM_GETOBJECT
      * with no timeout at all: a TREE over one visible hung window left the
-     * ui lane inside that call, unable to stop (VM test, sync B6 --
-     * reproduced on a scratch guest with autocheck --wedge-child). */
+     * ui lane inside that call, unable to stop (reproduced with
+     * autocheck --wedge-child). */
     if (msaa && ctx->msaa.available() && n.visible && !n.textTimedOut)
     {
         int want = Selector::WANT_NAME | Selector::WANT_STATE
@@ -349,7 +346,7 @@ HWND rc_ui_resolve_target(UiLink &link, UiContext *ctx, rc_frame *f,
      * told only "nothing matches" reads it as the window being gone: in a live
      * session `HelloGuiClass[text="Hello Application"] > Button[text="Close"]`
      * was answered that way while the window was on screen and only the button
-     * did not exist -- the program had no Close button at all (2026-10-02).
+     * did not exist -- the program had no Close button at all.
      *
      * The INDEX, not the text. The caller has the selector it sent and can
      * split it; sending the component back would be this side re-rendering a
@@ -524,19 +521,18 @@ void rc_ui_tree(UiLink &link, UiContext *ctx, rc_frame *f)
             char detail[96];
             /* THE WAITER'S OWN ANSWER, not "not_found" for all four.
              *
-             * Every non-settled end used to go out as `not_found`, whose
-             * sentence begins "Nothing on screen matches that selector" -- so
-             * a wait that matched THREE controls and could not choose between
-             * them told the caller nothing matched. Measured on real hardware
-             * 2026-10-02: `ui wait_for='[text="Control Panel"]'` after opening
-             * Control Panel came back `end=3 after 5005ms, 5 scans, matched=3`
-             * rendered as "nothing matches ... the window may not be open",
-             * and the agent believed it and went looking for the window with a
-             * screenshot. The window was open; the title just appears three
-             * times, on the frame, the toolbar and the address bar.
+             * `not_found` for every non-settled end would read "Nothing on
+             * screen matches that selector", so a wait that matched THREE
+             * controls and could not choose between them would tell the
+             * caller nothing matched. Measured on real hardware:
+             * `ui wait_for='[text="Control Panel"]'` after opening Control
+             * Panel ends `end=3 after 5005ms, 5 scans, matched=3`, which as
+             * "nothing matches ... the window may not be open" sends the
+             * agent looking for a window that is open: the title appears
+             * three times, on the frame, the toolbar and the address bar.
              *
-             * The statuses already exist and the bridge already has the right
-             * sentence for each; this stopped throwing the distinction away. */
+             * The statuses exist and the bridge has the right sentence for
+             * each, so the distinction is passed through. */
             const char *why = "not_found";
             if (rep.end == UIWAIT_AMBIGUOUS)      why = "ambiguous";
             else if (rep.end == UIWAIT_TRUNCATED) why = "truncated";

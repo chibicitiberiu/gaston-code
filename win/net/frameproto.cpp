@@ -13,7 +13,7 @@ const rc_lane_row RC_LANE_TABLE[] = {
     { "PSKILL",   RC_LANE_IMMEDIATE },
     { "PSLAUNCH", RC_LANE_IMMEDIATE },
     { "ATTGET",   RC_LANE_STREAM },
-    /* Phase 6. Listed one by one rather than matched on a "UI" prefix: the
+    /* Listed one by one rather than matched on a "UI" prefix: the
      * SYNC* wildcard below exists because that family was already a dozen
      * types, and a prefix rule silently claims every future name that
      * happens to start the same way. */
@@ -43,11 +43,11 @@ const rc_lane_row RC_LANE_TABLE[] = {
     { "FSPUT",    RC_LANE_STREAM },
     { "FSPUTEND", RC_LANE_STREAM },
     { "FSDRIVES", RC_LANE_STREAM },
-    /* FSLS joins them (2026-10-02). One level of one directory, capped at
+    /* FSLS joins them. One level of one directory, capped at
      * 2,000 entries, so it is bounded the same way FSGET is -- which is the
      * property that makes sharing the worker safe. */
     { "FSLS",     RC_LANE_STREAM },
-    /* The four mutations (2026-10-02): one syscall each, the same bound. */
+    /* The four mutations: one syscall each, the same bound. */
     { "FSMKDIR",  RC_LANE_STREAM },
     { "FSMV",     RC_LANE_STREAM },
     { "FSRM",     RC_LANE_STREAM },
@@ -77,12 +77,10 @@ int rc_frame_compressible(const char *type)
            /* Rows of text, exactly like SYNCENT's: names, sizes and dates
             * compress well and there are up to 2,000 of them. */
            strcmp(type, "FSENT") == 0 ||
-           /* THE SCREENSHOT, which this list has never carried. shot.h has
-            * always said "Compression is NOT done here ... The wire codec
-            * does it", and the wire codec was never asked: a 640x480 8bpp
-            * capture is 300KB of palettised pixels and every one of them
-            * went out raw. Found 2026-10-03 while turning deflate on for
-            * gremote (REMOTE.md step 6).
+           /* THE SCREENSHOT. shot.h says "Compression is NOT done here ...
+            * The wire codec does it", so it has to be on this list: a
+            * 640x480 8bpp capture is 300KB of palettised pixels and would
+            * otherwise go out raw (docs/REMOTE.md).
             *
             * UIENT with it, for SYNCENT's reason: control records are rows
             * of class names and window text, and a desktop is a hundred of

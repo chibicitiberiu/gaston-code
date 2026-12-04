@@ -43,9 +43,9 @@ class rc_statusbar {
     /* A standing message for pane 2 while no turn is running -- the one
      * thing `m_status_override` cannot be, because that one is only
      * consulted inside the turn branch of refresh() and Turn clears it when
-     * the turn ends. Stage 3's "a missing view.tpl says so in the status
-     * bar" was written against set_override and therefore said it nowhere:
-     * at boot there is no turn, so nothing ever read the string. */
+     * the turn ends. "A missing view.tpl" is reported here and not through
+     * set_override: at boot there is no turn, so nothing would read the
+     * override string. */
     char  m_notice[160];
     /* When the bar last appeared, so "waiting for you... Ns" counts from
      * THIS question rather than from the start of the turn -- the fifth

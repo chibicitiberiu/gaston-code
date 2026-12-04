@@ -60,7 +60,7 @@ void ChatList::fitLabel(char *label, unsigned cap, int availPx, bool bold)
          * that row overflow. That is the condition this file documents as
          * making Win98's listbox paint over its own WS_EX_CLIENTEDGE border,
          * "measured as white pixels at x=8,9": the documented fix did not
-         * cover the one row most likely to trigger it. (audit 01.37) */
+         * cover the one row most likely to trigger it. */
         Selected sel(dc.get(), bold ? m_fontBold : m_fontNormal);
         sz.cx = 0;
         if (GetTextExtentExPointA(dc.get(), label, n, availPx, &fit, NULL, &sz)
@@ -198,10 +198,9 @@ void ChatList::onSessionsEnd(rc_frame *f)
     /* HOW MANY DID NOT FIT, as a last non-selectable row.
      *
      * The cap is this table's own (MAX_CHATS, less one row per age-group
-     * header), so the bridge cuts to match it -- and until 2026-10-02 said
-     * nothing. The user crossed it at 88 conversations and the older ones
-     * simply stopped appearing, with the count in the bridge's log and
-     * nowhere on this screen. A header row carries no id, so it cannot be
+     * header), so the bridge cuts to match it, and without this row the
+     * older conversations would simply stop appearing, with the count only
+     * in the bridge's log. A header row carries no id, so it cannot be
      * clicked and cannot be mistaken for a conversation.
      *
      * Added before endRows() so it is inside the same redraw, and only when
@@ -263,16 +262,16 @@ void ChatList::endRows()
 void ChatList::onSwitchedFrame(rc_frame *f)
 {
     m_switching.clear();
-    /* `m_net->sess` is NOT written here any more. It is rc_net state
+    /* `m_net->sess` is NOT written here. It is rc_net state
      * (net/net.h), read by HELLO's builder on the CONNECT path, and this
-     * class writing it made a reconnect racing a SWITCHED able to read a
+     * class writing it would let a reconnect racing a SWITCHED read a
      * half-written 64-byte buffer and resume the wrong conversation or none.
      * It is also not this class's to own -- chatlist.h says this class keeps
      * "id-keyed bookkeeping", and the session id is not that.
      *
-     * main.cpp is the single writer now, through the `switched` callback
-     * below, which already exists for exactly this: "everything about
-     * SWITCHED that is not the chat list's business." (audit 01.37) */
+     * main.cpp is the single writer, through the `switched` callback
+     * below: "everything about SWITCHED that is not the chat list's
+     * business." */
     /* Deliberately NOT refreshing the list here. Resuming a session
      * rewrites its file, so a refresh re-sorts by modification time and
      * yanks whatever you just opened to the top -- which is startling when
@@ -335,7 +334,7 @@ bool ChatList::draw(DRAWITEMSTRUCT *dis)
      * compile-time fact rather than an invariant nobody states, so widening
      * the label can no longer turn this into a stack overflow with no
      * diagnostic. LB_GETTEXTLEN first would be the belt as well as the
-     * braces; the sizing is what removes the hazard. (audit 01.38) */
+     * braces; the sizing is what removes the hazard. */
     text[0] = '\0';
     if (SendMessageA(dis->hwndItem, LB_GETTEXTLEN, dis->itemID, 0)
             < (LRESULT)sizeof(text))

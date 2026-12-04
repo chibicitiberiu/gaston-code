@@ -527,7 +527,7 @@ static void patch_text_calls(void)
  * and any table still pointing here now points at nothing. The host does
  * not crash then; it crashes the next time it draws a character, long
  * after we are gone, and the crash belongs to it. That is exactly what
- * happened to Explorer on 2026-09-26.
+ * happened to Explorer once.
  *
  * In reverse, so a module patched twice -- which the guard above should
  * prevent and which this does not rely on -- unwinds to where it started.

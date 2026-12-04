@@ -274,8 +274,7 @@ UiOps::UiOps(Connection &conn, const UiConfig &cfg, DriveOverlay *overlay)
 
 /* EMPTY, AND m_ctx IS A RAW new/delete, AGAINST CLAUDE.md's guard rule.
  *
- * Looked at again in stage 4b, while a thread-owning object was being added
- * beside it, and left alone deliberately. UiContext holds a COM object and
+ * Deliberate. UiContext holds a COM object and
  * a message filter, both bound to the ui lane's thread and apartment; it is
  * made in onThreadStart and deleted in onThreadStop, on that thread. A
  * UniqueObj member would ALSO free it from ~UiOps -- which runs on the
@@ -312,10 +311,8 @@ bool UiOps::onThreadStart()
 
     m_ctx = new UiContext;
 
-    /* `[ui] msaa=0` means it, as of 2026-10-11. It was parsed, defaulted,
-     * written back and logged, and read by nothing that acted on it
-     * (BACKLOG 29) -- so a box set to skip oleacc loaded it anyway, walked
-     * with it, and reported msaa=1. */
+    /* `[ui] msaa=0` means it: a box set to skip oleacc must not load it,
+     * walk with it, or report msaa=1. */
     if (!m_cfg->msaa)
     {
         m_ctx->msaa.disable();
@@ -389,8 +386,7 @@ bool UiOps::cancel(const char *id)
     }
     if (!rc_strf(m_stopId, sizeof(m_stopId), "%s", id))
     {
-        /* BACKLOG 4's convention, form 3 -- the client's rc_uirpc_cancel
-         * does the same for the same reason. A truncated id can never
+        /* The client's rc_uirpc_cancel does the same for the same reason. A truncated id can never
          * strcmp equal to the one handle() picks up, so this cancel is
          * already lost; say so rather than leave the caller concluding the
          * request was uncancellable. */

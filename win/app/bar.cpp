@@ -8,30 +8,25 @@
  * conflicting edit was found, the user's copy was kept, and the agent must not
  * carry on until the user says they have finished with the file.
  *
- * main.c's version of this comment, before the bar moved here, said the two
- * states were "mutually exclusive by construction: a halted agent is not
- * running a tool and cannot be asking for permission". THAT WAS FALSE, and it
- * cost both of them. A halt is raised by a sync pass, which runs on the
- * guest's watcher and owes nothing to the agent's turn -- so a conflict is
- * found precisely WHILE the agent works, because the agent writing files is
- * what moves the tree. Each show() then overwrote the other's state:
+ * The two states are NOT mutually exclusive. A halt is raised by a sync pass,
+ * which runs on the guest's watcher and owes nothing to the agent's turn, so
+ * a conflict is found precisely WHILE the agent works, because the agent
+ * writing files is what moves the tree. If each show() overwrote the other's
+ * state:
  *
- *   PERMREQ over a halt -- the mode became BAR_PERM, so Continue answered the
- *   permission instead, and PERMEND then cleared the halt while the bridge
- *   still held it. No further bar could be raised (the bridge's raise is
- *   idempotent while one is outstanding) and RESUME could never be sent, so
- *   every latched path refused the agent's writes forever.
+ *   PERMREQ over a halt -- the mode would become BAR_PERM, so Continue
+ *   would answer the permission instead, and PERMEND would then clear the halt while
+ *   the bridge still held it. No further bar could be raised (the bridge's
+ *   raise is idempotent while one is outstanding) and RESUME could never be
+ *   sent, so every latched path would refuse the agent's writes forever.
  *
- *   HALT over a permission -- the permission's pending flag was cleared, so
- *   Allow sent RESUME and the permission request was never answered at all,
- *   leaving the model waiting on a prompt nobody could reply to until the
- *   bridge's deadline.
+ *   HALT over a permission -- the permission's pending flag would be
+ *   cleared, so Allow sent RESUME and the permission request was never
+ *   answered at all, leaving the model waiting on a prompt nobody could
+ *   reply to until the bridge's deadline.
  *
- * That was fixed by remembering the halt instead of losing it, but the fix
- * was four functions in main.c each hand-checking the others' state
- * (g_bar_mode plus satellite g_perm_ and g_halt_ globals) -- audit findings
- * 01.55 and 04.6. This file replaces that with a small bounded STACK of
- * pending requests and a descriptor table keyed by kind. The visible bar is
+ * So this file keeps a small bounded STACK of pending requests and a
+ * descriptor table keyed by kind. The visible bar is
  * always DERIVED -- the highest-priority entry currently on the stack --
  * instead of stored redundantly, so "a permission takes the bar because it
  * has a deadline; a halt waits behind it and comes back when it clears"
@@ -331,9 +326,8 @@ void PermissionBar::relabel(BarEntry *e)
  * id are already there (PERMSTATE re-announcing a live request after a
  * reconnect).
  *
- * A second request of the SAME kind with a DIFFERENT id is audit finding
- * 01.13: unguarded, the old code silently replaced g_perm_id (or g_halt_id)
- * and the first request became unanswerable forever -- the bridge's raise is
+ * A second request of the SAME kind with a DIFFERENT id is refused:
+ * replacing the first silently would make it unanswerable forever -- the bridge's raise is
  * idempotent while one is outstanding, so no corrected bar could ever be
  * raised for it either. The bridge is supposed to serialise so this should
  * not happen, but the guest should not trust that with nothing checking it.
@@ -399,9 +393,8 @@ void PermissionBar::pop(int kind, const char *id)
 /* ASK FOR ATTENTION when the bar needs an answer and we are not in front.
  *
  * The `input` tool hands the keyboard to another program, so after a list
- * runs that program is in front and the next permission bar is behind it --
- * measured on the VM (2026-10-02), the turn sat "waiting for you" with
- * nothing on screen saying so. Flashing the taskbar button is the polite
+ * runs that program is in front and the next permission bar is behind it,
+ * with nothing on screen saying the turn is "waiting for you". Flashing the taskbar button is the polite
  * signal; raising ourselves would take the keyboard from whoever has it.
  * FlashWindowEx (98 and later) flashes until we are brought forward; it is
  * resolved, never imported, and plain FlashWindow stands in without it. */

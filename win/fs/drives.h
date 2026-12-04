@@ -20,7 +20,7 @@
  * or a CD-ROM that `enumerateDrives` was not told to probe is UNKNOWN --
  * nobody looked -- which is a different fact from ABSENT, which means the
  * probe ran and there is nothing in the drive. Collapsing them to one false
- * is exactly the guess BACKLOG 20 asks not to make: it would report a floppy
+ * is exactly the guess to avoid: it would report a floppy
  * with a disk in it as empty, having never looked. */
 enum DriveMedia
 {
@@ -57,7 +57,7 @@ public:
  * matter: against a floppy or a CD-ROM bay they move the mechanism. Against
  * `A:` with no disk in it, that is an audible seek and, on some drives, a
  * retry loop that takes seconds -- a side effect nobody asked for from a
- * read-only listing (BACKLOG 20). So they run unconditionally only for a
+ * read-only listing. So they run unconditionally only for a
  * drive that cannot physically do this (fixed, network, RAM disk); for a
  * removable or a CD-ROM they run only when `probe` is true, and otherwise
  * the entry comes back with `media == MEDIA_UNKNOWN` and zeroed label/

@@ -10,8 +10,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-/* 3 since stage 3b: GETBLOCKS/RANGE/RANGEEND/GREW replaced the four page
- * frames and TEXT's `total` changed meaning. A bridge that speaks 2 refuses
+/* 3: GETBLOCKS/RANGE/RANGEEND/GREW are the page frames and TEXT's `total`
+ * counts records. A bridge that speaks 2 refuses
  * this client at the handshake, which is the outcome worth having -- the
  * alternative is a transcript that appends and will not page, with one
  * `unknown_type` in a log nobody is reading. */
@@ -20,19 +20,19 @@ extern "C" {
 /* THE FOUR LANES.
  *
  * A frame's TYPE decides which of four disjoint paths handles it, and that
- * decision is a TABLE, not a branch, so a Phase 6 tool costs a row here and
- * not another `if` in rpc.c's worker.
+ * decision is a TABLE, not a branch, so a new tool costs a row here and
+ * not another `if` in rpc.cpp's worker.
  *
- *   UI        -- not the RPC layer's. rc_rpc_route passes it back to net.c,
+ *   UI        -- not the RPC layer's. rc_rpc_route passes it back to net.cpp,
  *                which posts WM_RC_FRAME; the window thread does the rest.
  *   JOB       -- the worker's ONE job slot. Can run for up to two minutes
- *                (rpc.c's EXEC timeout), so a second one arriving while it
- *                runs must be ANSWERED rather than queued -- see rpc.c's
+ *                (rpc.cpp's EXEC timeout), so a second one arriving while it
+ *                runs must be ANSWERED rather than queued -- see rpc.cpp's
  *                reject_busy.
  *   STREAM    -- the worker's bounded FIFO. A chunk in a transfer, never a
  *                job in its own right: it is milliseconds of file I/O and
  *                must never wait behind a JOB, or a two-minute EXEC stalls
- *                every SYNCPUT chunk behind it (rpc.c's rpc_thread drains
+ *                every SYNCPUT chunk behind it (rpc.cpp's rpc_thread drains
  *                this FIFO before ever looking at the JOB slot).
  *   IMMEDIATE -- answered on the READER thread, before either worker queue
  *                is even touched. Never refused for a JOB or STREAM being
@@ -50,18 +50,16 @@ extern "C" {
  *                moves, and the bridge times out every outstanding future
  *                with nothing in the guest's log to say why.
  *
- *                This comment used to name Phase 6's list_windows as a
- *                natural second member. It is not one: PLAN.md requires
- *                WM_GETTEXT per node, which is exactly that cross-process
- *                SendMessage. list_windows belongs in JOB, or in a lane of
- *                its own. BACKLOG.md's note that EnumWindows and
- *                WM_GETTEXT are "safe from the RPC worker thread" is true
- *                and is about a DIFFERENT thread from this one. (audit 01.36)
+ *                A window-listing tool is NOT a natural second member: it
+ *                needs WM_GETTEXT per node, which is exactly that
+ *                cross-process SendMessage. It belongs in JOB, or in a lane
+ *                of its own. EnumWindows and WM_GETTEXT are safe from the
+ *                RPC worker thread, but this is a DIFFERENT thread.
  *
  *                EXECKILL is the only member today and genuinely qualifies:
  *                it sets a flag and calls TerminateProcess.
  *
- * Add a Phase 6 tool by adding a row to RC_LANE_TABLE (frameproto.c), not by
+ * Add a tool by adding a row to RC_LANE_TABLE (frameproto.cpp), not by
  * adding a branch to rc_rpc_route or rc_rpc_submit. */
 typedef enum {
     RC_LANE_UI = 0,

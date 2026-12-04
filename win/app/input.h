@@ -1,15 +1,10 @@
 /* Compose and send: the input box, the Send/Stop buttons, and the local echo
  * of what was typed.
  *
- * The last of the §1.2 extraction targets out of main.c to actually move
- * (audit finding 01.59) -- it was never one of the five main.c named when it
- * split bar.cpp/chatlist.cpp/xferstat.cpp/pagebar.cpp/optmenu.cpp out
- * (finding 01.1), so it survived that pass. Same shape as those five: a
- * module plus its own entry points, seamed at the dispatch table
- * render_frame became (finding 01.12).
+ * Same shape as bar.cpp/chatlist.cpp/xferstat.cpp/pagebar.cpp/optmenu.cpp: a
+ * module plus its own entry points, seamed at the frame dispatch table.
  *
- * A CLASS NOW, not free functions over file statics (audit finding 01.60,
- * raised by the user): same reasoning and the same shape as app/htmlview.h
+ * A CLASS, not free functions over file statics: same reasoning and the same shape as app/htmlview.h
  * and the five siblings. Exactly one instance, created explicitly by
  * main.cpp at window-creation time -- never a file-scope object, because a
  * non-trivial constructor there runs before WinMain and so before

@@ -1,9 +1,9 @@
 /* What the processor calls itself. libexec; no libraries, no imports.
  *
  * WHY THIS EXISTS. `GetSystemInfo` gives a family and a model number, and the
- * HELLO header built from it read `x86 family 6 model 10, 1 cpu`. That is
- * accurate and it is also what an agent reads as "a weak machine": on
- * 2026-10-01 one chose an interpreted language over the Visual C++ 6.0
+ * HELLO header built from it reads `x86 family 6 model 10, 1 cpu`. That is
+ * accurate and it is also what an agent reads as "a weak machine": one
+ * chose an interpreted language over the Visual C++ 6.0
  * installed beside it, reasoning from "tight memory and single CPU", on an
  * Athlon XP 2000+ with 256MB -- which for this operating system is close to
  * the best hardware it ever ran on.

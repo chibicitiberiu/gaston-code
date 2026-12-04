@@ -88,19 +88,19 @@ extern "C" {
 #define RC_CAP_KEYS 1
 
 /* Which of the operations added with the `input` work this client answers,
- * as one version (2026-10-02): FSLS -- a file answering as itself -- and the
+ * as one version: FSLS -- a file answering as itself -- and the
  * four fs mutations FSMKDIR, FSMV, FSRM and FSRMDIR; PSLAUNCH; and live
  * memory on PSRESULT. A client that never says has none of them and the
  * bridge offers none of the tools: an FSLS sent to a client that predates it
  * lands on the UI thread as "unhandled", and `list_dir` waited out four
  * minutes. */
-/* 2 (2026-10-02, later the same day): RM and MV take whole folders, COPY
+/* 2: RM and MV take whole folders, COPY
  * and STATS exist, a delete goes to the Recycle Bin unless `permanent`, and
  * nothing is overwritten unless `overwrite` (fs/tree.h). */
 #define RC_CAP_OPS 2
 
 /* Whether this client answers UICLIP: the clipboard, read and written as
- * text (2026-10-10).
+ * text.
  *
  * A KEY OF ITS OWN, and that is the whole reason it exists. `automation`
  * says what this machine ALLOWS, never what this build HAS -- so a client
@@ -125,7 +125,7 @@ extern "C" {
  * a setting. */
 #define RC_CAP_PREFS 1
 
-/* --- what this client does with the transcript (stage 3) ----------------
+/* --- what this client does with the transcript --------------------------
  *
  * Four keys, not one packed field, and not bit flags. "Client rules are
  * declared at handshake, never assumed": twenty bytes once per connection

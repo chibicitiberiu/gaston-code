@@ -12,17 +12,15 @@
  * to survive a bridge that is wrong.
  *
  * So: one helper, always terminating, and it RETURNS WHETHER IT FIT. That
- * second half matters as much as the first. Three of the bugs fixed on
- * 2026-09-18 were silent truncation -- a destroyed file, a vanished subtree, a
- * cut-off message -- and in every one the information needed to refuse was
- * available at the call site and thrown away, because `_snprintf`'s return was
- * discarded at 93 of 95 sites. A caller that must not truncate can now say so.
+ * second half matters as much as the first. Silent truncation -- a
+ * destroyed file, a vanished subtree, a cut-off message -- happens when
+ * the information needed to refuse is available at the call site and
+ * thrown away, because `_snprintf`'s return was discarded. A caller that must not truncate can now say so.
  *
  * WHEN THE RETURN MUST BE USED, AND WHEN IGNORING IT IS CORRECT
- * (the convention, written down in stage 4 -- see BACKLOG 4).
  *
- * Most callers ignore it and are right to. As of 2026-10-13 there are 527
- * production call sites across the three helpers and 472 discard the return,
+ * Most callers ignore it and are right to. Of 527
+ * production call sites across the three helpers, 472 discard the return,
  * which is not 472 latent bugs: a `%lu` into a 16-byte buffer has a static
  * bound, and a status line that loses its tail is cosmetic. Sweeping them all
  * would be 472 edits to find the handful that matter, and the handful is what

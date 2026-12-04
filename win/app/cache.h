@@ -23,18 +23,17 @@
  * a half-streamed answer is never restored as though it were finished.
  *
  * DISK: a page is capped at CACHE_PAGE_MAX (64KB), which end_page refuses to
- * exceed. The old bound here said "16KB on a 32MB box, so a hundred-page
- * conversation is under two megabytes" and stopped being true at stage 3b,
- * when the client started choosing its own window in BLOCKS rather than the
- * bridge choosing it in bytes.
+ * exceed. The client chooses its own window in BLOCKS rather than the
+ * bridge choosing it in bytes, so the cap is per page, not derived from a
+ * page size.
  *
  * NOTHING IS EVICTED AUTOMATICALLY, and that is still a decision rather than
  * an omission. Pruning needs a policy for "which conversation is stale", the
  * answer depends on the chat list this same cache is holding, and getting it
- * wrong throws away the one copy of something. What stage 4 added instead is
- * the half that needs no policy: orphaned files are swept when their folder
+ * wrong throws away the one copy of something. The half that needs no
+ * policy exists: orphaned files are swept when their folder
  * is opened (sweep_orphans), and the person can remove the lot on request
- * (clear_all). Growth is still unbounded if nobody asks. BACKLOG 11a.
+ * (clear_all). Growth is unbounded if nobody asks.
  */
 #ifndef RC_CACHE_H
 #define RC_CACHE_H
@@ -98,8 +97,7 @@ public:
     /* Everything, at the person's request -- Configure > Clear cached
      * history. Returns the number of conversation folders removed, or -1 if
      * the delete failed. NOT automatic and not a cap: this cache may hold
-     * the only copy of a conversation, so the person asks or it stays.
-     * BACKLOG 11a. */
+     * the only copy of a conversation, so the person asks or it stays. */
     int clear_all();
 
     /* One page, written as it arrives. `add` between the two; anything
@@ -112,8 +110,7 @@ public:
      * The caller is expected to have cleared the view first, exactly as
      * RANGE does on the live path.
      *
-     * `wrapcol` because the pages hold RECORDS from stage 3 C2 and this is
-     * a render. A page cached at one window size and replayed at another
+     * `wrapcol` because the pages hold RECORDS and this is a render. A page cached at one window size and replayed at another
      * wraps to the new one, which is more than the live path manages -- it
      * holds rendered markup and cannot re-wrap without the records. */
     int  load_page(int n, rc_html *html, unsigned wrapcol);

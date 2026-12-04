@@ -3,22 +3,19 @@
  * Two kinds of interruption share one row of controls above the input box:
  * BAR_PERM (Allow / Always / Deny for a tool call) and BAR_HALT (a single
  * Continue, shown when the bridge has STOPPED the agent for a conflicting
- * edit). They used to be arbitrated pairwise -- four uncoordinated functions
- * in main.c, each hand-checking the other's state -- and that arbitration
- * shipped four data-loss bugs (notes/audit/04-planned-features.md finding
- * 04.6). This module replaces the pairwise checks with one bounded stack of
+ * edit). Arbitrating them pairwise, each hand-checking the other's state,
+ * loses data, so this module keeps one bounded stack of
  * pending requests and one descriptor per kind, so the visible bar is always
  * DERIVED (the highest-priority entry on the stack) rather than stored
  * redundantly in satellite booleans that can disagree with each other.
  *
- * Phase 6 is expected to add a third kind (an agent action awaiting
- * confirmation, per docs/ARCHITECTURE.md) that has no answer button at all -- see
- * audit findings 01.55 and 04.6. Adding it is meant to be one descriptor row
- * plus one BAR_* constant, not a new pairwise interaction with the two that
- * exist today; that is the reason this exists as a stack up front rather than
+ * A third kind (an agent action awaiting confirmation, per
+ * docs/ARCHITECTURE.md) with no answer button at all is meant to be one
+ * descriptor row plus one BAR_* constant, not a new pairwise interaction
+ * with the two that exist; that is the reason this is a stack rather than
  * a third special case bolted onto perm/halt.
  *
- * A CLASS NOW, not a handle plus free functions (audit finding 01.60): same
+ * A CLASS, not a handle plus free functions: same
  * reasoning as app/htmlview.h, the pattern this module and its five
  * siblings follow. There is exactly one instance, created explicitly by
  * main.cpp at window-creation time (never a file-scope object -- see
@@ -52,7 +49,7 @@
 
 #define BAR_PERM 1
 #define BAR_HALT 2
-/* Phase 6 is expected to add a third kind here. */
+/* A third kind goes here. */
 
 /* One pending request. `waiting` is PERM-only (PERMWAIT's queue depth);
  * `allows_always` is PERM-only (whether the bridge said a rule can be
@@ -73,7 +70,7 @@ struct BarEntry {
     int  allowsAlways;
 };
 
-/* Perm plus halt today, with one spare slot for Phase 6's third kind. Every
+/* Perm plus halt, with one spare slot for a third kind. Every
  * allocation in this codebase is bounded and small; a stack that could grow
  * without limit would just be the same defect PERMREQ's re-entrancy guard
  * exists to prevent, one level up. */
@@ -125,7 +122,7 @@ public:
     /* The six frame types this module owns: PERMREQ, PERMSTATE, PERMWAIT,
      * PERMEND, HALT, HALTEND. True if `f->type` was one of those, so a
      * caller building a dispatch table can use this as a single row's
-     * handler (see audit finding 01.12) without knowing the six strings. */
+     * handler without knowing the six strings. */
     bool frame(rc_frame *f);
 
     /* WM_COMMAND for ID_PERM_ALLOW/ALWAYS/DENY. True if `id` was one of

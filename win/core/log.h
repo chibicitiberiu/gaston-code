@@ -37,7 +37,7 @@ extern "C" {
 int  rc_log_open(const char *exe_dir, const char *program);
 
 /* rc_log_open in two halves, for a program with a single-instance check
- * (BACKLOG.md 24). EARLY opens <dir>\<program>.log APPENDING -- nothing is
+ * (see rc_log_open_early). EARLY opens <dir>\<program>.log APPENDING -- nothing is
  * renamed, so a copy that bounces off the check adds its few lines to the
  * run that is still going instead of spending that run's rotation -- and
  * still writes from the first statement, which is the diagnostic for an

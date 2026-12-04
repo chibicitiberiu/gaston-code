@@ -61,10 +61,10 @@ void enumerateDrives(DriveSink &sink, bool probe)
 
         /* The letter and the type above are always free. Everything below
          * moves the mechanism on a removable drive or a CD-ROM bay, so it
-         * only runs there when the caller asked for it (BACKLOG 20) -- a
+         * only runs there when the caller asked for it -- a
          * fixed, network or RAM disk entry is never skipped, because none
          * of those can seek. A removable with no media answers nothing,
-         * slowly, and used to answer with a dialog; its letter and its
+         * slowly, and may answer with a dialog; its letter and its
          * type are still true and are still worth reporting on their own. */
         if (!removable || probe)
         {

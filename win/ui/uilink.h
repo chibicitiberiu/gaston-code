@@ -42,8 +42,8 @@ struct UiLimits
     DWORD scriptMs,  scriptMsTop;     /* the whole step list */
     DWORD stepMs,    stepMsTop;       /* a step that names no timeout */
 
-    /* The client's values, which were the only ones until 2026-10-02 --
-     * `base_options` and the `headerNum` calls in the step adapter. Inline so
+    /* The client's values, as used by `base_options` and the `headerNum`
+     * calls in the step adapter. Inline so
      * this header stands alone, and a constructor rather than relying on a
      * brace initialiser because this is C++98 and a non-POD with no
      * constructor is heap garbage whatever the `()` says (see CLAUDE.md). */

@@ -8,15 +8,11 @@
  * -- a fourth copy of that machinery elsewhere would be the duplication this
  * module exists to have prevented.
  *
- * The last of the three remaining §1.2 extraction targets out of main.c
- * (audit finding 01.58) -- the bar, the chat list and the page bar are
- * already their own files. This is the one the audit called out as most
- * obviously wanting to be one module: the id-range arithmetic in
- * OptionMenus::command and the array fill in OptionMenus::frame have to agree
- * about MAX_OPTS and the base constants, and used to be 970 lines apart in
- * main.c.
+ * One module because the id-range arithmetic in OptionMenus::command and
+ * the array fill in OptionMenus::frame have to agree about MAX_OPTS and the
+ * base constants.
  *
- * A CLASS NOW, not a handle plus three free functions (audit finding 01.60):
+ * A CLASS, not a handle plus three free functions:
  * same reasoning as app/htmlview.h, the pattern this module and its five
  * siblings follow. There is exactly one instance, created explicitly by
  * main.cpp's build_menu at menu-build time (never a file-scope object --
@@ -74,12 +70,8 @@ class OptionMenus {
      * (bridge/services/options.py, MODE_ORDER), not in a menu builder on a
      * 32MB machine.
      *
-     * THIS USED TO SAY "Manual / Accept edits / Plan", with `auto` and
-     * `bypassPermissions` "withheld". Both halves stopped being true at the
-     * 2026-10-04 policy rework and the comment outlived them by nine months
-     * of commits. There is nothing to withhold: the CLI's permission-mode
-     * names are not on the wire any more -- they were a description of
-     * somebody else's behaviour -- and the four presets are the bridge's
+     * Nothing is withheld: the CLI's permission-mode names are not on the
+     * wire, and the four presets are the bridge's
      * own (policy.py `_PRESETS`: manual, workfolder, plan, auto), plus
      * whatever the client defines. `auto` in particular is offered, and
      * asks the CLI for nothing, which is what lets Haiku have it. */

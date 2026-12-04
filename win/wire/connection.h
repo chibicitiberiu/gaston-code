@@ -3,7 +3,6 @@
  * transport, shared by the client (net/net.cpp, to the bridge) and gremote
  * (to its Python client). What the frames MEAN stays with each program: the
  * client's HELLO, its RPC worker and its window messages are in net.cpp.
- * notes/wire-connection-plan.md has the split and the invariants.
  *
  * THREADS. Three touch a Connection: the owner (connect, start, send, the
  * stop sequence), the reader (FrameSink::onFrame) and the sender (the only
@@ -155,8 +154,8 @@ public:
     /* Bytes and microseconds spent RECEIVING large frames since the last
      * call, then reset. The link's speed is these two, not traffic over
      * wall time: an idle LAN that carried two pings in thirty seconds
-     * measured "7 B/s" that way, and the bridge took it for a modem
-     * (measured on the Athlon, 2026-10-03). */
+     * would measure "7 B/s" that way, and the bridge would take it for a
+     * modem. */
     void takeLinkSample(unsigned long *bytes, unsigned long *us);
     void setLinkBps(unsigned long bps);
 

@@ -121,11 +121,11 @@ public:
      * something and only the combination failed.
      *
      * `A > B` failing says nothing about whether A was there, and the caller
-     * cannot tell: in a live session `HelloGuiClass[text="Hello Application"]
+     * cannot tell: `HelloGuiClass[text="Hello Application"]
      * > Button[text="Close"]` was answered "Nothing on screen matches that
      * selector ... the window may not be open" -- while the window was on
      * screen and only the button did not exist, because the program had no
-     * Close button at all (2026-10-02).
+     * Close button at all.
      *
      * THE HIGHEST-INDEXED step with no hits, not the lowest. The leaf is
      * tested against every node and the ancestors only when the leaf matched,

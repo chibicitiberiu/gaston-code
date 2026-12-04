@@ -27,9 +27,8 @@
  * Mode is leftmost on the settings bar because it decides whether you are
  * asked before a command runs, which outranks which model answers.
  *
- * ATTACH IS PRESENT AND DISABLED. What it does is Phase 5 -- reading a file
- * out of the mirrored folder, and capturing the screen -- and neither exists
- * yet. It is here rather than absent because this toolbar is a statement
+ * ATTACH IS PRESENT AND DISABLED. What it will do is read a file out of the
+ * mirrored folder and capture the screen, and neither exists yet. It is here rather than absent because this toolbar is a statement
  * about what the application can be told to do, and a capability that is
  * coming reads better greyed than missing: greyed says "not yet", absent
  * says nothing at all. Disabled rather than a dropdown of greyed items, so

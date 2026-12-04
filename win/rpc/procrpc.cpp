@@ -104,9 +104,9 @@ void rc_procrpc_list(rc_net *net, const rc_frame *f)
 
 /* PSLAUNCH: start a program and DO NOT wait for it.
  *
- * What `exec` cannot do. A live session (2026-10-02) ran `exec notepad`:
- * EXEC waits for the process it started, so the turn sat out the whole
- * timeout -- and then the timeout killed the Notepad it had just opened.
+ * What `exec` cannot do. `exec notepad` waits for the process it started,
+ * so the turn sits out the whole timeout -- and then the timeout kills the
+ * Notepad it had just opened.
  * Processes::launch hands the program nothing of ours (no handles, no
  * console) and returns its pid at once. On the reader, like PSLIST: a
  * CreateProcess is all it is. */

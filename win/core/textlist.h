@@ -4,7 +4,7 @@
  * programs, ignore patterns -- where a std::vector<std::string> was the
  * obvious type and measured as the expensive one: with exceptions on, it and
  * the std::string it brings put about 25KB of code and tables into the
- * client (2026-10-04), most of it because the header that held it is
+ * client, most of it because the header that held it is
  * included by half the program. This is one buffer, no templates, no
  * exceptions: growth that fails leaves the list as it was and says so.
  *

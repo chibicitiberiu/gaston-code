@@ -101,7 +101,7 @@ bool expand(const char *pattern, const char *exeDir, char *out, unsigned cap)
  * the same. A long-named folder can be reached as PROGRA~1 too, and a
  * protected place reachable under another name is not protected. Fixed
  * drives only: asking a floppy spins its motor and can put up a dialog
- * (BACKLOG 20). */
+ * (see fs/drives.h). */
 bool shortAlias(const char *pattern, char *out, unsigned cap)
 {
     char dir[MAX_PATH], shortp[MAX_PATH];

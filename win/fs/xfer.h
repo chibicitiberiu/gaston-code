@@ -1,9 +1,7 @@
 /* Moving a file in pieces, in either direction. libfs; libcore only.
  *
- * This is the primitive notes/BACKLOG.md 6 describes. The same shape had been
- * written three times independently -- the sync layer's PUT, the sync layer's
- * GET, and the export sink -- and each one had learned a different subset of
- * the lessons. What every version converged on is here once: an offset that
+ * One primitive for the shapes the sync layer's PUT, its GET and the export
+ * sink all need, so each has the whole set of lessons: an offset that
  * must continue where the last chunk stopped, a temporary that is renamed only
  * after the bytes verify, and an abort that leaves nothing behind.
  *

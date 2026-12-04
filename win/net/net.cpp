@@ -21,8 +21,7 @@
  * NT's -- and a modal dialog running its own message loop is exactly when the
  * reader keeps recv-ing while the UI drains slowly. Without a cap the reader
  * outruns the UI and every failed post leaks. */
-/* 64, not 256, and the number now comes from the memory budget rather than
- * from nowhere. Each posted frame holds its payload -- up to RC_MAX_FRAME --
+/* 64, not 256, and the number comes from the memory budget. Each posted frame holds its payload -- up to RC_MAX_FRAME --
  * until the UI thread frees it, so the cap IS a memory bound: 64 x 64KB is a
  * 4MB worst case against 256's 16MB, on a machine with 32MB total. Typical
  * cost is far lower (the bridge coalesces to ~2KB frames), so this changes
@@ -82,9 +81,8 @@ void ClientLink::onFrame(Connection &c, rc_frame *frame)
      * conflate two unrelated queues and stall display frames behind a
      * compile. The worker has its own counter.
      *
-     * The reader loop used to hard-code EXEC, EXECKILL and the SYNC prefix
-     * -- the transport knowing the names of the tools it carries. The
-     * vocabulary lives in rc_rpc_route; this only knows that something else
+     * The vocabulary of routed frame types lives in rc_rpc_route, not in the
+     * transport; this only knows that something else
      * may want the frame, and that if it is taken it has also been freed. */
     if (rc_rpc_route(f.get(), c.runningFlag()) == RC_ROUTE_TAKEN) {
         /* Ownership genuinely transferred: rc_rpc_route has ALREADY freed
@@ -226,9 +224,8 @@ void rc_net_set_prefs(rc_net *n, const char *body, unsigned len)
 /* The only way to add a HELLO header. Drops rather than overruns, and says so.
  * A dropped header degrades the bridge's picture of the machine; an overrun
  * corrupts the stack while building the very first frame. */
-/* 48 since 2026-10-02, up from 32. It was 29 used of 32, and
- * tests/python/meta/test_hello_headers.py refuses to let the last two slots
- * go: the header list IS the capability declaration, so running out of room
+/* 48. tests/python/meta/test_hello_headers.py refuses to let the last two
+ * slots go: the header list IS the capability declaration, so running out of room
  * means the next client rule has nowhere to go and the cheap workaround --
  * packing them into bit fields -- is the thing caps.h exists to refuse.
  * bridge/wire/frame.py's MAX_HELLO_HEADERS moves with it, and that test
@@ -247,11 +244,9 @@ void rc_net_set_prefs(rc_net *n, const char *body, unsigned len)
 /* A thread would not start: tear down through rc_net_stop, the one path
  * that joins before it frees and leaks what a live thread still holds.
  *
- * Both failure paths used to do their own partial teardown. The reader's
- * closed the socket BEFORE joining the sender, which was still inside
- * send() on it, and discarded the join's result -- the two things
- * rc_net_stop exists to get right (notes/wire-connection-plan.md, invariant
- * 8). _beginthreadex fails under the same USER/GDI and thread pressure that
+ * A partial teardown here would close the socket BEFORE joining a sender
+ * still inside send() on it, and discard the join's result -- the two
+ * things rc_net_stop exists to get right. _beginthreadex fails under the same USER/GDI and thread pressure that
  * makes CreateWindowExA fail, which is not a theoretical condition on this
  * machine.
  *
@@ -264,18 +259,15 @@ static int start_failed(rc_net *n)
     return -1;
 }
 
-/* The page-window arithmetic that used to live on the bridge.
+/* The page-window arithmetic.
  *
- * `bridge/view/pages.py`'s limits_for scaled 90 blocks by mem_kb/32MB,
- * clamped to [1,4]; `bridge/prefs.py`'s scaled() then applied Small 0.5,
- * Normal 1.0 or Large 2.0 and clamped to [20, 360]. Both are here, in
- * sixteenths so the fraction survives integer division, and the floating
- * point stays where it was: nowhere near this image (core/rate.h:8 --
- * ~6.2 KB of long-double formatting for four casts).
+ * 90 blocks are scaled by mem_kb/32MB, clamped to [1,4]; then the page-size
+ * setting applies Small 0.5, Normal 1.0 or Large 2.0 and clamps to
+ * [20, 360]. Both steps run in sixteenths so the fraction survives integer
+ * division, and there is no floating point: it would cost ~6.2 KB of
+ * long-double formatting for four casts (core/rate.h).
  *
- * A 32MB guest reporting 32,288 KB lands on exactly 90, which is what the
- * bridge computed for it, so nothing moves on the machine this was
- * measured for.
+ * A 32MB guest reporting 32,288 KB lands on exactly 90.
  */
 unsigned rc_page_blocks(unsigned long mem_kb, int page_size)
 {
@@ -336,7 +328,7 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
      *
      * There is no safe recovery here: the old threads still point at the
      * old Connection and at this struct. Saying so and stopping is better than a fault with no
-     * explanation. (mem-audit F5) */
+     * explanation. */
     if (n->leaked) {
         rc_log("net: refusing to connect -- a previous shutdown left a thread "
                "running and its lock and events are still in use. Restart the "
@@ -386,10 +378,9 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
     HDR("max_frame", maxframe);
     /* What this machine actually is.
      *
-     * ONE consumer now. The bridge sized pages from mem_kb until stage 3b
-     * moved that arithmetic to this side (rc_page_blocks below, which reads
-     * the same figure and does not send its answer anywhere). What is left
-     * goes into the agent's
+     * ONE consumer. Page sizing reads the same figure on this side
+     * (rc_page_blocks below) and does not send its answer anywhere. It goes
+     * into the agent's
      * system prompt, because a model that thinks it is on a modern machine
      * cannot make good decisions about which tool to reach for: "just install
      * this 400MB toolchain" is a wrong answer here however right it is
@@ -410,7 +401,7 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
          * to pick C:\Gaston\OK's baseline and pair it against its whole
          * mirrored directory. */
         /* A copy, not the shared buffer: rc_syncrpc_set_home runs on the
-         * UI thread and this runs while HELLO is built (mem-audit F7). */
+         * UI thread and this runs while HELLO is built. */
         if (rc_syncrpc_home_copy(sroot, sizeof(sroot))) HDR("sync_root", sroot);
     }
 
@@ -424,9 +415,7 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
         HDR("mem_kb", memkb);
         /* HOW MANY BLOCKS A PAGE OF THIS MACHINE HOLDS, computed here from
          * the memory just read and the user's page-size setting, and NOT
-         * DECLARED. The bridge used to work this out from mem_kb and a
-         * PREFS key; stage 3b made it the client's, and then took the
-         * declaration out too -- every GETBLOCKS carries its own `limit`
+         * DECLARED: every GETBLOCKS carries its own `limit`
          * and `offset=live` aligns to the grid that limit implies, so
          * there is nothing left for the far side to know. It is kept on
          * `n` because the page bar asks for it on every request. */
@@ -445,12 +434,11 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
 
         /* WHAT THE PROCESSOR CALLS ITSELF, when it can say.
          *
-         * This read `x86 family 6 model 10, 1 cpu` until 2026-10-02. That is
-         * accurate, and it is also what an agent reads as "a weak machine":
-         * one chose an interpreted language over the Visual C++ 6.0 installed
-         * beside it, reasoning from "tight memory and single CPU" -- on an
-         * Athlon XP 2000+ with 256MB, which for this operating system is
-         * close to the best hardware it ever ran on.
+         * Family, model and cpu count alone read to an agent as "a weak
+         * machine": it will choose an interpreted language over the Visual
+         * C++ 6.0 installed beside it, reasoning from "tight memory and
+         * single CPU", even on an Athlon XP 2000+ with 256MB, which for this
+         * operating system is close to the best hardware it ever ran on.
          *
          * The brand string is what System Properties and dxdiag show, because
          * all three read the same CPUID leaves (exec/cpuid.h). The family and
@@ -487,8 +475,7 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
 
         /* Through libfs, which resolves GetDiskFreeSpaceExA with
          * GetProcAddress and falls back to the old call. The old call ALONE
-         * is not "roughly right" on a modern disk, which is what this used to
-         * say: the OS clamps its cluster counts to about 2GB on anything
+         * is not "roughly right" on a modern disk: the OS clamps its cluster counts to about 2GB on anything
          * larger, so a 20GB volume reported the same figure as a 2GB one and
          * the agent was told so in its system prompt on every request. */
         {
@@ -528,7 +515,7 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
      * started a conversation, which is the same answer for every machine
      * that dials it. Absent means "do not narrow", so a client that has no
      * id -- or an older one that never sent this -- behaves as before.
-     * (BACKLOG.md §21.) */
+     */
     if (n->machine[0]) HDR("machine", n->machine);
 
     /* The ANSI codepage, and this one closes a SILENT corruption.
@@ -552,11 +539,11 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
     rc_strf(acp, sizeof(acp), "%u", sys.acp);
     HDR("acp", acp);
 
-    /* ...and the OEM one, which is the "different question" above, now
-     * answered. A console child writes OEM, not ANSI, and the two differ on
+    /* ...and the OEM one, which is the "different question" above. A
+     * console child writes OEM, not ANSI, and the two differ on
      * every machine that is not US-English: cp1252/cp437 here, cp1251/cp866
-     * on a Russian box. The bridge used to take this from the shell's profile
-     * -- which can say THAT this shell's children write OEM but cannot know
+     * on a Russian box. The shell's profile can say THAT this shell's
+     * children write OEM but cannot know
      * WHICH OEM this machine is set to. Only the machine knows, so it says,
      * for exactly the reason the ANSI page is sent.
      *
@@ -585,7 +572,7 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
     /* ...and the one that is not a property of the hardware. Whether the
      * agent is offered the five screen tools at all, because declaring a tool
      * the client cannot use is wrong however little it costs -- and it is not
-     * nothing: measured 2026-10-01, `ui`, `click`, `keys`, `shot` and `focus`
+     * nothing: `ui`, `click`, `keys`, `shot` and `focus`
      * are 1,576 tokens of the 20,360 a session starts with, sitting in the
      * request's `tools` array for the whole session.
      *
@@ -603,11 +590,11 @@ int rc_net_start(rc_net *n, HWND notify, const char *host, int port,
      * says one is coming, and for nothing when it is absent. */
     if (n->prefs) HDR("prefs", RC_STR(RC_CAP_PREFS));
 
-    /* What this client does with the transcript (stage 3). Four keys, each
+    /* What this client does with the transcript. Four keys, each
      * a small number, because the bridge must be able to refuse a value it
      * does not know rather than guess at a packed field.
      *
-     * No `wrapcol`: the bridge does not wrap any more, so it has no use for
+     * No `wrapcol`: the bridge does not wrap, so it has no use for
      * a column -- and one sent at connect would be wrong after the first
      * resize anyway. See win/net/caps.h. */
     HDR("markup",   RC_STR(RC_CAP_MARKUP));
@@ -685,7 +672,7 @@ int rc_net_send(rc_net *n, const char *type, const char *const *keys,
  * long enough to ride out an ordinary drain and short enough not to read as a
  * hang; past it the caller is told the queue is busy and that trying again is
  * worth it, which is true and is a different sentence from "the connection is
- * down". (audit 01.17) */
+ * down". */
 int rc_net_send_ui(rc_net *n, const char *type, const char *const *keys,
                    const char *const *vals, int nkv,
                    const void *body, unsigned body_len)
@@ -697,7 +684,7 @@ int rc_net_send_ui(rc_net *n, const char *type, const char *const *keys,
 void rc_net_signal_stop(rc_net *n)
 {
     if (!n || !n->started) return;
-    /* Phase 1's signal, without phase 1's wait. rc_rpc_stop clears a flag,
+    /* The first phase of rc_net_stop's signal, without its wait. rc_rpc_stop clears a flag,
      * cancels any running job (killing a child that could outlive us) and
      * sets an event -- nothing here blocks. rc_net_stop runs it again; it
      * is idempotent by construction. */
@@ -713,18 +700,16 @@ int rc_net_stop(rc_net *n)
     if (!n->started) return !n->leaked;
     n->started = 0;
 
-    /* SHUTDOWN IS THREE PHASES, AND THE ORDER IS THE WHOLE POINT (01.51).
+    /* SHUTDOWN IS THREE PHASES, AND THE ORDER IS THE WHOLE POINT.
      *
-     * `running` used to be cleared first, before rc_rpc_stop(). But a send
-     * bails on a link that is not running, so every ack the RPC worker's
-     * shutdown drain tried to send failed -- and rpc.cpp's comment over that
-     * drain says the frames are "answered, not silently dropped -- the
-     * bridge is holding a future for it". That was false on the only path
-     * that reaches it in production. The bridge waited out the whole timeout
-     * for an answer the guest had already composed and thrown away.
+     * `running` must not be cleared before rc_rpc_stop(): a send bails on a
+     * link that is not running, so every ack the RPC worker's shutdown
+     * drain tried to send would fail, and the bridge, which is holding a
+     * future for each, would wait out the whole timeout for an answer the
+     * guest had already composed and thrown away.
      *
-     * The mistake was that one flag meant two things: "the link is usable"
-     * and "accept new work". They are separated by sequence now.
+     * One flag would mean two things: "the link is usable" and "accept new
+     * work". They are separated by sequence.
      *
      * PHASE 1 -- let the worker finish and ANSWER. The link still accepts
      * sends and the sender thread is still on the wire, so the drain's acks

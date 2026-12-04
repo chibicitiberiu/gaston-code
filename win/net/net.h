@@ -72,7 +72,7 @@ typedef struct {
      * critical section and both events rather than free them under a live
      * thread. Those objects are then still in use, so rc_net_start refuses
      * rather than build a second link beside a thread from the first
-     * (mem-audit F5). Sticky: once a thread from a dead connection is loose
+     * Sticky: once a thread from a dead connection is loose
      * in the process there is no way back to a known state without a
      * restart. */
     int           leaked;
@@ -82,14 +82,13 @@ typedef struct {
      * compares the two, so a size mismatch would make them disagree about
      * ids longer than the smaller buffer. The bridge's ids are UUID-shaped
      * (36 bytes) and halt ids are 9, so nothing approaches this -- but the
-     * guest CANNOT represent an id of 64 bytes or more at all, and that had
-     * never been written down anywhere. If the bridge ever lengthens them,
-     * both buffers move together. (audit 01.38) */
+     * guest CANNOT represent an id of 64 bytes or more at all. If the
+     * bridge ever lengthens them, both buffers move together. */
     char          sess[64];
     /* WHICH CONVERSATION is on screen -- READY's or SWITCHED's id, never
      * the per-connection handle above. Sent back in HELLO as `conv`, so a
      * bridge that RESTARTED reopens it instead of starting a new, empty
-     * one with nothing said (measured on the Athlon, 2026-10-03). Same
+     * one with nothing said. Same
      * 64 as `sess`, for the same reason. */
     char          conv[64];
     /* WHICH MACHINE THIS IS -- HELLO's `machine` header, minted once and
@@ -108,8 +107,7 @@ typedef struct {
      * the bridge knows whether to offer the five screen tools at all, and
      * rc_uirpc_handle refuses every screen op when it is NONE. The header is
      * the optimisation; that refusal is the control, and it reads this field
-     * live so turning the capability off never waits for a reconnect.
-     * (BACKLOG.md 19.) */
+     * live so turning the capability off never waits for a reconnect. */
     int           automation;
     /* THE CLIENT'S SETTINGS, sent as the PREFS frame straight after HELLO
      * (bridge/prefs.py). Not owned: the caller keeps the buffer alive for
@@ -150,10 +148,8 @@ int  rc_net_start(rc_net *n, HWND notify, const char *host, int port,
  * user's RC_PAGE_* setting.
  *
  * It lives here rather than in app/ because the memory figure is read here,
- * and because stage 3b moved this arithmetic across the wire: the bridge
- * computed it from HELLO's mem_kb and scaled it by a PREFS key, which made
- * how much the CLIENT can hold a thing the client had to be told. Two
- * callers: the HELLO header, and the page bar's `limit`.
+ * and because how much the CLIENT can hold is the client's to decide, not
+ * the bridge's. Two callers: the HELLO header, and the page bar's `limit`.
  */
 unsigned rc_page_blocks(unsigned long mem_kb, int page_size);
 
@@ -173,8 +169,7 @@ unsigned rc_net_page_blocks(rc_net *n);
  * Connection::signalStop, and moving it here would clear `m_running` --
  * which is the flag a send bails on, so every ack the worker's shutdown
  * drain composes would fail to leave. That is the exact bug the three-phase
- * order in rc_net_stop was written to fix (01.51), and it stays fixed.
- * BACKLOG 23 item 4. */
+ * order in rc_net_stop exists to prevent. */
 void rc_net_signal_stop(rc_net *n);
 
 int  rc_net_stop(rc_net *n);
@@ -196,10 +191,7 @@ int  rc_net_send_ui(rc_net *n, const char *type,
  * symptom but a stalled transcript.
  *
  * DEFINED IN net.cpp, beside the field it touches and the reader loop that
- * spins on it. It was a `static __inline` here for one pass, with a comment
- * saying it belonged in net.c and only lived in the header because net.c was
- * outside that pass's file set (01.24). That stopped being true, so it moved
- * (01.57), and nothing outside net.cpp writes `inflight` any more. */
+ * spins on it; nothing outside net.cpp writes `inflight`. */
 void rc_net_frame_done(rc_net *n, rc_frame *f);
 
 /* Read the in-flight count. Exists so a caller that wants to ASSERT on it --

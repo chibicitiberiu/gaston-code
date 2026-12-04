@@ -37,9 +37,9 @@ void Turn::thinkShow()
 void Turn::turnReceiving()
 {
     /* Only inside a turn. A reconnect, or reopening a conversation, replays
-     * its pages as TEXT frames with no TURN around them, and this left the
-     * title on "receiving..." over an idle session until the next turn
-     * ended (measured on the Athlon, 2026-10-03). */
+     * its pages as TEXT frames with no TURN around them, which would leave
+     * the title on "receiving..." over an idle session until the next turn
+     * ended. */
     if (!m_active) return;
     if (m_state == TURN_STREAMING) return;
     m_state = TURN_STREAMING;
@@ -57,7 +57,7 @@ void Turn::turnDone()
     if (m_html) {
         m_html->status("");
         /* Per TURN, which is the unit the budget is written in: "total live
-         * time per turn up more than 10%" is stage 3's throttle test. A turn
+         * time per turn up more than 10%" is the throttle test. A turn
          * with no streamed text logs nothing. */
         m_html->live_report();
     }
@@ -97,18 +97,14 @@ void Turn::onTurn(rc_frame *f)
          * makes a conversation the most recent one, so this is where the
          * reordering belongs -- not on merely opening one. */
         if (m_chats) m_chats->request();
-        /* state=="error" used to fall into the same branch as a normal
-         * end and render identically -- turn_error() (protocol.py) sends
-         * `msg` and no `cost_usd`, so "done $?" is what a failed turn
-         * looked like. Distinguished now: an error goes to the transcript
-         * as an error and the status bar says so, instead of reading like
-         * a quiet success. See audit finding 03.50. */
+        /* state=="error" is not a normal end: turn_error() (protocol.py)
+         * sends `msg` and no `cost_usd`, so it would render as "done $?".
+         * An error goes to the transcript as an error and the status bar
+         * says so, instead of reading like a quiet success. */
         if (state && strcmp(state, "error") == 0) {
-            /* The message is in the BODY, not a header. It used to be a
-             * `msg=` header, and the more informative the error the more
-             * likely the user got a dropped LINK instead of the text: a
-             * multi-line message percent-encodes past RC_MAX_VAL, the guest
-             * refuses an over-long header value by design (01.44), and
+            /* The message is in the BODY, not a header: a `msg=` header
+             * with a multi-line message percent-encodes past RC_MAX_VAL,
+             * the guest refuses an over-long header value by design, and
              * net.cpp treats an unparseable frame as a dead stream. See
              * turn_error() in protocol.py. */
             if (m_html)
@@ -121,12 +117,11 @@ void Turn::onTurn(rc_frame *f)
                    && strcmp(v, "0") == 0) {
             /* A TURN THAT CAME BACK NOT-OK IS NOT A QUIET SUCCESS.
              *
-             * 03.50 fixed state="error", which is the path an EXCEPTION
-             * takes. This is the other one, and it is the one a quota or
-             * rate-limit refusal actually takes: the SDK returns normally
-             * with ok=0 and nothing streamed, so the turn used to render as
-             * `done $?` with an empty transcript -- the user's own report was
-             * "i'm just getting interrupted with no message nothing".
+             * state="error" is the path an EXCEPTION takes. This is the
+             * other one, and it is the one a quota or rate-limit refusal
+             * actually takes: the SDK returns normally with ok=0 and
+             * nothing streamed, so it would otherwise render as `done $?`
+             * with an empty transcript.
              *
              * `subtype` is the SDK's own word for what went wrong and is the
              * only thing here that carries any information, so it is shown
@@ -151,10 +146,10 @@ void Turn::onTurn(rc_frame *f)
             if (m_status) m_status->set_pane(2, " failed");
         } else {
             char buf[96];
-            /* Keep the elapsed time. It used to be overwritten by the cost,
-             * so the moment a turn ended you lost how long it took -- and
-             * "that took 90 seconds" is the more useful of the two when you
-             * are deciding whether to ask for something smaller next time. */
+            /* Keep the elapsed time rather than overwriting it with the
+             * cost: "that took 90 seconds" is the more useful of the two
+             * when you are deciding whether to ask for something smaller
+             * next time. */
             unsigned long secs = m_startMs
                 ? (unsigned long)((GetTickCount() - m_startMs) / 1000)
                 : 0;
@@ -203,10 +198,8 @@ void Turn::onText(rc_frame *f)
 /* The column a literal block breaks at, from the window rather than from
  * the bridge.
  *
- * This number used to be the bridge's: 56, measured once in the client's
- * default 640x480 window on the Athlon. It was wrong for every other
- * window and the bridge had no way to learn better, which is one of the
- * three MSHTML-shaped numbers stage 3 moved.
+ * The bridge cannot know this: it depends on the window, which only the
+ * client sees.
  *
  * THE HONEST LIMIT, and it is worth stating where the number is taken: a
  * RESIZE DOES NOT RE-WRAP what is already in the document. The client
@@ -217,7 +210,7 @@ void Turn::onText(rc_frame *f)
 unsigned Turn::wrapCol() const
 {
     /* 8pt Courier New in the result box: 57 characters before the right
-     * edge at 640x480, measured on the guest 2026-10-03, and the pane is
+     * edge at 640x480, measured on the guest, and the pane is
      * ~470px of the window. Scaled from that rather than re-measured,
      * because the ratio is what the measurement established and the font
      * does not change. Floored at 20: below that the wrap is noise and a

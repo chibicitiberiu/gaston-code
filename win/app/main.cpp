@@ -146,7 +146,7 @@ bool ClientApp::initialize()
     }
     /* EARLY: appending, nothing rotated, so a copy that bounces off the
      * single-instance check below cannot spend the previous run's log
-     * (BACKLOG.md 24). */
+     * (a rotated log would lose it). */
     rc_log_open_early(m_logDir, "gaston");
     rc_log("os version: %08lx", GetVersion());
 
@@ -194,8 +194,8 @@ bool ClientApp::initialize()
     /* ICC_BAR_CLASSES covers the toolbar, status bar, trackbar and tooltip.
      * It does NOT cover the progress bar -- that is ICC_PROGRESS_CLASS, and
      * without it CreateWindow on PROGRESS_CLASS fails at the moment a
-     * transfer first wants to show progress, which is Phase 5's attachment
-     * upload. One word now against a failure that would present as "the
+     * transfer first wants to show progress (attachment upload). One word
+     * now against a failure that would present as "the
      * progress bar does not appear" on a machine with no debugger. */
     icc.dwICC = ICC_BAR_CLASSES | ICC_PROGRESS_CLASS;
     InitCommonControlsEx(&icc);
@@ -266,7 +266,7 @@ bool ClientApp::initializeServices()
     rc_net_set_machine(&m_net, m_config.machineId);
 
     /* WHETHER THE AGENT MAY DRIVE THIS SCREEN, from the INI and declared at
-     * the handshake rather than assumed (BACKLOG.md 19). Set before the
+     * the handshake rather than assumed. Set before the
      * connection service exists, so the very first HELLO carries it -- the
      * bridge builds the tool list from it, and a capability that arrived
      * after the handshake would arrive after the session it has to shape. */

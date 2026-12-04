@@ -1,24 +1,20 @@
 /* The C++ prelude: the small number of types that make a bug class
  * unrepresentable rather than merely auditable.
  *
- * WHY C++ AT ALL. The language was never argued -- PLAN.md's toolchain section
- * is meticulous about -bm, WLINK_LNK and WINVER pinning and silent on this --
- * and C came from retro-agent, a codebase this project meant to lift from and
- * largely did not. Measured against the target: a mixed C/C++ gaston.exe
+ * WHY C++ AT ALL. Measured against the target: a mixed C/C++ gaston.exe
  * imports the same symbols from the same DLLs, has the same CMOV count, and
  * committed-at-load BSS went DOWN. The load-time hazard that would have
  * settled it -- one NT-only import kills the image before WinMain with nothing
  * logged -- is absent.
  *
- * WHAT IT BUYS, concretely. On 2026-09-18 nine defects were fixed in the guest
- * and three were silent truncation: a destroyed file, a vanished subtree, a
- * cut-off message. In each, the information needed to refuse was present at
- * the call site and discarded, because `_snprintf`'s return was ignored at 93
- * of 95 sites and `join()` returned void. `Buf<N>` carries the answer with the
+ * WHAT IT BUYS, concretely. Silent truncation destroyed a file, lost a
+ * subtree and cut off a message, because the information needed to refuse
+ * was present at the call site and discarded: `_snprintf`'s return was
+ * ignored and `join()` returned void. `Buf<N>` carries the answer with the
  * string instead of leaving it to be checked.
  *
  * DIALECT: C++98/03 as Open Watcom implements it. No nullptr, no move
- * semantics, no RTTI. Exceptions ARE on (-xs, since 2026-09-25) so Open
+ * semantics, no RTTI. Exceptions ARE on (-xs) so Open
  * Watcom's STL -- std::vector, std::string, std::wstring -- can be used
  * where a fixed table or hand-built string was the alternative; operator new
  * throws std::bad_alloc (core/heap.cpp), caught at App::run and at each
@@ -356,8 +352,8 @@ public:
  *
  * `Unique` covers a resource whose release takes only the resource. These
  * three do not, which is why they are classes rather than policies. Each
- * exists because the audit in notes/mem-audit found the hand-written form of
- * it already going wrong, or one edit away from it.
+ * exists because the hand-written form of it kept going wrong, or sat one
+ * edit away from it.
  */
 
 /* GetDC/ReleaseDC. The release needs the WINDOW as well as the DC, which is
@@ -396,8 +392,7 @@ public:
  * On an 8bpp display a fresh memory DC carries only the default palette, so
  * GetDIBits translates every colour outside the 20 static ones through the
  * wrong table: a light lavender band IE5 had realised came back BLACK, and
- * the agent described a screen nobody was looking at (VM test, 2026-12-03;
- * docs/FORKED.md said so of screen.c long before). On a display with no
+ * the agent described a screen nobody was looking at (docs/FORKED.md). On a display with no
  * palette this does nothing. Not Selected: SelectObject does not take a
  * palette, SelectPalette does. */
 class ScreenPalette {
@@ -415,14 +410,13 @@ public:
 
 /* A file that should not survive unless it is committed.
  *
- * THIS ONE IS A BUG FIX WAITING FOR ITS CALL SITE, not a convenience. The
- * sync layer writes to `<name>.gaston-tmp` and then either commits it or
- * must remove it, and the removal is currently keyed on the temp file's
- * HANDLE still being open (`syncrpc.cpp`'s put_fail). `do_putend` closes
- * that handle before the compare-and-swap check -- it has to, the commit
- * needs it closed -- and every rejection path after that point therefore
- * skips the delete and leaves the file in the user's tree. An ordinary edit
- * conflict leaks one every time. See notes/mem-audit/02-findings.md F1.
+ * Not a convenience. The sync layer writes to `<name>.gaston-tmp` and then
+ * either commits it or must remove it. A removal keyed on the temp file's
+ * HANDLE still being open (`syncrpc.cpp`'s put_fail) fails because
+ * `do_putend` closes that handle before the compare-and-swap check -- the
+ * commit needs it closed -- so every rejection path after that point would
+ * skip the delete and leave the file in the user's tree. An ordinary edit
+ * conflict would leak one every time.
  *
  * So this owns the NAME, not the handle. Closing the handle early cannot
  * disarm it; only `keep()` can, at the one point the file stops being ours.
@@ -467,7 +461,7 @@ public:
     int valid() const { return armed; }
 };
 
-/* Restores a file's read-only attribute on exit from a scope (05.4).
+/* Restores a file's read-only attribute on exit from a scope.
  *
  * `rc_sync_commit` clears FILE_ATTRIBUTE_READONLY so DeleteFileA/MoveFileA
  * can replace the file, but if the commit fails (-3 or -4) the attribute

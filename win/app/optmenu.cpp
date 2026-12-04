@@ -29,9 +29,9 @@ OptionMenus::OptionMenus(HWND owner, HMENU bar, FrameSender *sender,
     m_workMenu = CreatePopupMenu();
 
     /* Attach is a DROPDOWN with File and Screenshot in it, as asked for --
-     * not a plain button. Both are greyed because neither is built: sending
-     * a file and capturing the screen are Phase 5, and a menu entry that
-     * silently does nothing is worse than one that says it cannot yet.
+     * not a plain button. Both are greyed because neither is built, and a
+     * menu entry that silently does nothing is worse than one that says it
+     * cannot yet.
      *
      * Built here, once, rather than from an OPTION batch: unlike the model
      * and command lists these two are not the bridge's to choose. They are

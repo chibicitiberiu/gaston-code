@@ -123,7 +123,7 @@ public:
     /* Windows left out because they are excludePid's. The caller has to be
      * able to SAY so: a tree that silently omits the one window the agent
      * was asked about reads as "it is not open", and the agent then hunts
-     * for it forever. Measured on the VM 2026-09-27 -- a real agent looped
+     * for it forever. Measured on the VM: a real agent looped
      * tree, shot, tree until a human stopped it. */
     int selfSkipped() const { return m_selfSkipped; }
 

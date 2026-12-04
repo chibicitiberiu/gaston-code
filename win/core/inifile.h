@@ -22,7 +22,7 @@
  *
  * WRITES report failure. On read-only or full media WritePrivateProfileString
  * fails, and a settings dialog that closes as if it had been accepted then
- * reads the old values back on the next launch (audit 01.37). Win9x also
+ * reads the old values back on the next launch. Win9x also
  * caches the last profile file it wrote; flush() pushes it to disk.
  */
 #ifndef RC_INIFILE_H
@@ -50,7 +50,7 @@ public:
      * the truth about it: an absent key takes its default and is not an error,
      * which is what lets a new optional setting ship without breaking an
      * install whose file predates it. Getting that wrong stopped a real
-     * Windows 98 box from starting on 2026-10-01; inifile.cpp's comment on this
+     * Windows 98 box from starting; inifile.cpp's comment on this
      * function has the mechanism and why Wine could not see it. */
     bool has(const char *section, const char *key) const;
 

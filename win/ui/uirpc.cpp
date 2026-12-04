@@ -34,10 +34,10 @@ static DriveOverlay *g_ui_overlay;
 enum { UI_QUEUE_MAX = 4 };
 static volatile LONG g_ui_queued;
 
-/* The in-process tier's controller. It was a member of UiContext until
- * 2026-10-03, which linked inject.cpp into every program that held one --
- * and gremote holds one and refuses that tier, so it belongs with the only
- * handler that uses it.
+/* The in-process tier's controller. It is not a member of UiContext, which
+ * would link inject.cpp into every program that holds one -- and gremote
+ * holds one and refuses that tier -- so it belongs with the only handler
+ * that uses it.
  *
  * A POD pointer owned by attach/detach, exactly like g_ui_ctx above: a
  * file-scope object with a constructor runs before WinMain, and `make check`
@@ -48,10 +48,9 @@ static Injector *g_injector;
  * the reader compares against: a race here can only miss a cancel for a
  * request that is finishing anyway, or arrive for none, and both are logged.
  *
- * It covers all three ops, not just the step list. UICANCEL stopped a UIRUN
- * from the day it was built and left UITREE and UISHOT to run to completion
- * -- which is BACKLOG.md 26: the desktop worker is single-threaded, so a
- * cancelled enumeration is work the NEXT request queues behind. The step
+ * It covers all three ops, not just the step list: the desktop worker is
+ * single-threaded, so a UITREE or UISHOT left to run to completion after a
+ * cancel is work the NEXT request queues behind. The step
  * runner already polled a flag; the walk and the capture needed two polls on
  * functions that already returned bool for exactly this
  * (NodeSink::onNode -> WALK_STOPPED, ByteSink::write). */
@@ -61,9 +60,9 @@ static char          g_run_id[48];
 /* And the one a cancel ARRIVED FOR but could not stop, because the request
  * was still in the queue rather than in the worker's hands.
  *
- * Found with a probe on the guest, 2026-10-03: eight attempts to cancel a
- * desktop walk mid-flight and the cancel won every race, logging "matches no
- * running request" each time. The reader answers UICANCEL immediately -- it
+ * Measured on the guest: eight attempts to cancel a desktop walk
+ * mid-flight and the cancel won every race, logging "matches no running
+ * request" each time. The reader answers UICANCEL immediately -- it
  * is RC_LANE_IMMEDIATE precisely so it does not queue behind the work it is
  * stopping -- so between rc_uirpc_post and the worker picking the frame up
  * there is a window where nothing yet knows the id. A request that is
@@ -143,7 +142,7 @@ void rc_uirpc_cancel(const char *id)
      * and starts that one already stopped. */
     if (!rc_strf(g_cancel_id, sizeof(g_cancel_id), "%s", id))
     {
-        /* BACKLOG 4's convention, form 3. A truncated id can never strcmp
+        /* Reject rather than truncate. A truncated id can never strcmp
          * equal to the one the worker picks up, so this cancel is already
          * lost -- say so, rather than leaving the caller to conclude the
          * request was uncancellable. Refusing is not available and would not
@@ -419,12 +418,11 @@ static void do_tree_inproc(UiLink &link, UiContext *ctx, rc_frame *f,
  * had no way to learn their names but a screenshot. One control's MSAA
  * subtree, streamed as 'a' records through the same UIENT batches a tree
  * uses. Bounded: 400 elements, 3 levels, the request's deadline. */
-/* CLICK, FOCUS and KEYS lived here until 2026-10-02. A client that runs
+/* There are no single-shot CLICK, FOCUS or KEYS ops. A client that runs
  * step lists is offered `input` instead (ui/uiengine.cpp), which does all
- * three in one round trip with the focus check and held-key release they
- * never had, so the single-shot ops were retired with their bridge tools.
- * The library calls they made -- Input::clickWindow, focus, typeText -- stay,
- * measured by autocheck and the probes. */
+ * three in one round trip with the focus check and held-key release.
+ * The library calls (Input::clickWindow, focus, typeText) are exercised by
+ * autocheck and the probes. */
 
 /* ---- SHOT ------------------------------------------------------------ */
 
@@ -586,7 +584,7 @@ void rc_uirpc_handle(rc_net *net, UiContext *ctx, rc_frame *f)
         return;
     }
 
-    /* THE CONTROL, not the optimisation (BACKLOG.md 19).
+    /* THE CONTROL, not the optimisation.
      *
      * The handshake tells the bridge not to offer the five screen tools when
      * `[ui] automation` is off, and that is where the context saving is -- but
@@ -599,8 +597,7 @@ void rc_uirpc_handle(rc_net *net, UiContext *ctx, rc_frame *f)
      *
      * Read from `net` on every request rather than captured in the context, so
      * turning the capability OFF takes effect on the next request instead of
-     * the next connection -- the asymmetry 19 asks for, since the safe
-     * direction should never wait. */
+     * the next connection: the safe direction should never wait. */
     if (net && net->automation == RC_AUTOMATION_NONE)
     {
         /* No log line of its own: ui_end carries the status to the bridge,

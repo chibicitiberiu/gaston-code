@@ -31,7 +31,7 @@ static void unquote(char *s)
 }
 
 /* THE LANE TABLE. See the big comment in frameproto.h for what each lane
- * means; this is the one place a Phase 6 tool's frame type gets classified.
+ * means; this is the one place a tool's frame type gets classified.
  *
  * SYNC* is not a row here because it is a whole FAMILY of frame types
  * (SYNCSCAN, SYNCPUT, SYNCPUTEND, SYNCMKDIR, SYNCGET today) sharing one

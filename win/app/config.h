@@ -47,9 +47,9 @@ struct ClientConfig
     bool autoscroll;
     /* May the agent drive this screen -- read the window tree, click, type,
      * take a picture, raise a window? Declared at the handshake, and the
-     * bridge offers the five screen tools only when it is true (BACKLOG.md
-     * 19). OFF FOR A NEW INSTALL, ON FOR AN OLD ONE (decided 2026-12-03,
-     * VM test Q8): a new user turns it on deliberately, and the released
+     * bridge offers the five screen tools only when it is true. OFF FOR A
+     * NEW INSTALL, ON FOR AN OLD ONE: a new user turns it on deliberately,
+     * and the released
      * gaston.ini says automation=0, as does the one written when none
      * exists. A gaston.ini that predates the key keeps true, because
      * defaulting it off there would remove five tools from every install
@@ -86,7 +86,7 @@ struct ClientConfig
     int  existing;              /* RC_EXISTING_ASK or an RC_WORK_* */
     /* TextList, not std::vector<std::string> (core/textlist.h): this
      * header is included by half the program, and STL here cost the image
-     * about 25KB with 600 bytes of budget left (measured 2026-10-04). */
+     * about 25KB with 600 bytes of budget left. */
     TextList ignore;
 
     /* --- Permissions ---------------------------------------------------- */

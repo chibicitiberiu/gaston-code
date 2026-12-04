@@ -8,14 +8,13 @@
  * that would not stop instead of hearing "done". The transport itself is
  * libwire's Connection; this is the client's adapter over it (net.cpp).
  *
- * BOTH HALVES OF THE Service CONTRACT SINCE 2026-10-13 (BACKLOG 23 item 4).
- * This used to declare only join() and hand everything to rc_net_stop, which
- * signals, drains and joins in one call. On the ordinary path that was
- * merely unusual. On the SESSION-ENDING path, where App abandons a service
- * rather than joining it, it meant nothing was signalled at all -- so a
- * child process the RPC worker had launched outlived the shutdown.
+ * BOTH HALVES OF THE Service CONTRACT. join() alone, handing everything to
+ * rc_net_stop (which signals, drains and joins in one call), would be
+ * wrong on the SESSION-ENDING path, where App abandons a service rather
+ * than joining it: nothing would be signalled, so a child process the RPC
+ * worker had launched would outlive the shutdown.
  *
- * signalStop() is now rc_rpc_stop: the worker is told, any child is killed,
+ * signalStop() is rc_rpc_stop: the worker is told, any child is killed,
  * and it returns at once. The FIN still waits for join(), and the comment
  * on rc_net_signal_stop says why moving it earlier would be wrong.
  */

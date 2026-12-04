@@ -10,11 +10,10 @@
  * streams. On any earlier page nothing appends at all, which also removes
  * the append-while-scrolled-up case that RichEdit handles worst.
  *
- * One of the three remaining §1.2 extraction targets out of main.c (audit
- * finding 01.58) -- the bar and the chat list are already their own files,
- * the same shape as this one: a module plus one dispatch-table row.
+ * Its own module, like the bar and the chat list: a module plus one
+ * dispatch-table row.
  *
- * A CLASS NOW, not a handle plus free functions (audit finding 01.60): same
+ * A CLASS, not a handle plus free functions: same
  * reasoning as app/htmlview.h, the pattern this module and its five
  * siblings follow. There is exactly one instance, created explicitly by
  * main.cpp at window-creation time (never a file-scope object -- see
@@ -59,7 +58,7 @@ class rc_pagebar {
     int view, total;       /* page currently displayed; pages that exist */
     /* How many RECORDS the transcript holds, which is what the wire carries
      * now. `total` is derived from it and this machine's own window size,
-     * because stage 3b made the page the client's idea: the bridge counts
+     * because the page is the client's idea: the bridge counts
      * blocks and has no opinion about where one page ends. */
     int blocks;
     int is_live;
@@ -125,12 +124,11 @@ public:
 
     /* READY and SWITCHED both change what this module shows, but neither is
      * one of its own three frame types -- same shape as chatlist.h's
-     * `switched` callback handing main.c the page total back (audit finding
-     * 01.11): main.c owns the frame, this module owns the state the frame
-     * updates.
+     * `switched` callback: main.c owns the frame, this module owns the
+     * state the frame updates.
      *
      * note_ready: marks the session live and refreshes the buttons. READY
-     * stopped carrying a position at stage 3b -- the RANGE that goto_live()
+     * carries no position -- the RANGE that goto_live()
      * asks for right after is where the numbers come from, and a position
      * here would be a second source for one fact, stale by the time it was
      * read. SWITCHED lost its total for the same reason.
@@ -152,8 +150,8 @@ public:
     void goto_live();
 
     /* Which page is on screen, for the cache's filename. The cache keys a
-     * file on the page NUMBER and always did; stage 3b only changed who
-     * works that number out, so asking the bar for it keeps one answer
+     * file on the page NUMBER, which this side works out, so asking the bar
+     * for it keeps one answer
      * rather than two that can disagree. */
     int  page() const { return view; }
 

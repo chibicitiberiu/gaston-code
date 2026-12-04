@@ -55,9 +55,9 @@ const char *rc_state_name(rc_state s);
  *
  * RC_SEND_FULL is NOT a dead link and must not be reported as one: the wire
  * is fine and a bulk transfer is simply ahead of this frame in the queue.
- * Telling the user "the connection is down" for it sent them to look at the
- * network for a backpressure event and promised a reconnect that was never
- * coming (audit 01.17). Every caller may still test `!= 0` / `< 0`; only a
+ * Telling the user "the connection is down" for it would send them to look
+ * at the network for a backpressure event and promise a reconnect that is
+ * never coming. Every caller may still test `!= 0` / `< 0`; only a
  * caller that wants to SAY something needs to tell the two apart. */
 #define RC_SEND_OK    0
 #define RC_SEND_DEAD (-1)

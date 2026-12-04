@@ -166,7 +166,7 @@ bool App::onMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT *result)
          * "not responding / End Task" dialog, and by WM_ENDSESSION Explorer
          * is already gone, so there is no desktop left to show it on -- the
          * machine just sits there with no desktop and no reboot, which is
-         * what a real Pentium 200 did on 2026-10-01 (docs/REMOTE.md, P200
+         * what a real Pentium 200 did (docs/REMOTE.md, P200
          * checklist). The thread Windows is waiting for can also be one of
          * ours: gremote's REBOOT calls ExitWindowsEx on the Connection
          * reader thread, that call never returns, and the broadcast it
@@ -212,7 +212,7 @@ bool App::onMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT *result)
          *
          * Three conditions, all of them load-bearing. It must be a LOGOFF
          * (a shutdown takes the machine with it and holding services open
-         * through that is BACKLOG 23's hang). It must not be one WE asked
+         * through that is the hang described in core/app.h). It must not be one WE asked
          * for, because then the handler's other arm already keeps us alive
          * to drive it. And the derived app must say so -- see
          * survivesLogoff()'s note for what the measurement found.
@@ -265,8 +265,8 @@ bool App::onMessage(UINT msg, WPARAM wp, LPARAM lp, LRESULT *result)
          * STAYING IS RIGHT ONLY WHILE THE SHUTDOWN IS STILL HAPPENING, and
          * a session end can fail to take: EWX_POWEROFF on a machine with no
          * power management runs the whole teardown, cannot switch the machine
-         * off, and returns to the logon prompt (measured on the clean guest,
-         * 2026-10-01). What is left then is a process with every service
+         * off, and returns to the logon prompt (measured on the clean guest).
+         * What is left then is a process with every service
          * abandoned, nothing listening and -- in gremote's case -- the
          * single-instance mutex still held, so no replacement can start
          * either. Watching for that is the DERIVED app's job, because it is

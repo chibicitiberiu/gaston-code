@@ -15,12 +15,12 @@
  *
  * What it costs is that a mistake lands in somebody else's program. So:
  *
- *   a deny list with NO force escape, unlike KILL -- `REMOTE.md:344` lets
- *   KILL take Explorer with `force=1`, and nothing gets to inject into it;
+ *   a deny list with NO force escape, like KILL's always-refused list
+ *   (which holds EXPLORER.EXE): nothing gets to inject into Explorer;
  *   pid AND basename, because a 9x pid is an obfuscated pointer into the
  *   process database and it is reused;
  *   one thread, via `WH_CALLWNDPROC`, not the system-wide `WH_CBT` that
- *   put Explorer in scope and killed it on 2026-09-26;
+ *   put Explorer in scope and killed it;
  *   and the hook comes out again on every path, including the failures.
  */
 #ifndef RC_UI_INJECT_H

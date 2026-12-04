@@ -5,7 +5,7 @@
  * the one doing the shipping: gremote's own pid is on `Processes::kill`'s
  * permanent deny list, so the call comes back `denied` and a new build can
  * be deployed everywhere except where it is most needed. Measured on the
- * real hardware, 2026-10-01. The missing piece is not a smarter kill -- it
+ * real hardware. The missing piece is not a smarter kill -- it
  * is a SECOND process, small enough to be beneath suspicion, that outlives
  * the server and puts the new image in place after it has gone.
  *
@@ -20,7 +20,7 @@
  * needs both answered.
  *
  *   The image lock. On Windows 98 a running .exe is LOCKED -- a write to
- *   its image is refused (measured 2026-09-27, docs/REMOTE.md step 4). So
+ *   its image is refused (measured, docs/REMOTE.md step 4). So
  *   "can I open the destination for writing" IS the question, asked
  *   directly, rather than a proxy for it. The alternative considered was a
  *   pid handed over at launch and waited on with OpenProcess: that needs

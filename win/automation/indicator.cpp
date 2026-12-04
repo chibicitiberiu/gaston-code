@@ -130,12 +130,8 @@ void DriveIndicator::Strip::place()
     if (w > work.right - work.left - EDGE * 2)
         w = work.right - work.left - EDGE * 2;
 
-    /* TOP CENTRE. Asked for at the keyboard of the Pentium 200,
-     * 2026-10-23: "let's move that indicator to top center, it's more
-     * visible and clear."
-     *
-     * It was bottom-right, which is where a notification goes -- and that is
-     * the wrong idiom for this. A notification is something you may read; a
+    /* TOP CENTRE, not bottom-right, which is where a notification goes --
+     * and that is the wrong idiom for this. A notification is something you may read; a
      * strip that says another program is driving your desktop is something
      * you must not miss, and the bottom-right corner of a 98 desktop is
      * where the tray, the clock and every tooltip already live. Top centre
@@ -150,17 +146,16 @@ void DriveIndicator::Strip::place()
     y = m_atTop ? work.top + EDGE : work.bottom - m_h - EDGE;
 
     /* OUT OF THE WAY OF THE OTHER PROGRAM'S STRIP, because both programs
-     * can drive one desktop (BACKLOG 19's "two programs" entry) and both
+     * can drive one desktop and both
      * compute this same corner. Measured with both up on the guest: the
      * client's landed at 482,541-794,566 and gremote's at 442,541-794,566,
      * so the wider one covered the other completely and the person was
      * told that ONE program was driving while two were -- the strip
      * failing at the one thing it is for. Each extra strip moves a row.
      *
-     * Those coordinates are from when both strips were bottom-RIGHT. Centred
-     * they overlap more rather than less -- two centred strips share an axis
-     * -- so this loop matters more now, not less, and it still works because
-     * it moves a row vertically and never touches x.
+     * Two centred strips share an axis and overlap fully, so this loop
+     * matters; it works because it moves a row vertically and never
+     * touches x.
      */
     for (HWND other = FindWindowExA(NULL, NULL, IND_CLASS, NULL); other;
          other = FindWindowExA(NULL, other, IND_CLASS, NULL))

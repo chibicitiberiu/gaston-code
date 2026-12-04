@@ -1,6 +1,7 @@
 /* htmlview.cpp -- the transcript, hosted in MSHTML. See htmlview.h.
  *
- * The COM host below is the one proven by win/htmlspike.c on real Win98 SE:
+ * The COM host below is the one proven by research/guest/htmlspike.c on
+ * real Win98 SE:
  * IOleClientSite, IOleInPlaceSite and IOleInPlaceFrame as embedded structs
  * with static vtables, recovered to the host by fixed offsets. That is the
  * standard way to do COM from C and it needs no ATL and no C++.
@@ -43,13 +44,13 @@
 /* THE GUIDS ARE SPELLED OUT, not linked from uuid.lib, and that is worth
  * 31,520 bytes. Watcom ships uuid.lib as a SINGLE object module, so a
  * reference to any one GUID pulls all 1,970 of them into the image -- the
- * linker's own map marks 1,957 of them unreferenced. Measured 2026-10-11:
- * uuid.lib was the second largest module in gaston.exe and the third in
+ * linker's own map marks 1,957 of them unreferenced. uuid.lib is the
+ * second largest module in gaston.exe and the third in
  * gremote.exe, where a single IID_IUnknown was paying for the lot.
  *
  * win/automation/msaa.cpp:25 already did this for oleacc's IID, for a
  * different reason (a toolchain whose import library lacks it cannot fail
- * the link), and research/guest/probe.c:566 does it in C. The RC_ prefix is not
+ * the link), and research/guest/probe.c does it in C. The RC_ prefix is not
  * decoration: oleidl.h, exdisp.h and mshtml.h already declare these names
  * as `EXTERN_C const IID`, so a file-scope `static const GUID` of the same
  * name is a redeclaration with different linkage and will not compile.
@@ -104,9 +105,8 @@ typedef struct Host {
     IOleInPlaceFrame   frame;
     /* No IDocHostUIHandler: Open Watcom ships mshtml.h but not mshtmhst.h, so
      * that interface has to be hand-declared. It only controls chrome -- the
-     * 3D border, the scrollbars, the context menu -- so the spike does without
-     * it and answers the question that matters first, which is whether this
-     * activates and paints at all. */
+     * 3D border, the scrollbars, the context menu -- so it is left out;
+     * what matters is that the control activates and paints. */
     LONG               refs;
     HWND               hwnd;      /* our window, the control's parent */
 } Host;
@@ -334,22 +334,16 @@ struct rc_html_impl {
 
     /* --- the live path's cost, per turn -----------------------------------
      *
-     * Stage 3 moves rendering onto this machine, so "can a 1998 CPU re-render
-     * the open block ten times a second" stops being rhetorical. This is the
-     * instrument that answers it, and it is permanent rather than scaffolding
-     * because stage 5 wants the same number off the P200.
+     * Rendering happens on this machine, so "can a 1998 CPU re-render the
+     * open block ten times a second" needs an answer. This is the
+     * instrument that gives it, and it stays in so the number can be taken
+     * off any guest.
      *
      * QueryPerformanceCounter, for the reason win/wire/connection.cpp:664-667
      * already records: GetTickCount's tick is 55ms on 9x, and the threshold
      * being tested is 5ms per update. So the fallback here REFUSES rather
      * than degrades -- a measurement that cannot resolve the thing it is
-     * measuring is worse than none, because it reads like data.
-     * notes/PROGRESS.md:87 is the standing rule ("Do not budget against
-     * them").
-     *
-     * `liveRenderUs` is zero until stage 3's C2 gives this path something to
-     * render; until then the DOM half is the whole cost, which is the point
-     * of taking the number now. */
+     * measuring is worse than none, because it reads like data. */
     LARGE_INTEGER  perfHz;
     int            perfOk;      /* -1 unknown, 0 refused, 1 usable */
 
@@ -463,15 +457,14 @@ static IHTMLElement *find_id(IHTMLDocument2 *doc, const char *id)
     return el.release();
 }
 
-/* Fragments that arrive before the document is ready buffer here. This used
- * to double with no ceiling -- the one allocation in the guest with no cap,
- * on a machine that measures free memory in KB. The document normally becomes
- * ready in under a second, so today this rarely holds more than a notice or
- * two, but Phase 6's inline-image path appends fragments large enough to make
- * "rarely" not a real bound. Capped here, and an overflow drops the fragment
+/* Fragments that arrive before the document is ready buffer here. A queue
+ * with no ceiling would be the one uncapped allocation in the guest, on a
+ * machine that measures free memory in KB. The document normally becomes
+ * ready in under a second, so it rarely holds more than a notice or two,
+ * but inline-image fragments are large enough to make "rarely" not a real
+ * bound. Capped here, and an overflow drops the fragment
  * with a loud log line rather than growing forever -- the same drop-and-log
- * shape manifest_add (win/sync/syncrpc.cpp) uses for its own bounded buffer.
- * See audit finding 04.29. */
+ * shape manifest_add (win/sync/syncrpc.cpp) uses for its own bounded buffer. */
 #define RC_HTML_QUEUE_CAP (64u * 1024u)
 
 static void queue_add(rc_html_impl *d, const char *frag)
@@ -568,12 +561,9 @@ int rc_html::boot_local(char *err, unsigned errCap)
     { char *slash = strrchr(dir, '\\'); if (slash) *slash = '\0'; }
     rc_strf(path, sizeof(path), "%s\\view.css", dir);
 
-    /* THE STYLESHEET, not a finished document. Until stage 3 this read
-     * view.htm, which mktools-iso.sh GENERATED from bridge/view/html.py at
-     * package time -- so the appearance was the bridge's even in the file
-     * shipped beside the exe, and a guest could not change how the guest
-     * looks by rebuilding the guest. Now the client composes the document
-     * and the file holds only what a person would want to edit. */
+    /* THE STYLESHEET, not a finished document. The client composes the
+     * document, so the appearance is the guest's and the file holds only
+     * what a person would want to edit. */
     File f(fopen(path, "rb"));
     if (!f.valid()) {
         rc_log("html: no stylesheet at %s", path);
@@ -611,9 +601,9 @@ int rc_html::boot_local(char *err, unsigned errCap)
                 /* CLOSE BEFORE INSTALLING. set_document writes view.htm
                  * beside this file; holding a FILE* open across that is an
                  * unnecessary hazard on a platform whose sharing rules are
-                 * not the ones anyone remembers. (It is no longer the SAME
-                 * file, as it was before stage 3 -- but closing early is
-                 * still right and is cheaper than reasoning about it.) */
+                 * not the ones anyone remembers. It is a different file from
+                 * the stylesheet, but closing early is still right and is
+                 * cheaper than reasoning about it. */
                 f.reset();
                 if (set_document(buf.get())) {
                     ok = 1;
@@ -683,21 +673,15 @@ static void doc_fingerprint(const char *doc, unsigned *len, unsigned *sum)
  * never successfully installed, and the view stays blank forever. */
 /* Give up on the control, leaving nothing half-attached.
  *
- * This used to drop the two references and nothing else, while
- * ~rc_html_impl went to the trouble of Close + SetClientSite(NULL) first.
- * The difference mattered on RE-navigation: three of this function's five
- * callers are the file-write failures below, which sit BEFORE the
- * `if (d->obj.valid())` branch, so on a mid-session document update they
- * released a control that was already created and in-place active --
- * without closing it, and without dropping a client site that points at
- * `&d->host.site`, a sub-object of this very struct.
- *
- * Then, because obj is nulled, the next successful set_document() fails the
- * valid() test and calls CoCreateInstance again -- the outcome that
- * function's own comment names as the thing to avoid: "Creating a second
- * control would leak the first and lose the transcript."
- *
- * Same sequence as the destructor, for the same reason. (mem-audit L1) */
+ * Same sequence as ~rc_html_impl: Close + SetClientSite(NULL) before the
+ * two references go. This matters on RE-navigation: three of this
+ * function's five callers are the file-write failures below, which sit
+ * BEFORE the `if (d->obj.valid())` branch, so on a mid-session document
+ * update the control may already be created and in-place active. Dropping
+ * it without closing it would leave a client site pointing at
+ * `&d->host.site`, a sub-object of this very struct. Because obj is nulled,
+ * the next successful set_document() calls CoCreateInstance again, which
+ * is right: the old control is gone. */
 static void boot_failed(rc_html_impl *d)
 {
     d->doc_len = 0;
@@ -724,15 +708,9 @@ bool rc_html::set_document(const char *doc)
         return false;
     }
 
-    /* Re-installable, where this used to be once per process.
+    /* Re-installable, not once per process.
      *
-     * The old guard was `if (d->obj.valid()) return;`, and main.cpp had a
-     * second one (g_doc_sent) that was also per-process rather than per
-     * connection. Between them, a stylesheet change on the bridge could not
-     * reach a running guest at all -- it needed the app restarted -- and the
-     * document could never be installed before a bridge answered.
-     *
-     * Now: identical content is a no-op, because the bridge re-sends the
+     * Identical content is a no-op, because the bridge re-sends the
      * same skeleton on every attach and re-navigating would throw the
      * transcript away for nothing. Different content re-navigates, which is
      * what makes a CSS edit land on a reconnect. */
@@ -750,7 +728,8 @@ bool rc_html::set_document(const char *doc)
     rc_strf(d->path, sizeof(d->path), "%s\\view.htm", dir);
     /* CHECKED, all three. A full disk truncates the skeleton mid-document and
      * a read-only exe directory (a CD-ROM or a network install) fails the
-     * open -- both left a blank transcript with one log line and no way back,
+     * open -- both would leave a blank transcript with one log line and no
+     * way back,
      * because the fingerprint above was already recorded and the bridge
      * re-sends identical bytes forever. fputs returns EOF on error and the
      * bytes a buffered fclose flushes can fail there and nowhere else, which
@@ -814,15 +793,15 @@ bool rc_html::set_document(const char *doc)
      * the next attach cannot retry.
      *
      * doc_len/doc_sum are recorded near the top of this function, before the
-     * control exists. If DoVerb or the QI failed, this returned with obj
-     * VALID and web null -- so on the next reconnect the bridge re-sent the
-     * identical skeleton, the guard up there saw
-     * `obj.valid() && len == doc_len && sum == doc_sum` and returned at once.
-     * Nothing ever retried: poll() returned 0 forever, every frame piled into
-     * the pre-ready queue until it hit its cap, and the window stayed a blank
-     * rectangle for the rest of the session with reconnecting unable to fix
-     * it. CoCreateInstance failing does NOT have this problem, because it
-     * leaves obj null; only these two latch. */
+     * control exists. If DoVerb or the QI failed and this returned with obj
+     * VALID and web null, the next reconnect would see the identical
+     * skeleton, the guard up there would see
+     * `obj.valid() && len == doc_len && sum == doc_sum` and return at once,
+     * and nothing would ever retry: poll() would return 0 forever, every
+     * frame would pile into the pre-ready queue until its cap, and the
+     * window would stay blank for the session. CoCreateInstance failing does
+     * NOT have this problem, because it leaves obj null; only these two
+     * latch. */
     hr = IOleObject_DoVerb(d->obj.get(), OLEIVERB_INPLACEACTIVATE, NULL,
                            &d->host.site, 0, d->parent, &rc);
     if (FAILED(hr)) {
@@ -965,9 +944,8 @@ private:
     bool grow(unsigned need)
     {
         /* Doubling from 4KB, a live update's size. CAPPED, because the one
-         * allocation in this program with no ceiling was the pre-ready
-         * queue and audit 04.29 is what that cost. A record needing more
-         * is refused and logged, not grown into. */
+         * allocation in this program must have a ceiling. A record needing
+         * more is refused and logged, not grown into. */
         unsigned want = m_cap ? m_cap : 4096;
         char *bigger;
         while (want < need && want < (1u << 20))
@@ -1013,7 +991,7 @@ private:
  * make safe -- see the "Escaped, which it was not" fix at each call site in
  * main.c. For that content, folding \n to <br> and dropping \r is the guest's
  * own call to make, not a mismatch to close: there is no upstream line
- * splitter for a status message. Recorded as audit finding 03.23. */
+ * splitter for a status message. */
 static void esc_into(const char *in, char *out, unsigned cap)
 {
     unsigned o = 0;
@@ -1046,16 +1024,13 @@ static void esc_into(const char *in, char *out, unsigned cap)
  * scrolled if already at the bottom, six never scrolled, and the user's
  * autoscroll setting was read by nothing.
  *
- * THE SETTING IS AN OVERRIDE NOW, not a second condition. It used to be
- * `autoscroll && was_at_bottom`, so following the conversation depended on a
- * measurement of where the view happened to be -- and "happened to be" is
- * doing a lot of work there. `at_bottom()` compares scrollTop + clientHeight
+ * THE SETTING IS AN OVERRIDE, not a second condition. `autoscroll &&
+ * was_at_bottom` would make following the conversation depend on where the
+ * view happened to be. `at_bottom()` compares scrollTop + clientHeight
  * against scrollHeight with 24px of slack, and anything that leaves the view
  * a few pixels short (a restored page, a block that grew after it was
  * measured, a manual nudge that was never scrolled back) turns autoscroll off
  * silently and permanently until the user scrolls to the end by hand.
- * Reported twice from the real machine, most recently for an error notice
- * that never came into view.
  *
  * So: ON means the view follows, always. OFF means it never moves on its own.
  * Both are states the user chose and can see (Configure > Autoscroll), which
@@ -1095,7 +1070,7 @@ void rc_html::say_local(RcLocal kind, const char *text)
     }
     esc_into(text, esc.get(), cap);
 
-    /* THE WRAPPER COMES FROM view.tpl from stage 3 C2, so the class names
+    /* THE WRAPPER COMES FROM view.tpl, so the class names
      * and the element are in one file with every other block's. What does
      * NOT come from there is the escaping above: see rc_wrap_local's
      * comment in view/render.h for why these keep their own. */
@@ -1156,7 +1131,7 @@ void rc_html::error(const char *text)
 { say_local(RC_LOCAL_ERROR, text); }
 void rc_html::user(const char *text)
 {
-    /* STRIP BEFORE ESCAPING, because the bridge does (01.56).
+    /* STRIP BEFORE ESCAPING, because the bridge does.
      *
      * This is the local echo of what the person just typed, and the bridge
      * renders the SAME message into the sealed page with
@@ -1245,8 +1220,7 @@ static int perf_usable(rc_html_impl *d)
         rc_log("html: live timing off, no performance counter");
         return 0;
     }
-    /* One tick must be well under the 5ms-per-update floor stage 3 budgets
-     * against. 1MHz on the PIT, 3.5MHz-plus on anything later; a counter
+    /* One tick must be well under the 5ms-per-update budget. 1MHz on the PIT, 3.5MHz-plus on anything later; a counter
      * slower than 20kHz (50us a tick) cannot see a 5ms difference with any
      * confidence, so it is declined by the same argument as GetTickCount. */
     if (d->perfHz.QuadPart < 20000) {
@@ -1277,11 +1251,10 @@ void rc_html::live_records(const char *rec, unsigned len, unsigned wrapcol)
      * of a turn, and live("") is how that has always been said. */
     if (!rec || !len) { live(""); return; }
 
-    /* TIMED, because this is the number stage 3 exists to be able to
-     * answer: the bridge re-sends the whole open block every flush, so
-     * this runs ten times a second for the length of an answer and the
-     * work it does moved onto a 1998 CPU. A3 measured the DOM half with
-     * nothing to compare it against; this is the other half. */
+    /* TIMED: the bridge re-sends the whole open block every flush, so
+     * this runs ten times a second for the length of an answer on a 1998
+     * CPU. This is the render half; live_cost() takes it and the DOM half
+     * is timed below. */
     timed = perf_usable(d);
     if (timed) timed = QueryPerformanceCounter(&t0) ? 1 : 0;
 
@@ -1327,11 +1300,10 @@ void rc_html::append(const char *frag)
 
 void rc_html::live_cost(unsigned long renderUs)
 {
-    /* Stage 3's C2 calls this with what the record render cost, just before
-     * handing the markup to live(). Separate from live() itself so the two
-     * halves can be told apart in the log -- the whole question is the ratio
-     * between them, and connection.cpp already learned that a single total
-     * answers nothing. */
+    /* Called with what the record render cost, just before handing the
+     * markup to live(). Separate from live() itself so the two halves can
+     * be told apart in the log -- the question is the ratio between them,
+     * and a single total answers nothing. */
     d->liveRenderUs += renderUs;
     if (renderUs > d->liveRenderMaxUs) d->liveRenderMaxUs = renderUs;
 }
@@ -1387,11 +1359,10 @@ void rc_html::live(const char *frag)
     {
         /* Timed from here, deliberately: the widen to UTF-16 is part of what
          * the DOM step costs on this machine. to_bstr allocates twice the
-         * RENDERED length, which is the figure stage 3's memory note cares
-         * about, so measuring around it and not just around put_innerHTML is
-         * what makes the two comparable. at_bottom() is outside, because it
-         * is scroll policy rather than the write, and it has been there since
-         * before this measurement existed. */
+         * RENDERED length, which is the memory figure that matters, so
+         * measuring around it and not just around put_innerHTML is what
+         * makes the two comparable. at_bottom() is outside, because it is
+         * scroll policy rather than the write. */
         int timed = perf_usable(d);
         LARGE_INTEGER t0;
         unsigned long us;
@@ -1443,14 +1414,10 @@ void rc_html::status(const char *frag)
     /* Deliberately no settle() here, unlike live().
      *
      * This line re-renders once a second for the whole turn -- from
-     * TIMER_STATUS, and ONLY from there. It used to also be driven once per
-     * inbound frame by render_frame's unconditional status_refresh(), so on a
-     * streamed answer it did a full MultiByteToWideChar + SysAllocString +
-     * put_innerHTML reflow per frame, with content identical between frames
-     * because the only variable is a whole-second counter. On a 200MHz
-     * Pentium that is a real cost on top of the live() write the frame
-     * actually carries, and this comment asserted a frequency that was not
-     * true (audit 01.33). Following it
+     * TIMER_STATUS, and ONLY from there: driving it per inbound frame would
+     * cost a full MultiByteToWideChar + SysAllocString + put_innerHTML
+     * reflow per frame on a streamed answer, with content identical between
+     * frames because the only variable is a whole-second counter. Following it
      * would mean scrolling on a timer, which fights the user the moment they
      * scroll up to read something -- and at_bottom()'s 24px tolerance is
      * already about the height of this line, so the append path stays

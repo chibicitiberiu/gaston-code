@@ -7,7 +7,7 @@
  *                               runs before WinMain and therefore before
  *                               the log exists.
  *   char g_tpl[40][256]         10 KB of BSS, more than twice the image
- *                               slack stage 2 left, against tooldet.cpp's
+ *                               image slack, against tooldet.cpp's
  *                               measured "2KB of BSS on a machine with 28KB
  *                               free is a real cost".
  *   a local table during load   over stackframes.py's 4,096-byte limit.

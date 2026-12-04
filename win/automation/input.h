@@ -24,8 +24,8 @@ enum InputResult
     /* A `[Name]` in the text that is not a key this knows. NOTHING WAS
      * TYPED: the whole string is checked before the first keystroke, because
      * a string half delivered into somebody's text box is worse than one
-     * refused. Before this existed `[Delete]` was typed as eight characters
-     * and reported as success -- measured in a live session, 2026-10-02. */
+     * refused. Without this check `[Delete]` would be typed as eight
+     * characters and reported as success. */
     INPUT_BAD_KEY,
     INPUT_FAILED,
     /* A character no key on the target's layout produces and that Alt+Numpad
@@ -36,7 +36,7 @@ enum InputResult
     INPUT_FOCUS_LOST,
     /* The window's thread is not answering messages. Nothing was done:
      * attaching to a hung thread's input queue can stall the caller with
-     * it, and did -- a ui lane that never stopped (VM test, sync B6). */
+     * it, and did -- a ui lane that never stopped. */
     INPUT_NOT_RESPONDING,
     /* The cancel chord the driving indicator holds (automation/overlay.h).
      * NOTHING WAS TYPED. A synthesised keystroke fires a RegisterHotKey
@@ -57,9 +57,8 @@ enum InputResult
  * silently wrong. */
 enum { KEYMOD_SHIFT = 1, KEYMOD_CTRL = 2, KEYMOD_ALT = 4 };
 
-/* Moved here from input.cpp on 2026-10-14: `tapKey` and `tapChar` are
- * public and take these bits, so a caller outside this file had to write
- * the numbers. */
+/* Declared here, not in input.cpp: `tapKey` and `tapChar` are public and
+ * take these bits, so a caller outside input.cpp needs the names. */
 
 enum MouseButton { BTN_LEFT = 0, BTN_RIGHT, BTN_MIDDLE };
 
@@ -170,7 +169,7 @@ public:
      * window that was asked for; if something is on top, the window is
      * RAISED and the point re-checked, and only then is the click refused.
      * Raising is what a person's click would have done anyway, and without
-     * it the refusal named an action nothing implemented (BACKLOG 16). */
+     * it the refusal would name an action nothing implemented. */
     /* `checkOnly`: move, raise and verify, and stop short of the click --
      * for a caller that presses its own button. */
     InputResult clickAt(HWND expect, int x, int y, bool checkOnly = false);
@@ -206,11 +205,9 @@ public:
      * the call reported success. Pass NULL for `badKey` if the name is not
      * wanted. */
     /* `sent`, when given, receives the number of KEYSTROKES delivered -- not
-     * the length of `text`. With named keys the two stopped being the same
-     * thing: `[Enter]` is seven characters and one keypress, and the caller's
-     * reply said "Typed 7 characters" (measured on real hardware,
-     * 2026-10-02, where `[Down][Down][Down][Down][Down][Down][Enter]` was
-     * reported as 43). */
+     * the length of `text`. With named keys the two differ: `[Enter]` is
+     * seven characters and one keypress, and `[Down][Down][Down][Down][Down]
+     * [Down][Enter]` is 43 characters and seven keypresses. */
     InputResult typeText(HWND target, const char *text,
                          char *badKey = 0, unsigned badKeySize = 0,
                          unsigned *sent = 0);

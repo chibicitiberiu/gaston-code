@@ -95,7 +95,7 @@ private:
 
 /* Why RemoveDirectoryA refused.
  *
- * MEASURED on Windows 98 SE, 2026-10-01: a directory holding one file
+ * MEASURED on Windows 98 SE: a directory holding one file
  * refused with ERROR_ACCESS_DENIED, not ERROR_DIR_NOT_EMPTY -- the latter is
  * an NT-era code this platform does not appear to send. Trusting the number
  * alone answered `readonly` for the most likely failure. The same run found
@@ -166,7 +166,7 @@ const char *fsMovePath(const char *from, const char *to)
     {
         DWORD err = GetLastError();
         /* A FOLDER CANNOT CROSS A DRIVE; a file can. MEASURED on the
-         * Athlon, Windows 98 SE, 2026-10-02: MoveFileA from C: to D: (two
+         * Athlon, Windows 98 SE: MoveFileA from C: to D: (two
          * FAT disks) moved a FILE -- the OS copies it -- and refused a
          * FOLDER with ERROR_ACCESS_DENIED, which the number alone would
          * have called "denied" and sent the caller looking for a lock. So

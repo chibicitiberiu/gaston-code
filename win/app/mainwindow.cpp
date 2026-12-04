@@ -65,9 +65,9 @@
  * ACCELERATORS block names IDM_NEW and wrc cannot see a #define that lives
  * in a .cpp. Duplicating the number in two files is how the two drift. */
 
-/* WM_APP-offset messages this file posts to itself. One block, so Phase 6's
+/* WM_APP-offset messages this file posts to itself. One block, so new
  * cross-thread posts have somewhere to go instead of a fourth style turning
- * up (audit finding 01.22). net.h owns WM_APP+1 (WM_RC_FRAME), WM_APP+2
+ * up. net.h owns WM_APP+1 (WM_RC_FRAME), WM_APP+2
  * (WM_RC_STATE) and WM_APP+3 (WM_RC_INTERRUPT) -- those are net.h's
  * messages to this window, declared next to the code that posts them, not
  * duplicated here. */
@@ -105,24 +105,19 @@
 /* "Connected to bridge." is announced AFTER the page that follows READY, not
  * before it.
  *
- * on_ready used to write the notice and then call goto_live(), which
- * re-requests the live window -- and RANGE clears the control. So the one
- * line confirming the connection was wiped by the next thing the same
- * handler did, every time, and a fresh connection said nothing in the
- * transcript at all.
+ * goto_live() re-requests the live window and RANGE clears the control, so
+ * a notice written before it is wiped by the handler's own next step.
  *
- * On a FIRST connect it was worse and in a different way: the document does
- * not exist yet, so the notice goes into the pre-ready queue, and clear()
- * zeroes that queue too. Announcing after RANGEEND is the one point that is
- * past both. */
+ * On a FIRST connect the document does not exist yet, so the notice goes
+ * into the pre-ready queue, and clear() zeroes that queue too. Announcing
+ * after RANGEEND is the one point that is past both. */
 /* The page bar's own HWNDs and pagination state moved to app/pagebar.cpp --
  * see app/pagebar.h. The permission/halt bar's own HWNDs, id, pending state
  * and text all moved
  * to app/bar.cpp -- see app/bar.h. g_bar is the one instance, created in
  * create_children and destroyed in WM_DESTROY, the same shape as g_html. The
- * design rationale that used to sit here (why one set of controls serves two
- * request kinds, and the four-bugs history of arbitrating them pairwise)
- * moved with it. The chat list's HWNDs
+ * design rationale (why one set of controls serves two request kinds)
+ * lives there too. The chat list's HWNDs
  * and its seven id-keyed globals moved to app/chatlist.cpp the same way --
  * see app/chatlist.h. g_chats is the one instance, created in
  * create_children and destroyed in WM_DESTROY, the same shape as g_html.
@@ -241,9 +236,9 @@ bool MainWindow::confirmSwitch()
                        RC_TITLE, MB_YESNO | MB_ICONQUESTION) != IDYES)
         return false;
     /* A DRAFT TOO, the way New Session already asks. A switch from the list
-     * used to leave the half-written message in the box under a different
-     * conversation, one Enter from going to the wrong one (VM test,
-     * 2026-12-03). Yes discards it, as the question says. */
+     * would otherwise leave the half-written message in the box under a
+     * different conversation, one Enter from going to the wrong one. Yes
+     * discards it, as the question says. */
     return discardDraft("Opening another conversation will discard it. "
                         "Continue?");
 }
@@ -275,10 +270,7 @@ void MainWindow::onSwitching()
     status_set(2, " loading conversation...");
 }
 
-/* Split from ui_set_busy (audit finding 01.14): ui_set_busy used to be both a
- * setter and a refresher -- bar_hide() called ui_set_busy(g_turn_active),
- * i.e. g_turn_active = g_turn_active, purely to get Send's enabled state
- * recomputed. This is the recompute half, callable on its own by anything
+/* Recomputes Send's enabled state, callable on its own by anything
  * that changed one of the two inputs without changing the turn flag -- which
  * is exactly what the bar module's `changed` callback needs (see
  * app/bar.h): showing, hiding or relabelling the bar never touches
@@ -402,7 +394,7 @@ bool MainWindow::sendFrame(const char *what, const char *type,
          * moment works. Saying "the connection is down" for that sent the
          * user to look at the network and promised a reconnect that was never
          * coming, while the permission request they were answering was still
-         * outstanding on the bridge. (audit 01.17) */
+         * outstanding on the bridge. */
         if (rc == RC_SEND_FULL)
             rc_strf(msg, sizeof(msg),
                     "%s could not be sent right now -- a file transfer is "
@@ -435,17 +427,13 @@ bool MainWindow::submitCommand(const char *text, bool compose)
 
 /* ------------------------------------------------------------ frame render */
 
-/* render_frame used to be a 340-line if/else chain over 23 frame types --
- * audit finding 01.12. Consequences, in order of severity: (a) it was the
- * reason main.c could not be split, since every module's frame handling was
- * interleaved in one function body; (b) it cost up to 22 strcmp calls per
- * frame on a 200MHz Pentium; (c) a typo'd type string was a silent
- * fall-through to "unhandled frame type", the exact failure mode net.h's
- * rc_rpc_route comment already documents for a missing route, one layer up.
- * Below is a table of {type, handler} pairs instead -- the same shape
- * frameproto.h's own "four lanes" table already uses one layer down. A
- * linear walk of it is no slower than the chain it replaces, and it is one
- * place to read the full list of frame types this binary understands. */
+/* Frame dispatch is a table of {type, handler} pairs, not an if/else chain:
+ * each module's frame handling stays in its own handler, a mistyped type
+ * string is one visible row rather than a silent fall-through to
+ * "unhandled frame type" (the failure mode net.h's rc_rpc_route comment
+ * documents for a missing route), and the table is the one place to read
+ * every frame type this binary understands. It is the same shape as
+ * frameproto.h's "four lanes" table one layer down. */
 typedef void (MainWindow::*FrameHandler)(rc_frame *f);
 
 void MainWindow::onReady(rc_frame *f)
@@ -482,8 +470,8 @@ void MainWindow::onReady(rc_frame *f)
      * and correct on a fresh session too, where it is a no-op over an empty
      * page.
      *
-     * It is also what used to eat the "Connected to bridge." notice this
-     * handler wrote one line earlier; see g_announce_connected. */
+     * It also clears the "Connected to bridge." notice this handler wrote
+     * one line earlier; see g_announce_connected. */
     if (m_pageBar) m_pageBar->goto_live();
     refreshStatus();
 }
@@ -530,7 +518,7 @@ void MainWindow::onOptions(rc_frame *f)
         /* SHARING OFF MEANS OFF. The bridge names the folder a conversation
          * already has whatever this side declared, and applying it here
          * mirrored that folder both ways with "Share files" unticked -- the
-         * setting someone turns off for privacy (VM test, 2026-12-03). */
+         * setting someone turns off for privacy. */
         if (!m_cfg->syncRoot[0])
             want = "";
         if (!rc_workdir_apply(want) && want && *want && m_html) {
@@ -554,10 +542,9 @@ void MainWindow::onOptions(rc_frame *f)
  * chat list's business. */
 void MainWindow::onSwitched(rc_frame *f)
 {
-    /* THE SINGLE WRITER of net.sess. app/chatlist.cpp used to write it from
-     * on_switched, which is the window thread -- while the connect path reads
-     * it when building HELLO. One writer, here, on the thread that owns the
-     * rest of the connection's state. */
+    /* THE SINGLE WRITER of net.sess. The connect path reads it when building
+     * HELLO, so it is written here, on the thread that owns the rest of the
+     * connection's state, and not from the chat list. */
     const char *sid = rc_frame_get(f, "id");
     if (sid) rc_strf(m_net->sess, sizeof(m_net->sess), "%s", sid);
     /* "" is New chat: nothing to reopen until the first turn names it. */
@@ -567,9 +554,9 @@ void MainWindow::onSwitched(rc_frame *f)
      * "rebuild". Leaving the bar up would offer Allow/Deny for a request
      * that no longer exists, on a conversation the user has left. */
     if (m_bar) m_bar->hideAll();
-    /* SWITCHED stopped carrying a page total at stage 3b: the bridge pushes
-     * a window right after it, and that RANGE is where the bar learns how
-     * long the new conversation is. */
+    /* SWITCHED carries no page total: the bridge pushes a window right
+     * after it, and that RANGE is where the bar learns how long the new
+     * conversation is. */
     /* SWITCHED is the only frame that names the conversation now on screen,
      * so it is where the cache learns which folder its pages belong in. The
      * pages themselves arrive immediately afterwards. */
@@ -579,16 +566,12 @@ void MainWindow::onSwitched(rc_frame *f)
 }
 
 /* SESSIONS, SESSION, SESSIONSEND, SWITCHED -- one row in g_dispatch below
- * covers all four, all owned by app/chatlist.cpp now (audit findings 01.1
- * and 01.11: the cleanest cut, because nothing outside these branches
- * touched a g_chat_* global). log_mem stays here rather than moving into
- * chatlist.cpp: it is main.c's own memory-milestone diagnostic, not
- * something the chat list module has reason to know about. */
+ * covers all four, all owned by app/chatlist.cpp. */
 /* The chat list, written to the cache a row at a time as it arrives.
  *
- * A row at a time and never buffered: the first version of this held the
- * whole list in a static array, which cost 12.8KB of BSS on a machine
- * measured at 28 KB free after a turn -- for data whose destination is a
+ * A row at a time and never buffered: a static array of the whole list
+ * would cost 12.8KB of BSS on a machine with about 28 KB free after a turn,
+ * for data whose destination is a
  * file being written one line at a time anyway. Four headers per row, not
  * the framing, because ChatList::addRow is the path a cached row takes back
  * in and it wants values, not frames. */
@@ -604,12 +587,10 @@ void MainWindow::onChats(rc_frame *f)
      * differed, so goto_live() never ran, so the guest never asked for the
      * new conversation's transcript.
      *
-     * Reported from the Athlon on 2026-10-27, as two separate bugs that
-     * turned out to be this one: opening an older conversation showed
-     * "Loading conversation..." over an empty transcript, and File > New
-     * Session "did nothing" -- it reset the session and the mode and the
-     * work directory, and left the previous conversation's text on screen,
-     * which from the user's seat is indistinguishable from nothing.
+     * The symptoms are an older conversation opened to "Loading
+     * conversation..." over an empty transcript, and File > New Session
+     * resetting the session, mode and work directory but leaving the
+     * previous conversation's text on screen.
      *
      * New Session is the case that proves it is this and not the bridge:
      * SWITCHED carries id="" there, onSwitched writes conv="", and "" ==
@@ -621,7 +602,7 @@ void MainWindow::onChats(rc_frame *f)
 
     /* THE TRANSCRIPT FOR THE CONVERSATION WE JUST MOVED TO, asked for here
      * rather than pushed by the bridge -- which is what leaves the bridge
-     * with no opinion about how big a window is (stage 3b).
+     * with no opinion about how big a window is.
      *
      * TWO THINGS ABOUT WHERE THIS LINE IS, both of them bugs if got wrong.
      *
@@ -899,12 +880,9 @@ void MainWindow::onExport(rc_frame *f)
 void MainWindow::onPong(rc_frame *f)
 {
     (void)f;
-    /* The answer to a PING, which rpc.cpp's sweep now sends every 30s when
-     * there is no sync root (with one it sends SYNCDIRTY instead). This
-     * comment used to say we did not send PING yet and pointed at BACKLOG;
-     * that stopped being true when rpc_maybe_nudge grew its keepalive, and a
-     * comment describing a frame as unreachable when it arrives twice a
-     * minute is worse than no comment. Nothing to show: receiving it IS the
+    /* The answer to a PING, which rpc.cpp's sweep sends every 30s when
+     * there is no sync root (with one it sends SYNCDIRTY instead). Nothing
+     * to show: receiving it IS the
      * information, and the reader thread has already stamped last_seen by
      * getting this far. */
     rc_log("pong");
@@ -964,8 +942,7 @@ void MainWindow::renderFrame(rc_frame *f)
      * the only variable in it is a whole-second counter.
      *
      * TIMER_STATUS already fires every second and calls status_refresh(),
-     * which is the rate rc_html::status's own comment always claimed. See
-     * audit 01.33. */
+     * which is the rate rc_html::status's own comment claims. */
 
     for (i = 0; i < sizeof(g_dispatch) / sizeof(g_dispatch[0]); i++) {
         if (strcmp(f->type, g_dispatch[i].type) == 0) {
@@ -986,15 +963,9 @@ void MainWindow::renderFrame(rc_frame *f)
  * indistinguishable from a hang. */
 /* Deliberately NOT in the transcript.
  *
- * This used to be forced: the obvious design is to append "Claude is
- * thinking..." and delete it again when output arrives, and that wedged
- * Win98's riched20 -- EM_REPLACESEL put it back into the state where it
- * stopped painting altogether, the same failure as an unprimed control, and
- * the whole answer then streamed in invisibly. riched20 is gone; the
- * transcript is MSHTML now, and rc_html can replace a block in place (live())
- * or empty it (clear()) without that failure mode. The measurement that
- * proved the wedge is kept in PROGRESS.md, not here, because it is no longer
- * why this code looks the way it does.
+ * The transcript is MSHTML, and rc_html can replace a block in place
+ * (live()) or empty it (clear()), so the placeholder can be appended and
+ * removed when output arrives.
  *
  * Keeping the indicator out of the transcript is now a deliberate choice, not
  * a rendering constraint: it is transient status, not part of the
@@ -1005,14 +976,13 @@ void MainWindow::renderFrame(rc_frame *f)
 
 
 /* echo_user_block, do_send, do_stop and input_proc (the Enter-sends/
- * Shift+Enter-inserts-a-newline subclass) moved to app/input.cpp -- audit
- * finding 01.59, the last of the §1.2 extraction targets to actually move.
+ * Shift+Enter-inserts-a-newline subclass) live in app/input.cpp.
  * See app/input.h for the seam: `input_blocked`/`input_sent` above are this
  * file's answers to the two policy questions that module does not own, the
  * same shape as app/chatlist.h's confirm/switching/switched.
  *
  * chats_proc (the listbox subclass that posts WM_RC_OPENCHAT on a plain
- * click) moved to app/chatlist.cpp with the rest of the chat list. */
+ * click) lives in app/chatlist.cpp with the rest of the chat list. */
 
 /* ----------------------------------------------------------------- layout */
 
@@ -1058,9 +1028,7 @@ void MainWindow::layout(HWND hwnd)
         if (m_html)
             m_html->move(cx, GUTTER + PAGEBAR_H, cw, ybar - GUTTER - PAGEBAR_H);
         /* The bar positions its own controls -- see app/bar.h -- from its
-         * own descriptor table, which is what used to be the "g_bar_mode ==
-         * BAR_PERM" branch here (audit finding 01.15: a new bar state needed
-         * an edit at this exact spot too). */
+         * own descriptor table, so a new bar state needs no edit here. */
         if (m_bar && m_bar->active())
             m_bar->move(cx, ybar, w - GUTTER);
         if (m_attachments && m_attachments->active())
@@ -1083,7 +1051,7 @@ void MainWindow::layout(HWND hwnd)
 
     /* EVERY CHILD REPAINTS, because after a resize some of them do not.
      *
-     * Measured on the P200 (BACKLOG 44): maximise the window and Send and
+     * Measured on the P200: maximise the window and Send and
      * Stop draw as plain white rectangles, or the permission bar's Allow
      * and Deny draw as empty ones -- while MSAA reports all of them present
      * at their correct rectangles with their correct text, and a click at
@@ -1124,7 +1092,7 @@ void MainWindow::layout(HWND hwnd)
  * SendMessageA/MoveWindow/etc. against the handle becomes a quiet no-op,
  * since the *A functions accept NULL and simply do nothing with it. The log
  * is the only diagnostic on a machine with no console, so this is where the
- * failure has to become visible. See audit finding 01.18. */
+ * failure has to become visible. */
 static void check_child(const char *what, HWND h)
 {
     if (!h)
@@ -1137,11 +1105,9 @@ void MainWindow::createChildren(HWND hwnd, HINSTANCE inst)
     NONCLIENTMETRICSA ncm;
 
     /* The menu bar FIRST, because the toolbar below borrows the Model and
-     * Effort popups that build_menu creates. This used to run from WinMain
-     * after CreateWindowEx returned, which left g_optmenu NULL for the whole
-     * of create_children -- the toolbar took the NULL, kept it, and its two
-     * dropdowns read "(model)"/"(effort)" for the rest of the session while
-     * the menu bar two inches above showed Haiku ticked. SetMenu before the
+     * Effort popups that build_menu creates: built later, the toolbar would
+     * keep a NULL and its two dropdowns would read "(model)"/"(effort)" for
+     * the rest of the session. SetMenu before the
      * window is shown needs no DrawMenuBar. */
     buildMenu(hwnd);
 
@@ -1162,7 +1128,7 @@ void MainWindow::createChildren(HWND hwnd, HINSTANCE inst)
 
     /* THE MARKUP, BEFORE THE VIEW, because the first thing the view does
      * is render a notice and it would otherwise render it through the
-     * fallback. Stage 3 C2.
+     * fallback.
      *
      * A failure here is NOT fatal and is not a reason to refuse the
      * window: this box is updated by hand with COPY and a half-updated
@@ -1218,10 +1184,9 @@ void MainWindow::createChildren(HWND hwnd, HINSTANCE inst)
          * The poll timer is what notices it has finished loading; on_doc
          * arms one too and re-arming is harmless. */
         SetTimer(hwnd, TIMER_HTMLPOLL, 100, NULL);
-        /* Say what the window is about to do. The transcript used to be a
-         * bare grey rectangle until a bridge answered -- and if none ever
-         * did, it stayed that way, with the only sign of trouble a word in
-         * the status bar. This goes through the pre-ready queue and appears
+        /* Say what the window is about to do, so the transcript is not a
+         * bare grey rectangle until a bridge answers. This goes through the
+         * pre-ready queue and appears
          * when the document finishes loading. */
         if (m_cfg->host[0]) {
             char line[160];
@@ -1235,9 +1200,8 @@ void MainWindow::createChildren(HWND hwnd, HINSTANCE inst)
     }
     else {
         /* THE TRANSCRIPT WILL STAY EMPTY, and this is the only chance to
-         * say why. Until stage 3 C4 a failure here meant "wait for the
-         * bridge's DOC frame", so the caller could ignore it; with no DOC
-         * there is nothing else coming, and the three ways to get here are
+         * say why. The bridge sends no document of its own, so there is
+         * nothing else coming, and the three ways to get here are
          * a missing view.css, a program directory that cannot be written
          * (a CD-ROM or a read-only network install) and a full disk.
          *
@@ -1291,8 +1255,8 @@ void MainWindow::createChildren(HWND hwnd, HINSTANCE inst)
     /* The chat list and its Refresh button: created and owned by
      * app/chatlist.cpp now (ChatList::create logs its own check_child
      * failures, and the LBS_NOINTEGRALHEIGHT/WS_CLIPSIBLINGS/
-     * LBS_OWNERDRAWFIXED/no-WS_HSCROLL comment that used to be here moved
-     * with the CreateWindowExA call it explains). g_ui_font/g_ui_font_bold
+     * LBS_OWNERDRAWFIXED/no-WS_HSCROLL comment sits with the
+     * CreateWindowExA call it explains). g_ui_font/g_ui_font_bold
      * are already set above; chats_confirm/chats_switching/chats_switched
      * are this file's answers to the policy questions the chat list does
      * not own -- see the callback comments on ChatList::create in
@@ -1542,7 +1506,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
          * answering No leaves the setting stored and the capability
          * unchanged until the next connection. A tick read from m_cfg would
          * then claim a capability that is not in force, which is exactly
-         * BACKLOG 18's defect: a client showing a mode the bridge refused.
+         * a client showing a mode the bridge refused.
          * m_net->automation is what the refusal path itself consults. */
         CheckMenuItem((HMENU)wp, IDM_SEE,
                       MF_BYCOMMAND |
@@ -1568,7 +1532,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         /* The UI thread owns every posted frame and is the only thing that
          * frees one -- except when PostMessage itself failed, which the reader
          * handles. rc_net_frame_done (net.h) is the two-free-plus-decrement
-         * contract in one call; see audit finding 01.24. */
+         * contract in one call. */
         rc_net_frame_done(m_net, f);
         return 0;
     }
@@ -1579,8 +1543,8 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
          * that stops a live link (an Options change) gets the OLD link's
          * "disconnected" after the NEW one is up. Acted on, it took down
          * the bars, the turn and the menus of the new connection and armed
-         * a retry that killed it -- once a second, until the program was
-         * closed (VM test, 2026-12-03). */
+         * a retry that killed it, once a second, until the program was
+         * closed. */
         if (((rc_state)wp == RC_FAILED || (rc_state)wp == RC_DISCONNECTED)
             && (m_net->state == RC_FAILED
                 || m_net->state == RC_DISCONNECTED)) {
@@ -1664,9 +1628,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         /* All three of the bar's own buttons dispatch through one call now
          * -- see app/bar.h. command() knows which kind is on screen and what
-         * each button means for it (audit finding 01.15: this used to be a
-         * five-non-adjacent-places problem, one of which was this exact
-         * switch). */
+         * each button means for it. */
         case ID_PERM_ALLOW:
         case ID_PERM_ALWAYS:
         case ID_PERM_DENY:
@@ -1741,20 +1703,12 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
             if (!discardDraft("Starting a new session will discard it. "
                               "Continue?"))
                 return 0;
-            /* NO FOLDER IS ASKED FOR. This used to put up a dialog, and
-             * it was the last piece of a design that has been replaced twice
-             * over: a folder is named after the conversation, and the CLI
-             * titles a conversation from its first message, so the prompt
-             * asked the user to invent a name before there was anything to
-             * base it on -- and then to live with it, because at the time it
-             * could not be changed afterwards.
-             *
-             * Both halves of that are now false. The folder is committed at
+            /* NO FOLDER IS ASKED FOR. The CLI titles a conversation from
+             * its first message, so a prompt now would ask for a name before
+             * there is anything to base it on. The folder is committed at
              * the FIRST TOOL CALL and named from the first message, and
              * "Change work directory..." moves an existing one, files and
-             * all. The bridge stopped reading the `folder` header when that
-             * landed, so by the end this dialog was asking a question and
-             * discarding the answer, which is worse than not asking. */
+             * all. The bridge ignores a `folder` header. */
             SetWindowTextA(Window::hwnd(), RC_TITLE "  -  new session...");
             sendFrame("Starting a new conversation", "NEWSESSION",
                     NULL, NULL, 0, NULL, 0);
@@ -1802,9 +1756,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 
         case IDM_PERMS:
             /* The Permissions page: every mode's table, editable, with the
-             * lists behind it. (It used to ask the bridge for a read-only
-             * RULES view; the bridge still answers that for older clients,
-             * and this client's mode tables are its own now.) */
+             * lists behind it. The mode tables are this client's own. */
             rc_options_run(hwnd, m_inst, *m_cfg, m_exeDir, this,
                            RC_OPT_PERMISSIONS);
             return 0;
@@ -1977,9 +1929,9 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
 
         case IDM_SEE:
         case IDM_SCREEN: {
-            /* BACKLOG 19's other half: the setting exists in Options >
-             * Permissions and there was no quick way to reach it, which is
-             * the wrong shape for a capability somebody may want off NOW.
+            /* The setting also lives in Options > Permissions, but that is
+             * the wrong shape for a capability somebody may want off NOW,
+             * so the menu reaches it directly.
              *
              * OFF TAKES EFFECT IMMEDIATELY; on waits for the handshake. That
              * asymmetry is not an oversight, it is the one net.h already
@@ -2015,7 +1967,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         }
 
         case IDM_CLRCACHE: {
-            /* BACKLOG 11a's answer, and the entry's own preference: the
+            /* The entry's own preference: the
              * complaint is "this machine is keeping something I did not ask
              * it to keep", and a menu item answers it without this program
              * ever deciding that a conversation is stale. Nothing here
@@ -2083,8 +2035,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
         /* Ask the container to quit rather than destroying the window here.
          * App then stops the services in reverse order: the connection
          * first, while this window -- which its reader thread posts frames
-         * to -- still exists, and only then the window itself. The network
-         * used to be stopped from inside WM_DESTROY below. */
+         * to -- still exists, and only then the window itself. */
         if (m_app) m_app->quit(0);
         else DestroyWindow(hwnd);
         return 0;
@@ -2263,11 +2214,9 @@ bool MainWindow::filter(MSG &msg)
     /* Accelerators FIRST, and only the keys whose meaning does not depend
      * on focus -- Ctrl+N, Ctrl+M, F5, Ctrl+PgUp/PgDn. See gaston.rc.
      *
-     * Ctrl+N used to be hand-rolled right here with no msg.hwnd filter,
-     * which is the same thing an accelerator does; moving it did not
-     * change what it matches, and a draft of this plan claimed otherwise.
-     * What makes it safe is the confirmation in IDM_NEW, not where the
-     * key is translated. */
+     * Ctrl+N has no msg.hwnd filter, as with any accelerator. What makes
+     * it safe is the confirmation in IDM_NEW, not where the key is
+     * translated. */
     if (m_accel && TranslateAcceleratorA(Window::hwnd(), m_accel, &msg))
         return true;
 
@@ -2322,7 +2271,7 @@ bool MainWindow::filter(MSG &msg)
      * VK_ESCAPE by posting WM_CLOSE to its parent -- it assumes the parent
      * is a dialog that Esc should dismiss. The input box's parent is this
      * window, so one Esc in the input box quit the client mid-turn with
-     * no question asked (measured on the Athlon, 2026-10-03). Nothing in
+     * no question asked. Nothing in
      * the main window gives Esc a meaning besides the bar above. */
     if ((msg.message == WM_KEYDOWN || msg.message == WM_KEYUP
          || msg.message == WM_CHAR) && msg.wParam == VK_ESCAPE

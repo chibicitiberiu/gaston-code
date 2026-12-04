@@ -101,10 +101,9 @@ const char *rc_syncrpc_root(void) { return g_root; }
 
 /* Under the SAME lock as g_root, seventeen lines above, and for the same
  * reason spelled out there: written on the UI thread when options are
- * applied, read on another thread while HELLO's headers are built. It had
- * none of that hardening. Sharing g_root_lock rather than adding a second
- * one keeps the ordering trivially free of deadlock -- there is only ever
- * one lock in this module. See notes/mem-audit F7. */
+ * applied, read on another thread while HELLO's headers are built. Sharing
+ * g_root_lock rather than adding a second one keeps the ordering trivially
+ * free of deadlock -- there is only ever one lock in this module. */
 void rc_syncrpc_set_home(const char *home)
 {
     root_lock_init();
@@ -203,7 +202,7 @@ static void do_scan(rc_net *net, rc_frame *f)
     manifest_ctx *m;
     int n, total = 0;
 
-    /* Reject rather than truncate (BACKLOG 4's convention, form 2): a
+    /* Reject rather than truncate: a
      * shortened id produces a SYNCEND the bridge cannot match against the
      * request it sent, and the pass then waits out its whole budget instead
      * of failing. The refusal CAN name the id, because a frame header value
@@ -353,13 +352,12 @@ static void put_fail(rc_net *net, const char *id, const char *why)
     rc_net_send(net, "SYNCPUTACK", keys, vals, 2, NULL, 0);
 
     /* ONE cleanup for every refusal, whether or not the handle is still open.
-     * There used to be two, and the split was the bug (notes/mem-audit F1):
-     * this one was keyed on the handle being live, do_putend closes the
-     * handle before its compare-and-swap check because the commit needs it
-     * closed, and so every refusal after that point left a fully-written
-     * .gaston-tmp in the user's tree. Not a corner case either -- the whole
-     * point of if_crc is to refuse a push when the user edited the file, so
-     * an edit conflict leaked one every time.
+     * A cleanup keyed on the handle being live would be wrong: do_putend
+     * closes the handle before its compare-and-swap check because the
+     * commit needs it closed, so every refusal after that point would leave
+     * a fully-written .gaston-tmp in the user's tree. Not a corner case
+     * either -- the whole point of if_crc is to refuse a push when the user
+     * edited the file, so an edit conflict would leak one every time.
      *
      * The sink owns the temp by NAME, which is the thing that still exists
      * once the handle is gone, so there is nothing left for the ordering to
@@ -367,22 +365,20 @@ static void put_fail(rc_net *net, const char *id, const char *why)
     if (g_put_sink) g_put_sink->abort(why);
 }
 
-/* 01.26: g_put is exactly the kind of worker-side singleton that finding
- * named -- and looking for what would break it turned up a real bug, not the
- * hypothetical one the finding asked about. A SYNCPUT stream that is cut off
+/* g_put is a worker-side singleton. A SYNCPUT stream that is cut off
  * by a dropped connection (no SYNCPUTEND, no failing WriteFile) leaves
  * g_put.active latched at 1 forever: nothing on the reconnect path ever
  * called put_fail or do_putend for it. do_put's very first check on the next
  * transfer -- any transfer, any id, any file -- is `if (g_put.active)
  * put_fail(..., "busy")`, so one interrupted PUT wedges every PUT after the
- * reconnect for the rest of the process's life. This is the same shape as
- * 01.48 (a singleton that breaks on RECONNECT, not on a second connection).
+ * reconnect for the rest of the process's life: a singleton that breaks on
+ * RECONNECT, not on a second connection.
  *
  * ONLY a flag, set here on the UI thread. g_put.h is a live HANDLE the RPC
  * worker thread can be mid-WriteFile on; closing it from here would be a new
  * race worse than the bug (this file has no lock protecting g_put, and one
  * is not worth adding for a rare event -- see g_running/g_cancel for the
- * same "cross-thread flag, no lock" idiom already shipped in rpc.c/exec.c).
+ * same "cross-thread flag, no lock" idiom in rpc.cpp and exec/execjob.cpp).
  * do_put's own off==0 branch -- the only place that already runs on the
  * worker thread before touching g_put for a new transfer -- does the actual
  * cleanup the next time a PUT arrives. */
@@ -408,7 +404,7 @@ static void do_put(rc_net *net, rc_frame *f)
          * SHAPED ack and treats it as the reason lane-specific ack types
          * exist; a frame answered with nothing at all is worse and was the
          * one case nothing logged. There is no id to answer to, so a log
-         * line is all that is available. (audit 01.37) */
+         * line is all that is available. */
         rc_log("%s: frame carries no id -- dropped, and the bridge will wait "
                "out its timeout", f->type);
         return;

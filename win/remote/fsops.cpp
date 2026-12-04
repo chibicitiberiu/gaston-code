@@ -47,8 +47,7 @@ bool FsOps::cancel(const char *id)
 {
     /* A GET needs nothing done to it: its next DATA goes through the
      * Responder, the gate refuses it, and the pump stops at the chunk
-     * boundary -- which is PUMP_CONSUMER_STOPPED doing the job BACKLOG 6
-     * named it for.
+     * boundary -- which is what PUMP_CONSUMER_STOPPED is for.
      *
      * A PUT does. It is not one frame, so there is no handler in flight to
      * refuse anything: the sink is sitting open with a temp beside somebody
@@ -332,8 +331,7 @@ void FsOps::drives(Responder &r, rc_frame *f)
      * critical-error handler -- a modal dialog on somebody's screen, raised
      * by a read-only call, blocking this thread until it is dismissed.
      *
-     * probe=0 (the default -- BACKLOG 20) is also why that dialog is the
-     * rarer case now: a removable or a CD-ROM is not asked for its volume
+     * probe=0 (the default) is also why that dialog is the rare case: a removable or a CD-ROM is not asked for its volume
      * label or its free space at all unless the caller sets probe=1, so
      * there is usually nothing left to trip the handler on A:. SEM_FAIL-
      * CRITICALERRORS stays in enumerateDrives regardless, because `probe=1`
@@ -518,9 +516,9 @@ void FsOps::abortPut(const char *why)
 
 /* A character no FAT name can hold. Win98's CreateFileA does not answer
  * ERROR_INVALID_NAME for these the way NT does, so the temp-file classifier
- * below fell to its default: a name with `?` in it -- what a codepage the
- * name did not fit in leaves behind -- came back `readonly` (measured on the
- * Athlon, 2026-10-03). Named here, before anything is opened. */
+ * below falls to its default: a name with `?` in it -- what a codepage the
+ * name did not fit in leaves behind -- comes back `readonly` (measured on
+ * the Athlon). Named here, before anything is opened. */
 static bool hasIllegalNameChar(const char *path)
 {
     const char *p;

@@ -163,10 +163,9 @@ static void do_fsput(rc_net *net, rc_frame *f)
             put_fail(net, id, "too_long");
             return;
         }
-        /* The id gets the same test the path above already had, which it did
-         * not until 2026-10-13: a truncated id produces a PUTACK the bridge
-         * cannot match, and put_fail can name the whole id because a header
-         * value holds RC_MAX_VAL bytes. BACKLOG 4's convention, form 2. */
+        /* The id gets the same test the path above has: a truncated id
+         * produces a PUTACK the bridge cannot match, and put_fail can name
+         * the whole id because a header value holds RC_MAX_VAL bytes. */
         if (!rc_strf(g_put.id, sizeof(g_put.id), "%s", id ? id : "")) {
             put_fail(net, id, "bad_id");
             return;
@@ -528,7 +527,7 @@ public:
          * questions: a mounted CD has zero bytes free and is not an empty
          * drive. Without this the caller has to guess, and it guesses wrong
          * for every disc. A third spelling, "unknown", is what a removable
-         * or a CD-ROM gets when FSDRIVES ran with probe=0 (BACKLOG 20) --
+         * or a CD-ROM gets when FSDRIVES ran with probe=0 --
          * nobody looked, which is not the same fact as "0". */
         keys[7] = "media";
         switch (info.media)
@@ -568,7 +567,7 @@ static void do_fsdrives(rc_net *net, rc_frame *f)
     }
     {
         DriveRows rows(net, id);
-        /* probe=0 by default (BACKLOG 20): a removable or a CD-ROM is not
+        /* probe=0 by default: a removable or a CD-ROM is not
          * asked for its volume label or free space unless the caller sets
          * probe=1. The letter and the type are unconditional either way. */
         enumerateDrives(rows, probe);

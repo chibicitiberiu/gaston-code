@@ -50,7 +50,7 @@ bool IniFile::fail(const char *section, const char *key, const char *why)
 /* TWO PROBES, DELIBERATELY, AND NOT ONE SENTINEL.
  *
  * This asked once with a default of "\001absent\001" and said "absent" when that
- * string came back. MEASURED WRONG ON THE REAL MACHINE, 2026-10-01: a
+ * string came back. MEASURED WRONG ON THE REAL MACHINE: a
  * gremote.ini with no [machine] section at all made gremote refuse to start with
  * `[machine] prevent_sleep: must be 0 or 1`, and rolled itself back. That
  * message can only come from getInt() failing, and with the key absent the only

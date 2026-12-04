@@ -6,8 +6,8 @@
 
 /* Never these, and there is NO force escape.
  *
- * `REMOTE.md:344` lets KILL take Explorer with `force=1`; injection has no
- * equivalent, because a bad kill is immediate and visible while a bad
+ * KILL also refuses Explorer regardless of `force`, but a bad kill is
+ * immediate and visible while a bad
  * injection shows up later and belongs to the host. Killing the first four
  * hangs 9x. Explorer is here because we have actually crashed it. */
 static const char *const RC_NO_INJECT[] =

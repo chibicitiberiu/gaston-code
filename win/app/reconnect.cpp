@@ -88,10 +88,9 @@ void Reconnector::tryConnect()
              * unescaped user-supplied text going into the document. */
             if (m_html) m_html->notice(msg);
             /* The example address from the shipped ini connects to nothing
-             * on purpose -- and a first-time user who skipped the edit saw
-             * only "Cannot reach 192.168.1.2", retrying forever, with
-             * nothing saying that address was never theirs (found on a
-             * scratch install, 2026-12-03). */
+             * on purpose -- and a first-time user who skipped the edit would
+             * see only "Cannot reach 192.168.1.2", retrying forever, with
+             * nothing saying that address was never theirs. */
             if (configHostIsExample(*m_cfg)) {
                 rc_log("connect: host is still the example from the "
                        "shipped gaston.ini");
@@ -123,8 +122,7 @@ void Reconnector::onConnected()
     m_backoffMs = 1000;
     m_retryNoted = false;
     /* A retry armed by a disconnect that this connection has replaced. Left
-     * running, it fires on the live link and tears it down (VM test,
-     * 2026-12-03: 172 connections in a row after one Options change). */
+     * running, it fires on the live link and tears it down, over and over. */
     KillTimer(m_hwnd, TIMER_RECONNECT);
 }
 

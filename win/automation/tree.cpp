@@ -215,7 +215,7 @@ void TreeWalker::fill(Node &n, HWND h, const WalkOptions &opt,
     /* A Static that shows a picture has no text: its "text" is the resource
      * reference it was created with, 0xFF 0xFF and a 16-bit ordinal, which
      * reached the tree as three bytes of junk on a message box's icon
-     * (measured on the Athlon, 2026-10-03). Not asked, so not reported. */
+     * (measured on the Athlon). Not asked, so not reported. */
     if (lstrcmpiA(n.cls, "Static") == 0)
     {
         DWORD kind = n.style & SS_TYPEMASK;

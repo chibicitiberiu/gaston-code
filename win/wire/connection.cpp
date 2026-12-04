@@ -535,8 +535,8 @@ bool Connection::connect(const char *host, int port)
     /* BOUNDED, because this runs on the UI thread (Reconnector's timer).
      *
      * A blocking connect to an address nobody answers waits out Winsock's
-     * SYN retries -- about thirty seconds, measured on a scratch guest
-     * 2026-12-03 -- and the window does not paint, its menus do not open,
+     * SYN retries -- about thirty seconds, measured on a scratch guest --
+     * and the window does not paint, its menus do not open,
      * and the Options dialog that would fix the address cannot be reached.
      * With a 15s backoff between attempts that is a client frozen two
      * thirds of the time whenever the bridge's machine is off.
@@ -545,7 +545,7 @@ bool Connection::connect(const char *host, int port)
      * before anything else sees the socket -- the reader and sender assume
      * it. A host that is reachable answers a SYN in well under a second on
      * any link this runs over. Winsock 1.1 only; nothing here is NT-only.
-     * Not yet asynchronous: BACKLOG 49. */
+     * Not asynchronous. */
     unsigned long nonblock = 1;
     ioctlsocket(m_sock.get(), FIONBIO, &nonblock);
     int err = 0;
@@ -970,14 +970,14 @@ int Connection::send(const char *type, const char *const *keys,
             }
         }
 
-        /* THE CONNECTION'S OWN build buffer, under its own lock. It was a
-         * function static -- 66,560 bytes committed at load, the largest
-         * static in the image, and shared by every Connection while each
-         * locked only itself, which two live connections would have raced
-         * over. Per connection it is heap, made by connect() and only while
+        /* THE CONNECTION'S OWN build buffer, under its own lock. A function
+         * static would commit 66,560 bytes at load, the largest static in
+         * the image, shared by every Connection while each locked only
+         * itself, which two live connections would race over. Per
+         * connection it is heap, made by connect() and only while
          * a link exists. The largest frame actually built is SYNCENT at
          * 63,488 plus headers, so the + 1024 of slack is about 1020 bytes
-         * more than is ever used; BACKLOG.md 2 owns trimming it. */
+         * more than is ever used. */
         char *build = m_build.get();
         int total = rc_frame_build(build, BUILD_CAP, type, useKeys,
                                    useVals, useNkv, sendBody, sendLen);
@@ -1100,7 +1100,7 @@ void Connection::signalStop()
     if (m_room.valid())
         SetEvent(m_room.get());
 
-    /* FIN NOW, CLOSE LATER -- and the gap between those is finding 01.52.
+    /* FIN NOW, CLOSE LATER -- and the gap between those is the hazard.
      *
      * The socket is read and written by three threads with no lock: the
      * reader in recvExact, the sender in its write loop, and the owner. The
@@ -1199,7 +1199,7 @@ bool Connection::release(bool othersGone)
         }
     }
 
-    /* The codec, in halves (notes/mem-audit F3): the inflate stream and its
+    /* The codec, in halves: the inflate stream and its
      * 128KB scratch are touched only by the READER; the deflate half by
      * whoever sends. */
     if (m_codec)

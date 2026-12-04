@@ -107,8 +107,7 @@ public:
 
     /* Turn this source off for good, and release oleacc with it.
      *
-     * For `[ui] msaa=0` in GREMOTE.INI, which until 2026-10-11 was parsed,
-     * logged and acted on by nothing (BACKLOG 29). It is a method rather
+     * For `[ui] msaa=0` in GREMOTE.INI. It is a method rather
      * than a constructor argument because `UiContext` holds a MsaaSource BY
      * VALUE and its own constructor takes none -- adding one there would
      * ripple into four exes to pass a flag that only gremote has.

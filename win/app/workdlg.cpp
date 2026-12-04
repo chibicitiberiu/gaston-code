@@ -130,7 +130,7 @@ void head(Tmpl &t, WORD count, short cx, short cy, const char *title)
  * idiom the transfer code uses and the only one that works without a thread.
  * No thread on purpose: this machine has 28KB free after a turn.
  *
- * But NOT a general message pump, and that is the whole of finding 01.9.
+ * But NOT a general message pump.
  *
  * `PeekMessageA(&m, NULL, ...)` retrieves messages for the whole THREAD, not
  * just this dialog, and `EnableWindow(parent, FALSE)` does not suppress
@@ -250,8 +250,7 @@ HWND progress_open(HWND parent, HINSTANCE inst, Progress *p)
     /* The bar replaces the placeholder STATIC rather than being one of the
      * template's items: PROGRESS_CLASS is not a predefined dialog class, and
      * naming it in the template would need the class string inline. This is
-     * shorter and it is the ICC_PROGRESS_CLASS registration in WinMain
-     * finally being used for something. */
+     * shorter and it uses the ICC_PROGRESS_CLASS registration in WinMain. */
     {
         HWND ph = GetDlgItem(p->dlg, ID_PBAR);
         RECT r;
@@ -790,7 +789,7 @@ bool runWorkDirDialog(HWND parent, HINSTANCE inst, const char *current,
              * template plus "%s\\%s" guaranteed truncation for any deep
              * destination -- cutting the one sentence that tells the user
              * where 40 replaced files went, which is the recovery
-             * instruction. (audit 01.37) */
+             * instruction. */
             char tail[MAX_PATH + 160];
             tail[0] = '\0';
             if (mode == RC_WORK_MERGE)

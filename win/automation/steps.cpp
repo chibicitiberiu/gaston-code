@@ -477,13 +477,12 @@ bool StepRunner::keyboardTargetOk(const Step &s, DWORD budget, StepReport &r)
     for (HWND h = Input::rootOf(fg); h; h = GetWindow(h, GW_OWNER))
         if (h == m_expectTop)
         {
-            /* AND THE FOCUS INSIDE IT, which until 2026-10-11 nothing did.
-             * `in` resolved a control and then only checked that the
-             * control's WINDOW was in front; the keystrokes went to
-             * whichever child already had the keyboard focus. With the
+            /* AND THE FOCUS INSIDE IT. Checking only that the control's
+             * WINDOW is in front is not enough: the keystrokes go to
+             * whichever child already has the keyboard focus. With the
              * client in front and its focus on the transcript view, a step
-             * list typed a whole prompt into nothing and reported `ok`
-             * (BACKLOG 33) -- which is the one outcome `typeText`'s
+             * list would type a whole prompt into nothing and report `ok`
+             * -- which is the one outcome `typeText`'s
              * two-pass validation exists to prevent, arriving by a
              * different door. Reported as a failure when it does not take,
              * because the alternative is the silence that hid it. */
@@ -549,8 +548,8 @@ bool StepRunner::doWait(const Step &s, DWORD budget, StepReport &r)
          * next -- the Save As dialog after Ctrl+S -- BUT ONLY IF IT IS IN
          * FRONT. A menu or a tooltip is a window that never takes the
          * foreground: its owner keeps it, keystrokes reach the menu through
-         * the owner, and making the menu the expected window refused the
-         * Escape meant to close it (measured on the VM, 2026-10-02). */
+         * the owner, and making the menu the expected window would refuse
+         * the Escape meant to close it (measured on the VM). */
         if (s.kind != STEP_WAITGONE && rep.haveNode && rep.node.hwnd)
         {
             HWND top = Input::rootOf(rep.node.hwnd);
@@ -690,8 +689,7 @@ static const char *frameArea(LRESULT ht)
 /* WHAT A POINTER STEP LANDED ON: the top-level window, the control under
  * the point when that is not the window itself, and the part of the frame
  * when the point is on one. The top-level alone said "Notepad" for a drag
- * that started on Notepad's MENU BAR -- a live session's guessed pixels
- * (2026-10-02) -- and the agent, told every step was ok, reported text it
+ * that started on Notepad's MENU BAR -- and the agent, told every step was ok, reported text it
  * had never typed. Saying "menu bar" is what lets it notice. */
 static void hitAt(int x, int y, char *out, unsigned cap)
 {

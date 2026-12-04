@@ -59,7 +59,7 @@ static HANDLE g_watch = INVALID_HANDLE_VALUE;
 static DWORD  g_last_poll;
 static DWORD  g_dirty_at;
 /* This module's own copy, pushed by rc_rpc_set_sync_root -- see the comment
- * there (audit finding 01.25) for why this is not rc_syncrpc_root(). */
+ * there for why this is not rc_syncrpc_root(). */
 static char   g_sync_root[MAX_PATH];
 /* What the watcher is actually watching. Compared against g_sync_root on the
  * worker thread, which is the only thread allowed to touch g_watch. */
@@ -110,8 +110,8 @@ static void cancel_running(const char *id);
  *
  * The dispatch itself is a switch on the frame's LANE (frameproto.h), not on
  * its type: which lane a type belongs to is the lane table's job, so this
- * function does not grow a new branch every time Phase 6 adds a tool. A lane
- * with more than one member -- IMMEDIATE, once list_windows exists -- still
+ * function does not grow a new branch every time a tool is added. A lane
+ * with more than one member -- IMMEDIATE -- still
  * needs its own dispatch inside that case, the same way this one does for
  * EXECKILL today; the table only spares this function from also having to
  * know which TYPES map to which LANE. */
@@ -129,8 +129,8 @@ int rc_rpc_route(rc_frame *f, volatile LONG *running)
          * ExecJob::cancel is built to be called from another thread. */
         if (strcmp(f->type, "EXECKILL") == 0) {
             /* The id is required and compared: a late EXECKILL for a command
-             * that already finished used to kill whatever had started since
-             * (BACKLOG 9, audit 01.41). The bridge always sends one. */
+             * that already finished would kill whatever had started since.
+             * The bridge always sends one. */
             const char *kid = rc_frame_get(f, "id");
             if (kid) cancel_job(kid);
             else rc_log("rpc: EXECKILL with no id -- ignored");
@@ -231,11 +231,10 @@ static void rpc_maybe_nudge(void)
      * handled STAT since the beginning.
      *
      * The speed is bytes over the time spent RECEIVING large frames (see
-     * Connection::takeLinkSample), not traffic over wall time. The old
-     * figure was every byte since the last sample over thirty seconds, so
-     * a quiet LAN that carried two pings reported "7 B/s" and the bridge,
-     * whose slow-link line is 250KB/s, treated a 100Mbit link as a modem
-     * (measured on the Athlon, 2026-10-03). Nothing large arrived, nothing
+     * Connection::takeLinkSample), not traffic over wall time: every byte
+     * over thirty seconds on a quiet LAN that carried two pings would report
+     * "7 B/s" and the bridge, whose slow-link line is 250KB/s, would treat
+     * a 100Mbit link as a modem. Nothing large arrived, nothing
      * is said: the bridge keeps what it last heard. */
     {
         unsigned long link_bytes = 0, link_us = 0;
@@ -607,7 +606,7 @@ static void reject_busy(rc_frame *f)
          * SHAPED ack and treats it as the reason lane-specific ack types
          * exist; a frame answered with nothing at all is worse and was the
          * one case nothing logged. There is no id to answer to, so a log
-         * line is all that is available. (audit 01.37) */
+         * line is all that is available. */
         rc_log("%s: frame carries no id -- dropped, and the bridge will wait "
                "out its timeout", f->type);
         return;
@@ -716,7 +715,7 @@ static unsigned rpc_thread_body(void *arg)
      *
      * Fixed in net.cpp, not here: rc_net_stop now stops and JOINS the worker
      * while the link is still usable, and only then stops the Connection and
-     * closes the socket (finding 01.51). Measured on the real machine rather than
+     * closes the socket. Measured on the real machine rather than
      * argued -- 600 queued SYNCGETs, close the app mid-flight: before the
      * change the link dropped with the queue unanswered and zero busy acks
      * on the wire; after it, exactly RPC_SYNCQ_MAX of them arrive just before
@@ -779,8 +778,8 @@ int rc_rpc_start(rc_net *net)
      * connection is still alive, and every send the worker makes goes through
      * g_net. Setting it after the early return left a reconnect running
      * against the stale pointer from the first connection -- today harmless
-     * only because main.c keeps a single rc_net at a fixed address (01.26),
-     * which will not stay true once more than one connection can exist. */
+     * only because the client keeps a single rc_net at a fixed address,
+     * which would stop being true with more than one connection. */
     g_net = net;
     /* AND g_running, for the same reason and on the same early return.
      *
@@ -858,7 +857,7 @@ static void reject_sync_busy(rc_frame *f)
          * SHAPED ack and treats it as the reason lane-specific ack types
          * exist; a frame answered with nothing at all is worse and was the
          * one case nothing logged. There is no id to answer to, so a log
-         * line is all that is available. (audit 01.37) */
+         * line is all that is available. */
         rc_log("%s: frame carries no id -- dropped, and the bridge will wait "
                "out its timeout", f->type);
         return;

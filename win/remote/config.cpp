@@ -149,10 +149,8 @@ bool ServerConfigStore::load(ServerConfig *cfg, ExecConfig *exec,
                      100, 600000, &ui->stepMs);
 
     /* ONLY WHEN THE FILE IS NOT THERE AT ALL, and a new key is NOT backfilled
-     * into one that is. That distinction was tested the hard way on 2026-10-01,
-     * when prevent_sleep shipped and the real machine refused to start on its
-     * own installed ini (core/inifile.cpp, has()), and it is worth stating now
-     * that the question has been asked.
+     * into one that is. A new key shipped once and the real machine refused
+     * to start on its own installed ini (core/inifile.cpp, has()).
      *
      * Writing the missing key would make it discoverable to somebody holding
      * EDIT.COM, which is a real benefit and is not enough. Startup is a read

@@ -33,20 +33,19 @@
 
 #include "view/render.h"
 
-/* The CSS classes this side emits. They are defined by the BRIDGE's
- * stylesheet (bridge/view/html.py), which the guest receives whole in the DOC
- * frame -- so these three names are a contract between two files in two
- * languages with nothing linking them. Renaming one on the bridge silently
- * unstyles the guest's blocks: no error, no log line, just plain text where
- * there used to be a coloured box.
+/* The CSS classes this side emits. They are defined by win/resources/view.css,
+ * so these names are a contract between a C++ header and a stylesheet with
+ * nothing linking them. Renaming one on either side silently unstyles the
+ * guest's blocks: no error, no log line, just plain text where there should
+ * be a coloured box.
  *
  * Named here so there is something for a test to compare against, and
- * tests/python/test_guest_css.py asserts every one of them exists in the
- * stylesheet the bridge actually sends. */
-/* The two container ids the guest looks up in the document the bridge
- * sends. Same kind of contract as the classes below and the same failure:
- * the bridge writes <div id="t"> and <div id="l"> into its SKELETON, the
- * guest finds them by literal, and nothing links the two. A typo on either
+ * tests/python/meta/test_guest_css.py asserts every one of them exists in
+ * the stylesheet. */
+/* The two container ids the guest looks up in the document it composes.
+ * Same kind of contract as the classes below and the same failure: the
+ * skeleton holds <div id="t"> and <div id="l">, the code finds them by
+ * literal, and nothing links the two. A typo on either
  * side does not error -- find_id returns NULL, every append goes nowhere,
  * and the transcript is simply blank forever.
  *
@@ -55,13 +54,8 @@
 #define RC_SLOT_DONE   "t"
 #define RC_SLOT_LIVE   "l"
 /* The status line under both. OPTIONAL, unlike the other two, and the
- * reason is now historical: the bridge's DOC used to be authoritative and
- * could be an older build than this guest, so insisting on #s would have
- * meant refusing to render a transcript at all against an older bridge.
- * Stage 3 C4 killed DOC and the guest writes its own skeleton, so the two
- * cannot disagree any more. Still optional, because a missing status line
- * is a cosmetic loss where a missing #t is a dead transcript, and that
- * argument never depended on the first one. See rc_html::poll. */
+ * reason is that a missing status line is a cosmetic loss where a missing
+ * #t is a dead transcript. See rc_html::poll. */
 #define RC_SLOT_STATUS "s"
 
 #define RC_CSS_STATUS  "status"
@@ -116,47 +110,33 @@ public:
 
     /* `doc` is the whole skeleton with the stylesheet inlined.
      *
-     * ONE CALLER from stage 3 C4: boot_local, which composes it from
-     * win/resources/view.css. It took the bridge's DOC frame until then,
-     * and the re-navigation logic below exists because that frame arrived
-     * on every connect -- identical content had to be a no-op or a
-     * reconnect would throw the transcript away.
-     *
-     * That path is gone and the logic is kept anyway, because it is what
-     * makes it safe to call this more than once, and because a CSS edit
-     * landing on a reconnect was the one thing DOC bought that nothing
-     * replaces: an edit now lands on the next START.
+     * ONE CALLER: boot_local, which composes it from win/resources/view.css.
+     * Identical content is a no-op and different content re-navigates, so
+     * it is safe to call more than once; a CSS edit lands on the next
+     * START.
      *
      * FALSE if the document could not be installed, and the reason is in
-     * `bootErr` for boot_local to hand its caller. This used to be void,
-     * because a failure here only meant waiting for the bridge's DOC to
-     * arrive instead; with no DOC there is nothing else coming, so a
-     * read-only program directory is a permanently blank transcript and
-     * the person at the keyboard has to be told which directory. */
+     * `bootErr` for boot_local to hand its caller. Nothing else will
+     * install a document, so a read-only program directory is a permanently
+     * blank transcript and the person at the keyboard has to be told which
+     * directory. */
     bool set_document(const char *doc);
 
     /* Compose the document from win/resources/view.css, beside the exe, and
      * install it. Non-zero if that worked.
      *
-     * THE ONLY WAY A DOCUMENT IS EVER INSTALLED, since stage 3 C4 deleted
-     * the DOC frame. Before that this was the cold start and the bridge's
-     * frame won at runtime, so returning 0 meant "wait for the bridge" and
-     * the caller could ignore it. Now 0 means the transcript will stay a
-     * bare grey rectangle for the rest of the session, which is a thing to
-     * say out loud: `err` gets the reason, naming the file or directory,
+     * THE ONLY WAY A DOCUMENT IS EVER INSTALLED. 0 means the transcript
+     * will stay a bare grey rectangle for the rest of the session, which is
+     * a thing to say out loud: `err` gets the reason, naming the file or directory,
      * for the status bar and a message box. */
     int  boot_local(char *err, unsigned errCap);
 
     /* --- what the transcript can be told ---------------------------------
      *
-     * These own their markup and their scroll policy, which the CALL SITES
-     * used to own between them. Nine of them, three different markup
-     * conventions, and two -- the bridge's ERROR frame and the reconnect
-     * message -- pushed raw text with no escaping at all, so a '<' in a
-     * bridge message or a hostname ended the document early. Scroll was
-     * decided per site: two scrolled always, one conditionally, six never,
-     * and `autoscroll` was read from the INI, written back, round-trip-tested
-     * by inicheck.exe, and consulted by nothing.
+     * These own their markup and their scroll policy, so no call site
+     * escapes text or decides scrolling for itself: a '<' in a bridge
+     * message or a hostname must not end the document early, and the
+     * `autoscroll` setting applies uniformly.
      *
      * Text arguments are PLAIN TEXT and are escaped here. `block` is the
      * exception and takes finished markup, because the bridge renders the
@@ -170,8 +150,8 @@ public:
     void settle_pending();
 
     /* Collapse the permission block that is on screen, once it has been
-     * answered. A long session used to be mostly amber: every approval
-     * stayed a full argument table forever. Called on PERMEND.
+     * answered, so a long session is not mostly full argument tables.
+     * Called on PERMEND.
      *
      * The LIVE view only. Paging back to a sealed page re-renders what the
      * paginator holds, which is the original block with its table -- that is
@@ -180,7 +160,7 @@ public:
     void settle_perm();
     void block(const char *html);          /* finished markup, guest-made */
 
-    /* --- what the bridge actually sends, from stage 3 ---------------------
+    /* --- what the bridge actually sends -----------------------------------
      *
      * A frame body of zero or more WHOLE records. `records` renders and
      * inserts them ONE AT A TIME, which is the memory mitigation rather
@@ -196,7 +176,7 @@ public:
      * `wrapcol` is the column a literal block's long lines break at. The
      * view passes its own window's; export passes a fixed one. It is a
      * parameter rather than a setting because the two differ and because
-     * the bridge no longer knows it. */
+     * the bridge does not know it. */
     void records(const char *rec, unsigned len, unsigned wrapcol);
     void live_records(const char *rec, unsigned len, unsigned wrapcol);
 
@@ -208,7 +188,7 @@ public:
 
     /* --- what the live path costs, per turn -------------------------------
      *
-     * Stage 3 moves rendering from the bridge onto this machine, and the live
+     * Rendering happens on this machine, and the live
      * path is where that is expensive: the bridge re-sends the whole open
      * block on every flush (see above), so the guest redoes the work ten
      * times a second for the length of an answer. Whether that fits is a
@@ -257,10 +237,9 @@ private:
     void renavigate();
     void append(const char *frag);
     /* One of the blocks the GUEST composes, escaped here and wrapped in
-     * its template from view.tpl. Replaced say()/say_id(), which took a
-     * class name and built the <div> with rc_strf -- the markup is in the
-     * template file with every other block's now, and the class name is
-     * no longer repeated in two languages.
+     * its template from view.tpl. The markup is in the template file with
+     * every other block's, so the class name is not repeated in two
+     * languages.
      *
      * The ESCAPING is still this side's and deliberately not the record
      * path's: see rc_wrap_local in win/view/render.h. */

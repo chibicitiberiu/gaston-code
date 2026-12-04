@@ -73,15 +73,14 @@ bool Input::isOurs(HWND target)
 bool Input::focusChild(HWND target)
 {
     /* THE KEYBOARD FOCUS INSIDE A WINDOW, which is not the same thing as the
-     * window being in front -- and the difference has now cost two callers.
+     * window being in front.
      *
-     * `typeText` learned it on 2026-10-02: typing into an edit box by name
-     * left the box empty and reported success, because the window came
-     * forward and the keystrokes went to whichever child already had focus
-     * (research/measurements/keys-named-p200-20261002.txt). The step runner's
-     * `type ... in:` path had the same hole until 2026-10-11, found when a
-     * step list reported ok and typed nothing anywhere (BACKLOG 33). It is
-     * one function now so the next caller inherits the fix.
+     * Typing into an edit box by name leaves the box empty and reports
+     * success if only the window comes forward: the keystrokes go to
+     * whichever child already had focus
+     * (research/measurements/keys-named-p200-20261002.txt). Both `typeText`
+     * and the step runner's `type ... in:` path need it, so it is one
+     * function and the next caller inherits it.
      *
      * Returns whether the focus actually moved. The answer is only readable
      * WHILE ATTACHED -- GetFocus reports for the calling thread's input
@@ -120,7 +119,7 @@ InputResult Input::focus(HWND target)
 
     /* ASKED FIRST, before any attach. Attaching this thread's input to a
      * hung one's can stall it with it: a focus step on a wedged window
-     * left gremote's ui lane unable to stop (VM test, sync B6). WM_NULL
+     * leaves gremote's ui lane unable to stop. WM_NULL
      * with SMTO_ABORTIFHUNG answers at once for a thread 9x already knows
      * is hung, and within a second for one that is merely slow. */
     {
@@ -136,14 +135,14 @@ InputResult Input::focus(HWND target)
 
     /* THE KEYBOARD FOCUS INSIDE THE WINDOW, not just the window.
      *
-     * `SetFocus` used to run only in the fallback below -- when the window
-     * refused to come forward -- so on the ordinary path a named CHILD control
-     * never got focus, and the keystrokes went to whichever child already had
-     * it. `typeText` then returned INPUT_OK for a control it had not typed
-     * into. Measured on real hardware 2026-10-02: typing into an edit box by
-     * name left the box empty and reported success, and the same call after a
-     * click worked -- which is why the one live session that hit this got away
-     * with it (research/measurements/keys-named-p200-20261002.txt).
+     * `SetFocus` must not run only in the fallback below -- when the window
+     * refuses to come forward -- or on the ordinary path a named CHILD
+     * control never gets focus, and the keystrokes go to whichever child
+     * already had it, while `typeText` returns INPUT_OK for a control it had
+     * not typed into. Measured on real hardware: typing into an edit box by
+     * name left the box empty and reported success, and the same call after
+     * a click worked
+     * (research/measurements/keys-named-p200-20261002.txt).
      *
      * Only when the target IS a child: for a top-level window
      * SetForegroundWindow already did it, and attaching to another thread's
@@ -170,10 +169,10 @@ InputResult Input::focus(HWND target)
     /* STILL NOT: the foreground lock. A program that started a moment ago
      * holds the front against everybody for SPI_GETFOREGROUNDLOCKTIMEOUT
      * after the last input, and the plain call and the attach both lose to
-     * it -- measured on the VM 2026-10-02: `focus Notepad` refused with
+     * it -- measured on the VM: `focus Notepad` refused with
      * not_foreground right after Calculator launched, and the same call
-     * minutes later succeeded. The 2026-09-27 focus measurement found this
-     * step redundant because nothing had just started. Relaxed for this one
+     * minutes later succeeded. It is redundant when nothing has just
+     * started. Relaxed for this one
      * call and put back: leaving it at 0 is a change to somebody's machine
      * that outlives us. */
     if (GetForegroundWindow() != top)
@@ -244,7 +243,7 @@ InputResult Input::clickAt(HWND expect, int x, int y, bool checkOnly)
             /* Covered. Raise it and look again, because a person clicking
              * this control would have raised the window by clicking it --
              * refusing here told the caller to "bring the window forward
-             * first" and there was nothing that could (BACKLOG 16).
+             * first" and there would be nothing that could.
              *
              * Only when covered, not on every click: an uncovered window is
              * activated by the click itself, and a foreground change nobody
@@ -350,18 +349,15 @@ InputResult Input::pressKey(HWND target, int vk)
 
 /* --- named keys in square brackets ---------------------------------------
  *
- * WHY THIS EXISTS. `typeText` used to be characters and nothing else, while
- * the tool that calls it advertised "plain characters plus Tab, Enter, Escape
- * and the arrow keys" -- and an arrow key is not a character, so there was no
- * way to express one. An agent asked to clear a text box reached for the
- * obvious thing, `[Delete][Delete][Delete][Delete]Tiberiu`, and got
- * `John[Delete][Delete][D` in the box and "Typed 39 characters" as the reply
- * (live session, 2026-10-02). It did exactly what it was told and the reply
- * was true; neither helped.
+ * WHY THIS EXISTS. An arrow key is not a character, so plain text cannot
+ * express one. An agent asked to clear a text box reaches for the obvious
+ * thing, `[Delete][Delete][Delete][Delete]Name`, and without this gets
+ * `John[Delete][Delete][D` in the box and "Typed 39 characters" as the
+ * reply: it did exactly what it was told and the reply was true, and
+ * neither helped.
  *
  * `[` AS THE BRACKET, not `{` as SendKeys uses, because `[` is what a model
- * actually reaches for unprompted -- that is where the measurement above came
- * from. `{Name}` is accepted as well for the same reason in reverse: SendKeys
+ * actually reaches for unprompted. `{Name}` is accepted as well for the same reason in reverse: SendKeys
  * is the convention most likely to have been learned. `[[` is a literal `[`.
  */
 
@@ -408,7 +404,7 @@ static const KeyName KEY_NAMES[] = {
     { "f4",  VK_F4 },  { "f5",  VK_F5 },  { "f6",  VK_F6 },
     { "f7",  VK_F7 },  { "f8",  VK_F8 },  { "f9",  VK_F9 },
     { "f10", VK_F10 }, { "f11", VK_F11 }, { "f12", VK_F12 },
-    /* KEYS_V1's additions (2026-10-02), for the `input` step list: holding
+    /* KEYS_V1's additions, for the `input` step list: holding
      * modifiers on their own, the right-hand sides, the keypad and the keys
      * a chord rarely names but a person sometimes needs. */
     { "f13", VK_F13 }, { "f14", VK_F14 }, { "f15", VK_F15 },
@@ -541,7 +537,7 @@ static unsigned parseKeyToken(const char *p, int &vk, int &mods)
  * pumped while a long string was sent, and past about 220-250 characters
  * delivery STOPPED: the rest of the string and every key after it were
  * dropped, while every keybd_event "succeeded" and the step said all of
- * them were sent (measured on the Athlon, 2026-10-03, into Notepad and into
+ * them were sent (measured on the Athlon, into Notepad and into
  * Gaston's own input box). It was not the rate -- typing at half speed
  * stopped at the same place -- and the same string cut into 50-character
  * steps with a `wait` between them, which pumps, arrived whole.

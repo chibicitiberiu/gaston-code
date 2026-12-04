@@ -129,7 +129,7 @@ void do_ini(scan *s, const char *ini, bool required)
     if (GetFileAttributesA(ini) == 0xFFFFFFFF) {
         /* The shipped one is logged: without it the bridge hears of no
          * shell and runs every command bare -- a client copied without its
-         * INI (BACKLOG 17). The user's own is optional. */
+         * INI. The user's own is optional. */
         if (required)
             rc_log("tooldet: %s not found; no tool, and no shell, will be "
                    "reported", ini);
@@ -204,8 +204,7 @@ int rc_tooldet_run(const char *exe_dir, rc_tooldet_sink sink, void *ctx)
         /* SAY WHEN THE SHIPPED FILE IS NOT THERE. Without it this client
          * reports no shells at all, and the first symptom is the agent's
          * `ver` coming back `spawn_failed` with nothing anywhere saying
-         * why -- which is how it was found (BACKLOG 17). The bridge now
-         * says it too, but it can only report what it was told; this is
+         * why. The bridge says it too, but it can only report what it was told; this is
          * the end that knows the file is missing rather than empty. */
         if (GetFileAttributesA(ini) == 0xFFFFFFFF)
             rc_log("tooldet: no %s -- no tools and NO SHELL will be "

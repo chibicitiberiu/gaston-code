@@ -40,7 +40,7 @@
  *     line-comment token of half the languages the agent writes -- came back
  *     bad_path forever, naming the one thing that was not wrong with it.
  *
- * Returns RC_PUTPATH_OK, or one of the refusals below. (audit 01.2/01.6/01.30)
+ * Returns RC_PUTPATH_OK, or one of the refusals below.
  */
 int rc_syncrpc_put_path(const char *body, unsigned body_len,
                         char *out, unsigned cap, unsigned *data_off)

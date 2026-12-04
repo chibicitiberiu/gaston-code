@@ -43,7 +43,7 @@
  *   for the accept thread, which waits for the reader, which waits for this
  *   handler. A three-way deadlock broken only by a timeout firing, which is
  *   seconds of a frozen machine every shutdown and a wedge if any one wait in
- *   the chain is unbounded. Observed on real hardware 2026-10-01
+ *   the chain is unbounded. Observed on real hardware
  *   (docs/REMOTE.md, P200 checklist).
  *
  * sessionEnding() is the one bit that separates them, and joinOrLeak() is the
@@ -86,14 +86,14 @@
  * AND A SESSION END CAN FAIL TO TAKE, which is the obligation that comes with
  * staying. EWX_POWEROFF on a machine with no power management runs the entire
  * teardown, cannot switch the machine off, and returns to the logon prompt --
- * also measured, on the same guest -- AND CONFIRMED ON REAL HARDWARE on
- * 2026-10-13, which is what makes the rest of this paragraph a rule rather
+ * also measured, on the same guest -- AND CONFIRMED ON REAL HARDWARE, which
+ * is what makes the rest of this paragraph a rule rather
  * than a VM's quirk: gremote.reboot("poweroff") on the Athlon XP ran the
  * teardown, closed 7401, and left the machine powered and answering ping at
  * the logon prompt. It took the power button. So the flag is not the bug --
  * win/exec/system.cpp passes EWX_POWEROFF alone where the Win9x idiom is
- * EWX_SHUTDOWN | EWX_POWEROFF, and that was the other candidate until this
- * run ruled it out. See BACKLOG 35. Staying then leaves a process with every
+ * EWX_SHUTDOWN | EWX_POWEROFF; that run ruled the idiom out as the cause.
+ * Staying then leaves a process with every
  * service abandoned, nothing listening and, in gremote's case, the
  * single-instance mutex still held, so no replacement can start either: worse
  * than the hang it avoided. So AN APP THAT CALLS ExitWindowsEx MUST ALSO
@@ -211,9 +211,9 @@ public:
      * anything a logged-on person started -- the client dies with the
      * session that opened it and should.
      *
-     * A service process overrides it. MEASURED 2026-10-13 on the QEMU
-     * guest (research/measurements/logoff-vm-20261013.txt), because the
-     * alternative was guessing: `RegisterServiceProcess(0,
+     * A service process overrides it. MEASURED on the QEMU
+     * guest (research/measurements/logoff-vm-20261013.txt):
+     * `RegisterServiceProcess(0,
      * RSP_SIMPLE_SERVICE)` does NOT exempt a process from the logoff
      * broadcast on 98 SE. gremote received WM_ENDSESSION with
      * ENDSESSION_LOGOFF, tore everything down and quit -- correct for a
@@ -226,7 +226,7 @@ public:
      *
      * ONLY A LOGOFF. A real shutdown or restart still tears down, whatever
      * this returns -- the machine is going away and holding services open
-     * through it is the hang 23 was about. */
+     * through it is the hang described above. */
     virtual bool survivesLogoff() const { return false; }
 
 protected:

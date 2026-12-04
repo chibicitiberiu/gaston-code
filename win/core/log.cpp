@@ -63,9 +63,9 @@ static DWORD rc_log_format(char *out, unsigned cap, const char *fmt, va_list ap)
  * rc_log_close, also unlocked. A thread past that test could reach WriteFile
  * after the close had happened -- and Win9x recycles handle values
  * aggressively, so the write does not fail, it lands in whatever file got that
- * number next. net.cpp documents the identical hazard for the socket (finding
- * 01.52) and removes it by ordering against a join; there is no join to order
- * against here, so the read lives inside the section. (mem-audit F6) */
+ * number next. net.cpp documents the identical hazard for the socket
+ * and removes it by ordering against a join; there is no join to order
+ * against here, so the read lives inside the section. */
 static int emit_open(const char *line, DWORD n)
 {
     DWORD written;
@@ -289,9 +289,8 @@ void rc_log_close(void)
      * send_lock and rpc.cpp for its own g_lock: this function cannot
      * establish that no other thread is inside rc_log, and destroying a
      * critical section under a live thread is the GPF-at-exit those files
-     * describe. Leaking one at process exit costs nothing. It used to be
-     * deleted unconditionally, which is the one place this file broke a
-     * rule the transport layer states twice. (mem-audit F6)
+     * describe. Leaking one at process exit costs nothing, and deleting it
+     * would break a rule the transport layer states twice.
      *
      * g_ready stays 1 for the same reason -- clearing it would make every
      * later rc_log skip the lock and race the ones already inside it. */

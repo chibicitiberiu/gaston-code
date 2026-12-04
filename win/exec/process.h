@@ -80,22 +80,24 @@ public:
      *
      * Always denied: this process, KERNEL32.DLL, MSGSRV32.EXE, MPREXE.EXE and
      * MMTASK.TSK (killing them can hang 9x), and REDIR32.EXE (it cannot be
-     * killed: the call succeeds and leaves a zombie). Denied unless `force`:
-     * EXPLORER.EXE, and any 16-bit process, because what killing a Win16
+     * killed: the call succeeds and leaves a zombie) and EXPLORER.EXE
+     * (killing the shell takes gremote with it; `force` does not lift
+     * this). Denied unless `force`: any 16-bit process, because what
+     * killing a Win16
      * task holding the Win16Mutex does to the rest of the box is untested.
      *
      * KILL_DOS_SESSION unless `force`: a process with a DOS VM
      * (WINOA386.MOD) below it -- a console program's console, or a DOS
      * session it runs. Ending it leaves that VM half-dead until reboot
-     * (measured, notes/BACKLOG.md 17), and a guest carrying such VMs later
-     * blue-screened in VMM (research/measurements/bsod-vm-20260927.txt).
-     * Decided 2026-09-27: no such kill without force.
+     * (measured), and a guest carrying such VMs later blue-screened in
+     * VMM (research/measurements/bsod-vm-20260927.txt). No such kill
+     * without force.
      *
-     * WITH `force`, since 2026-10-13: the Win32 descendants are terminated
+     * WITH `force`: the Win32 descendants are terminated
      * first, and a WINOA386.MOD that was below the target is reclaimed
-     * afterwards IF nothing is above it any more. `force` used to be a way
-     * to opt into the leak this refusal describes; now it is a way to take
-     * the whole thing down. BACKLOG 17. */
+     * afterwards IF nothing is above it any more. So `force` takes the
+     * whole thing down rather than opting into the leak this refusal
+     * describes. */
     KillStatus kill(DWORD pid, bool force, DWORD waitMs);
 
 private:

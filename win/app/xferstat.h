@@ -10,11 +10,7 @@
  * frames with no total worth speaking of, so it shows as a running count for
  * the burst.
  *
- * One of the three remaining §1.2 extraction targets out of main.c (audit
- * finding 01.58) -- the bar and the chat list are already their own files;
- * this is the smallest of what was left.
- *
- * A CLASS NOW, not a handle plus three free functions (audit finding 01.60):
+ * A CLASS, not a handle plus three free functions:
  * same reasoning as app/htmlview.h, the pattern this module and its five
  * siblings follow. There is exactly one instance, created explicitly by
  * main.cpp at window-creation time (never a file-scope object -- see

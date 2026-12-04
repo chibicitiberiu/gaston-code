@@ -20,23 +20,19 @@
  * open it, see most of a conversation, and have no way to tell that the end
  * is missing.
  *
- * That sink is fs/xfer.h now, and this is one of its three callers. It went
- * the other way round: BACKLOG 6 named the version that used to live here as
- * the cleanest of the three implementations and the one to extract from.
+ * That sink is fs/xfer.h, and this is one of its three callers.
  *
- * FROM STAGE 3 C3 THE BRIDGE SENDS RECORDS AND THIS SIDE RENDERS THEM. The
- * bridge cannot build the document any more -- it has neither the markup
- * nor the stylesheet -- and the alternative was a second renderer there,
- * which is the thing the whole stage exists to avoid.
+ * THE BRIDGE SENDS RECORDS AND THIS SIDE RENDERS THEM. The
+ * bridge cannot build the document -- it has neither the markup
+ * nor the stylesheet -- and the alternative is a second renderer there.
  *
  * It does not change the streaming rule: a chunk is rendered and written
  * and forgotten, and the bridge chunks on RECORD boundaries so that a
- * record never arrives in two pieces. What this side now holds for the
+ * record never arrives in two pieces. What this side holds for the
  * length of the transfer is the two stylesheets, ~11KB, copied into the
  * document's <head> before the first record.
  *
- * §13 of BACKLOG said export could "assemble what is cached". IT CANNOT:
- * ranges are served on demand and win/app/cache.cpp holds only what
+ * Export cannot "assemble what is cached": ranges are served on demand and win/app/cache.cpp holds only what
  * arrived, so a cache-assembled export silently omits whatever the reader
  * never paged to -- which is worse than a second renderer, because the
  * output is plausible and incomplete.
@@ -66,12 +62,11 @@ class rc_export {
      * temp is left findable and the person is told where it is. */
     ChunkSink sink;
     unsigned long total;    /* RECORD bytes EXPORTSTART said to expect, or 0 */
-    /* RECORD bytes consumed, which from stage 3 C3 is NOT what has been
-     * written. The bridge sends records and this side renders them, so the
-     * file is markup and is a different length -- the two numbers were the
-     * same thing when the bridge sent finished HTML.
+    /* RECORD bytes consumed, which is NOT what has been written. The
+     * bridge sends records and this side renders them, so the file is
+     * markup and is a different length.
      *
-     * It carries the ordering invariant ChunkSink used to. Writing with
+     * It carries the ordering invariant. Writing with
      * sink.write(sink.received(), ...) means the sink's own `off` check can
      * never fire, and win/fs/xfer.h calls that check load-bearing by name:
      * "It is CHECKED, not trusted... Two of the three implementations this

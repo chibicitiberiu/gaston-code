@@ -34,7 +34,7 @@ public:
     /* Between tearing the old link down and starting the new one: the only
      * moment settings the HELLO carries -- automation, the work root, the
      * PREFS body -- can change without a thread reading them mid-write
-     * (rc_syncrpc's home is unlocked, mem-audit F7). */
+     * (rc_syncrpc's home is unlocked). */
     virtual void beforeStart() {}
 };
 

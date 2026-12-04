@@ -146,10 +146,10 @@ KillStatus Processes::kill(DWORD pid, bool force, DWORD waitMs)
     if (!p)
         return KILL_NO_SUCH_PID;
 
-    /* EXPLORER.EXE joined this list 2026-10-23 (BACKLOG 40), moved up from
-     * the `!force` tier below. It was refused unless the caller passed
-     * `force`, which reads as caution and was load-bearing: done over
-     * gremote on the Pentium 200, the shell died and TOOK GREMOTE WITH IT --
+    /* EXPLORER.EXE is on this list, not in the `!force` tier below. Refusing
+     * it only unless the caller passes `force` reads as caution and is
+     * load-bearing: done over gremote on the Pentium 200, the shell died
+     * and TOOK GREMOTE WITH IT --
      * the link reset mid-call, Windows stayed perfectly well (ping 0.53 ms,
      * port 139 answering) and 7401 refused for half an hour until somebody
      * walked over, because RunServices starts gremote at BOOT and there is
@@ -160,15 +160,14 @@ KillStatus Processes::kill(DWORD pid, bool force, DWORD waitMs)
      * evidence it does not keep the link either. A flag that only ever gets
      * somebody into trouble is better spelled "no".
      *
-     * STILL OWED, and it is the more interesting half: WHY gremote died is
-     * not established. 9x instability after TerminateProcess on the shell,
+     * OPEN QUESTION: WHY gremote died is not established. 9x instability after TerminateProcess on the shell,
      * a fault in our own tray code when the notification area vanishes
      * mid-call (win/remote/tray.cpp handles a shell that was never there,
      * which is not the same path as one that disappears underneath it), or
      * the shell watch firing outside a session end. If it is the second or
      * third, the same fault is reachable whenever Explorer crashes on its
      * own -- no force, no remote caller, nobody doing anything wrong -- and
-     * this change does nothing for that case. BACKLOG 40 keeps the question.
+     * this list does nothing for that case.
      *
      * The Win16 half of the old condition stays where it was: a hung 16-bit
      * app holding Win16Mutex is a different problem with a real reason to
@@ -205,14 +204,13 @@ KillStatus Processes::kill(DWORD pid, bool force, DWORD waitMs)
     }
 
     /* FORCE: TAKE THE WIN32 DESCENDANTS DOWN FIRST, AND RECLAIM AN ORPHANED
-     * VM AFTERWARDS. BACKLOG 17.
+     * VM AFTERWARDS.
      *
      * Without this, forcing a console program leaves two kinds of wreckage.
      * Its Win32 children are reparented to nothing and keep running; and
      * the WINOA386.MOD hosting its console stays, one thread, until reboot
-     * -- the leak the refusal above exists to avoid, which `force` was
-     * previously just a way to opt into. A guest carrying those later
-     * blue-screened in VMM.
+     * -- the leak the refusal above exists to avoid. A guest carrying
+     * those later blue-screened in VMM.
      *
      * Children first, then the target, because the other order gives a
      * child time to notice its parent went and do something about it.

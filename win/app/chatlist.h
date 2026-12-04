@@ -1,13 +1,9 @@
 /* The chat list: the left-hand column of past and current conversations.
  *
- * The cleanest cut out of main.c (audit finding 01.1): no g_chat_* global
- * used to be touched outside the lines that moved here. Owns the listbox,
- * its Refresh button, the SESSIONS/SESSION/SESSIONSEND/SWITCHED frame types,
- * and the id-keyed bookkeeping (g_chat_ids, g_chat_is_header, g_chat_group,
- * g_chat_current, g_chat_count -- all folded into this class's own members
- * now) that used to be six main.c globals (audit finding 01.11 counts seven
- * and names a g_chat_widest that does not exist in the code as found; five
- * of the six are these, the sixth is g_chats_oldproc, a member here as well).
+ * Owns the listbox, its Refresh button, the
+ * SESSIONS/SESSION/SESSIONSEND/SWITCHED frame types, and the id-keyed
+ * bookkeeping (ids, header flags, groups, current row, count, and the
+ * listbox's original window procedure), all members of this class.
  *
  * A CLASS, created by the main window at WM_CREATE and destroyed with
  * `delete` (never a file-scope object -- see core/rc_cpp.h). It reports to a

@@ -67,11 +67,8 @@ void ComposeBox::doSend()
      * a frame that size, which is precisely the fault tools/check/stackframes.py
      * (make check's "stack frames" gate) exists to catch -- its own
      * docstring is a real crash on the real machine from this exact pattern.
-     * Moving this function into its own translation unit (audit finding
-     * 01.59) changed the link order enough that the frame stopped landing
-     * next to a symbol the gate happened to treat as exempt and the gate
-     * caught it -- the frame was always this size, the move only exposed
-     * it. do_get/do_scan (sync/syncrpc.cpp) put their own multi-KB buffers
+     * The gate keys on which symbol the frame lands next to, so link order
+     * can expose it. do_get/do_scan (sync/syncrpc.cpp) put their own multi-KB buffers
      * on the heap for the identical reason; same fix here. */
     buf = (char *)HeapAlloc(GetProcessHeap(), 0, RC_INPUT_MAX);
     if (!buf) {
@@ -134,22 +131,21 @@ bool ComposeBox::sendText(const char *text)
         }
     }
 
-    /* NO LOCAL ECHO. The bridge sends the user turn like every other block
-     * from stage 3b, and the attachment names reach it in `attach_name`
-     * above, so it can build the same line this side used to.
+    /* NO LOCAL ECHO. The bridge sends the user turn like every other block,
+     * and the attachment names reach it in `attach_name` above, so it can
+     * build the whole line.
      *
-     * It was echoed here, before the send, so typing felt responsive on a
-     * dialup link. The copy went into whatever window was on screen, which
-     * after this stage can be one the reader has paged back to -- where
-     * that record does not belong and where the bridge, having recorded it
-     * at the end, will never put it. It also never quite matched the
-     * bridge's own copy: user_turn strips before escaping and this side's
-     * escaper did not, so a trailing blank line rendered one line taller
-     * here than in the copy shown after paging back (audit 01.29).
+     * An echo here, before the send, would feel responsive on a dialup
+     * link, but it would land in whatever window is on screen, which can be
+     * one the reader has paged back to -- where that record does not belong
+     * and where the bridge, having recorded it at the end, will never put
+     * it. It would also not quite match the bridge's own copy: user_turn
+     * strips before escaping, so a trailing blank line would render one
+     * line taller here than in the copy shown after paging back.
      *
-     * What that cost: two small frames of round trip. What it bought: one
-     * source for the transcript, one escaper, and a block that can only
-     * land where it belongs. */
+     * The cost is two small frames of round trip. The gain is one source
+     * for the transcript, one escaper, and a block that can only land where
+     * it belongs. */
     if (m_listener) m_listener->returnToLive();
 
     if (m_xfer) m_xfer->note_tx_start((unsigned long)n);
@@ -182,7 +178,7 @@ bool ComposeBox::compose(const char *text)
      * front of the command. NOT EM_SETSEL(-1, -1): a start of -1 means
      * "deselect" and leaves the caret where it was, which after
      * SetWindowText is position 0 -- so typing a name after /rename gave
-     * "name/rename" and went to the agent as a message (VM test). */
+     * "name/rename" and went to the agent as a message. */
     int end = GetWindowTextLengthA(m_box);
     SendMessageA(m_box, EM_SETSEL, (WPARAM)end, (LPARAM)end);
     return true;

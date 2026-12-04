@@ -150,8 +150,8 @@ void Session::sendHello()
      * this client said on AUTH that it can inflate, so the header describes
      * the link that exists rather than what the program is capable of.
      * `msaa` answers for BOTH halves: whether the box has oleacc, and
-     * whether this one was told to use it. Until 2026-10-11 it reported
-     * only the first, so a box configured with `[ui] msaa=0` said 1. */
+     * whether this one was told to use it, so a box configured with
+     * `[ui] msaa=0` says 0. */
     /* Asked without a COM apartment and without a desktop worker: this is
      * the reader thread. It is also the answer to a question the P200
      * checklist has had open since the start -- whether retail 98 carries
@@ -356,7 +356,7 @@ void Session::toLane(LaneWorker &lane, rc_frame *f, bool continues)
     rc_frame_delete(f);
 }
 
-/* 9P's Tflush, copied rather than re-derived (notes/BACKLOG.md 6). The ack
+/* 9P's Tflush, copied rather than re-derived. The ack
  * means the cancelled request will never be answered, and the caller may
  * reuse its id the moment the ack arrives: a lane runs one request at a
  * time, so nothing bearing that id can start until the old work has cleared.

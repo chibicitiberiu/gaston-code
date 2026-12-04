@@ -69,11 +69,10 @@ void rc_pagebar::goto_offset(const char *which)
 /* A BLOCK COUNT off the wire. Clamped where it is PARSED, once, rather
  * than at each of the places that use it: atoi of an absent or non-numeric
  * header is 0 and atoi("-5") is -5, and these are the only integers in the
- * UI that drive arithmetic straight off the wire. (audit 01.37)
+ * UI that drive arithmetic straight off the wire.
  *
  * Zero is LEGAL here where a page count could not be: an empty conversation
- * has no blocks at all, and before stage 3b that was a transcript of one
- * empty page. The floor is on the PAGE count below, which is still at least
+ * has no blocks at all. The floor is on the PAGE count below, which is still at least
  * one, because the live page exists whether or not anything is on it. */
 static int wire_count(const char *v, int fallback)
 {
@@ -164,7 +163,7 @@ rc_pagebar::rc_pagebar(HWND parent, HINSTANCE inst, HFONT font, rc_net *net_,
          * ownership, and without LR_SHARED this is a fresh GDI object every
          * time -- one handle off a fixed 64KB USER/GDI heap, leaked for the
          * life of the process. Small, but this is the heap the rest of the
-         * codebase is careful about. (audit 01.37) */
+         * codebase is careful about. */
         HBITMAP bmp = (HBITMAP)LoadImageA(inst, MAKEINTRESOURCE(IDB_PGDN),
                                           IMAGE_BITMAP, 0, 0,
                                           LR_DEFAULTCOLOR);
@@ -321,7 +320,7 @@ int rc_pagebar::follow_on() const
 
 void rc_pagebar::note_ready(rc_frame *f)
 {
-    /* READY stopped carrying a position at stage 3b. It is still where the
+    /* READY carries no position. It is where the
      * bar learns it is back on the live end, and the RANGE that goto_live()
      * asks for immediately after supplies the numbers. */
     (void)f;
