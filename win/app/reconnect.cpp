@@ -41,15 +41,13 @@ void Reconnector::tryConnect()
     if (m_listener) m_listener->refreshStatus();
     /* NOTHING TO DIAL while the host or secret is still the shipped example:
      * the first-run Options page is asking for both, and each attempt would
-     * hold the window for up to three seconds behind it. Said once; OK in
-     * Options resets this and connects. */
+     * hold the window for up to three seconds behind it. The transcript
+     * says so at startup (MainWindow); OK in Options resets this and
+     * connects. */
     if (configNeedsSetup(*m_cfg)) {
         if (!m_retryNoted) {
             rc_log("connect: not dialling; the host or secret is still the "
                    "shipped example");
-            if (m_html)
-                m_html->notice("Set the bridge's address and secret in "
-                               "Configure > Options > Connection.");
             m_retryNoted = true;
         }
         return;

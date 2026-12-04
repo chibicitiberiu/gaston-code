@@ -1188,14 +1188,14 @@ void MainWindow::createChildren(HWND hwnd, HINSTANCE inst)
          * bare grey rectangle until a bridge answers. This goes through the
          * pre-ready queue and appears
          * when the document finishes loading. */
-        if (m_cfg->host[0]) {
+        if (m_cfg->host[0] && !configNeedsSetup(*m_cfg)) {
             char line[160];
             rc_strf(line, sizeof(line), "Connecting to %s:%ld...",
                     m_cfg->host, m_cfg->port);
             m_html->notice(line);
         } else {
-            m_html->notice("No bridge is configured. "
-                           "Use Configure -> Options... to set one.");
+            m_html->notice("No bridge is set yet. Set its address and "
+                           "secret in Configure > Options > Connection.");
         }
     }
     else {
