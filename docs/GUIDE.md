@@ -13,7 +13,9 @@ This guide sets up both halves. Allow half an hour the first time.
 - Windows 95 OSR2 or later. Built and measured on Windows 98 SE.
 - A TCP/IP stack with an address, and the modern machine reachable from
   it. If `PING 10.0.0.5` works from a DOS prompt, you are ready.
-- About 1 MB of disk, and the machine's own 16 MB or more of RAM.
+- About 1 MB of disk.
+- 32 MB of RAM, which is the tested minimum. It may run on 16 or 24 MB,
+  but that is not tested and not supported.
 - A way to copy a zip onto it: a network share, a CD, a floppy.
 
 **On the modern machine** (Linux, macOS or Windows)

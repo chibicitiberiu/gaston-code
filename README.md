@@ -140,7 +140,8 @@ about them in advance.
 
 - Windows 95 OSR2 or later. Developed and tested on Windows 98 SE.
 - Pentium MMX 200 MHz.
-- 32 MB of RAM. About 8–12 MB of that is free after boot, and Windows 98
+- 32 MB of RAM, the tested minimum. It may run on 16 or 24 MB, but that is
+  not tested. About 8–12 MB of the 32 is free after boot, and Windows 98
   swaps to a slow IDE disk, so the client keeps its memory use small and
   bounded.
 - About 1 MB of free disk space.

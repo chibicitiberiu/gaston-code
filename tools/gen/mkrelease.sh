@@ -196,14 +196,14 @@ Gaston Code @VERSION@ -- the Windows 98 client
 
 A native Windows 98 GUI client for Claude Code. This machine is both the
 terminal you sit at and the workspace the agent operates on; a bridge
-process on a modern Linux, Windows or container host runs Claude Code and
+process on a modern Linux, macOS or Windows machine runs Claude Code and
 speaks to this program over one TCP connection.
 
 WHAT YOU NEED BESIDES THIS ZIP
   * Windows 95 OSR2 or later. Built and measured on Windows 98 SE.
-  * About 1 MB of disk, and the machine's own 16 MB or more of RAM. The
-    client is measured on a 32 MB Pentium 200 MMX, which is the machine it
-    is designed for.
+  * About 1 MB of disk.
+  * 32 MB of RAM, the tested minimum (a Pentium 200 MMX). It may run on
+    16 or 24 MB, but that is not tested and not supported.
   * A TCP/IP stack with an address, and the bridge reachable from it.
   * THE BRIDGE, running on another machine. It is a separate download:
     see the project page below. Without it this program has nothing to
