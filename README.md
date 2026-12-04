@@ -107,8 +107,8 @@ It prints the Claude Code it found and `listening on ('192.168.1.10',
 
 Download `gaston-<version>-win98.zip` and **unpack it on the modern
 machine** (Windows 98 has no zip support). Copy the folder to the Windows 98
-machine by network share, CD or floppy, then copy its contents into
-`C:\GASTON`:
+machine by network share, CD or floppy, then copy its contents into a
+folder of its own. Any folder works; these steps use `C:\GASTON`:
 
 ```
 MD C:\GASTON
@@ -122,6 +122,9 @@ Run `C:\GASTON\GASTON.EXE`. The first time, Options opens on the
 Connection page: set **Host** to the modern machine's address (the
 `--host` above), leave **Port** at 7890, set **Secret** to the value of
 `GASTON_SECRET`, and press OK. The window says **Connected to bridge**.
+
+Each conversation gets its own folder inside `WORK`, beside `GASTON.EXE`
+(`C:\GASTON\WORK` here). Options > Files changes where that is.
 
 ### 5. First conversation
 
@@ -161,7 +164,8 @@ to the one machine that should connect.
 ### Install the server on the Windows 98 machine
 
 1. Unpack `gremote-<version>-win98.zip` on the modern machine, copy the
-   folder across, and copy its contents into `C:\GREMOTE`. `GUPDATE.EXE`
+   folder across, and copy its contents into a folder of its own; these
+   steps use `C:\GREMOTE`. `GUPDATE.EXE`
    must stay beside `GREMOTE.EXE`.
 2. Edit `C:\GREMOTE\gremote.ini`:
    - `secret=` something long and random. gremote refuses to start while
@@ -173,9 +177,9 @@ to the one machine that should connect.
 3. Run `C:\GREMOTE\GREMOTE.EXE`. `GREMOTE.LOG` beside it should say
    `listen: on 0.0.0.0:7401`, and an icon appears in the notification
    area. Right-click it to see who is connected or to quit.
-4. To start it at every boot, before anyone logs on, run
-   `REGEDIT /S C:\GREMOTE\GREMOTE.REG`. If you installed somewhere other
-   than `C:\GREMOTE`, edit the path in `GREMOTE.REG` first.
+4. To start it at every boot, before anyone logs on, right-click the
+   tray icon and tick **Start at boot**. gremote records its own path, so
+   it works wherever you installed it.
 
 There is no remote shutdown: only the tray icon's Exit or a reboot stops
 it.

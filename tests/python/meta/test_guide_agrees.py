@@ -140,7 +140,9 @@ def test_a_reg_file_escapes_the_backslashes_in_its_values():
     (BACKLOG 43): measured on a scratch guest 2026-12-03, the RunServices
     key held no GastonRemote value after the import."""
     found = list(_reg_heredocs())
-    assert len(found) >= 2, "both generators should write a .REG"
+    # The release no longer ships one (gremote writes its own entry from
+    # the tray menu); the development ISO still does.
+    assert found, "the development ISO should write a .REG"
     for name, body in found:
         for value in re.findall(r'^"[^"]*"="(.*)"\s*$', body, re.M):
             # Every backslash in a value must be one of a pair.

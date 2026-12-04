@@ -21,7 +21,7 @@
 enum { TRAY_ICON_ID = 1 };
 
 /* The commands on the menu. */
-enum { TRAY_CMD_EXIT = 100, TRAY_CMD_SLEEP = 101,
+enum { TRAY_CMD_EXIT = 100, TRAY_CMD_SLEEP = 101, TRAY_CMD_BOOT = 102,
        TRAY_CMD_AUTO_OFF = 110, TRAY_CMD_AUTO_READ = 111,
        TRAY_CMD_AUTO_STEPS = 112 };
 
@@ -283,6 +283,13 @@ void TrayService::showMenu()
     AppendMenuA(menu.get(),
                 MF_STRING | (m_preventSleep ? MF_CHECKED : MF_UNCHECKED),
                 TRAY_CMD_SLEEP, "Prevent &sleep");
+    {
+        int boot = bootEntry(-1);
+        AppendMenuA(menu.get(),
+                    MF_STRING | (boot == 1 ? MF_CHECKED : MF_UNCHECKED)
+                    | (boot < 0 ? MF_GRAYED : 0),
+                    TRAY_CMD_BOOT, "Start at &boot");
+    }
     AppendMenuA(menu.get(), MF_SEPARATOR, 0, NULL);
 
     /* THREE ITEMS AND NOT A TICK, because this is not a two-state thing and
@@ -330,6 +337,14 @@ void TrayService::showMenu()
 
     if (cmd == TRAY_CMD_SLEEP)
         setPreventSleep(!m_preventSleep, "the menu");
+    else if (cmd == TRAY_CMD_BOOT)
+    {
+        int got = bootEntry(bootEntry(-1) == 1 ? 0 : 1);
+        rc_log(got < 0 ? "tray: could not change the start-at-boot entry"
+               : got ? "tray: start at boot on (RunServices names this "
+                       "program)"
+                     : "tray: start at boot off");
+    }
     else if (cmd == TRAY_CMD_AUTO_OFF || cmd == TRAY_CMD_AUTO_READ
              || cmd == TRAY_CMD_AUTO_STEPS)
         setAutomation(cmd - TRAY_CMD_AUTO_OFF);
@@ -338,6 +353,85 @@ void TrayService::showMenu()
         rc_log("tray: Exit chosen at the keyboard; stopping");
         m_app->quit(0);
     }
+}
+
+/* ---------------------------------------------------------- start at boot */
+
+/* THE PROGRAM WRITES ITS OWN AUTOSTART, with the path it is actually running
+ * from. A shipped GREMOTE.REG named one fixed folder, and an install
+ * anywhere else failed silently at every boot. RunServices, not Run: it
+ * starts before anyone logs on, which is what makes the machine reachable
+ * after a reboot. "GastonRemote" is the value name the .REG used, so this
+ * replaces an old entry rather than adding a second.
+ *
+ * ADVAPI32 by LoadLibrary, not an import: it is not on the import audit's
+ * list (tools/check/imports.py) and this is one menu item. The key is
+ * opened and closed inside this function; every path below the open falls
+ * through to the close. */
+typedef LONG (WINAPI *RegCreateFn)(HKEY, LPCSTR, DWORD, LPSTR, DWORD, REGSAM,
+                                   LPSECURITY_ATTRIBUTES, PHKEY, LPDWORD);
+typedef LONG (WINAPI *RegQueryFn)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE,
+                                  LPDWORD);
+typedef LONG (WINAPI *RegSetFn)(HKEY, LPCSTR, DWORD, DWORD, const BYTE *,
+                                DWORD);
+typedef LONG (WINAPI *RegDeleteFn)(HKEY, LPCSTR);
+typedef LONG (WINAPI *RegCloseFn)(HKEY);
+
+int TrayService::bootEntry(int change)
+{
+    static const char KEY[] =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\RunServices";
+    static const char VALUE[] = "GastonRemote";
+    char self[MAX_PATH];
+    char cmd[MAX_PATH + 4];
+    char have[MAX_PATH + 4];
+    DWORD type, len;
+    HKEY key;
+    LONG rc;
+    int result;
+
+    Dll adv(LoadLibraryA("ADVAPI32.DLL"));
+    if (!adv.valid())
+        return -1;
+    RegCreateFn create =
+        (RegCreateFn)GetProcAddress(adv.get(), "RegCreateKeyExA");
+    RegQueryFn query = (RegQueryFn)GetProcAddress(adv.get(), "RegQueryValueExA");
+    RegSetFn set = (RegSetFn)GetProcAddress(adv.get(), "RegSetValueExA");
+    RegDeleteFn del = (RegDeleteFn)GetProcAddress(adv.get(), "RegDeleteValueA");
+    RegCloseFn close = (RegCloseFn)GetProcAddress(adv.get(), "RegCloseKey");
+    if (!create || !query || !set || !del || !close)
+        return -1;
+    if (!GetModuleFileNameA(NULL, self, sizeof self))
+        return -1;
+    /* Quoted, so a folder with a space in it still starts. */
+    rc_strf(cmd, sizeof cmd, "\"%s\"", self);
+    if (create(HKEY_LOCAL_MACHINE, KEY, 0, NULL, 0, KEY_READ | KEY_WRITE,
+               NULL, &key, NULL) != ERROR_SUCCESS)
+        return -1;
+
+    if (change == 1)
+        result = set(key, VALUE, 0, REG_SZ, (const BYTE *)cmd,
+                     (DWORD)strlen(cmd) + 1) == ERROR_SUCCESS ? 1 : -1;
+    else if (change == 0)
+    {
+        rc = del(key, VALUE);
+        result = rc == ERROR_SUCCESS || rc == ERROR_FILE_NOT_FOUND ? 0 : -1;
+    }
+    else
+    {
+        len = sizeof have - 1;
+        result = 0;
+        if (query(key, VALUE, NULL, &type, (BYTE *)have, &len)
+                == ERROR_SUCCESS && type == REG_SZ)
+        {
+            have[len < sizeof have ? len : sizeof have - 1] = '\0';
+            /* Ours if it names this exe, quoted or not (an entry written
+             * by an older GREMOTE.REG has no quotes). */
+            result = _stricmp(have, cmd) == 0 || _stricmp(have, self) == 0;
+        }
+    }
+    close(key);
+    return result;
 }
 
 /* ------------------------------------------------------- preventing sleep */

@@ -257,6 +257,10 @@ private:
      * because "it is on" and "somebody turned it on" are different lines to
      * read back afterwards. Idempotent. */
     void setPreventSleep(bool on, const char *why);
+    /* START AT BOOT: the RunServices entry, written with this program's own
+     * path. `change` -1 reads, 0 removes, 1 writes. Returns 1 when the
+     * entry names this program, 0 when it does not, -1 on failure. */
+    static int bootEntry(int change);
 
     /* RC_AUTOMATION_NONE / _SCREEN / _STEPS, chosen at the keyboard.
      *

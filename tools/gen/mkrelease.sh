@@ -193,8 +193,10 @@ automation=0
 [sync]
 ; The folder on THIS machine that the bridge
 ; mirrors. Created if it does not exist. Everything
-; under it is visible to the agent.
-root=C:\WORK
+; under it is visible to the agent. Without this
+; line it is the WORK folder beside GASTON.EXE;
+; Options > Files changes it.
+;root=D:\PROJECTS
 INI
 
 cat > "$G/README.TXT" <<'INI'
@@ -346,20 +348,6 @@ step_ms=120000
 ; because turning it on changes how the hardware behaves.
 INI
 
-# A REGEDIT4 string value escapes its backslashes, the key path does not.
-# Written "C:\GREMOTE\GREMOTE.EXE" with single ones, Windows 98's regedit
-# imported NOTHING -- exit 0, no value, no message -- so this entry never
-# existed and gremote never autostarted for anyone following the README
-# (BACKLOG 43, measured on a scratch guest 2026-12-03). mktools-iso.sh's
-# copy for the development guest always had them doubled, which is why
-# autostart was proven there and never here.
-cat > "$R/GREMOTE.REG" <<'REG'
-REGEDIT4
-
-[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\RunServices]
-"GastonRemote"="C:\\GREMOTE\\GREMOTE.EXE"
-REG
-
 cat > "$R/README.TXT" <<'INI'
 gremote @VERSION@ -- remote control for a Windows 98 machine
 ===========================================================
@@ -409,20 +397,12 @@ INSTALL
      "listen: on 0.0.0.0:7401". An icon appears in the notification area;
      right-click it to see what is connected and to quit.
 
-  4. Only once step 3 works, make it start at every boot:
-
-         REGEDIT /S C:\GREMOTE\GREMOTE.REG
-
-     This is a RunServices entry, which runs BEFORE anyone logs on -- that
-     is what makes the machine reachable after a reboot rather than after
-     somebody walks over and logs in. It is deliberately not automatic,
-     because it opens a port on this machine.
-
-     The .REG names C:\GREMOTE\GREMOTE.EXE. IF YOU INSTALLED SOMEWHERE
-     ELSE, EDIT IT FIRST. An entry pointing at a directory the program is
-     not in fails silently at every boot, forever: this exact mistake went
-     unnoticed for weeks on the authors' own machine, because every
-     apparent autostart turned out to be somebody at the keyboard.
+  4. Only once step 3 works, make it start at every boot: right-click the
+     tray icon and tick "Start at boot". gremote writes a RunServices
+     entry naming its own path, so it starts BEFORE anyone logs on -- that
+     is what makes the machine reachable after a reboot. Untick it to
+     remove the entry. It is not automatic, because it opens a port on
+     this machine.
 
   5. Verify it really did autostart: reboot, and WITHOUT LOGGING ON, check
      from the other machine that the port answers. Then read GREMOTE.LOG.
@@ -457,7 +437,6 @@ FILES
   GREMOTE.EXE   the server.
   GUPDATE.EXE   installs a build sent over the network. Keep it alongside.
   gremote.ini   what you edit. See step 2.
-  GREMOTE.REG   the autostart entry. See step 4.
 
 THERE IS NO REMOTE SHUTDOWN, ON PURPOSE
   Nothing a caller can send stops gremote. A remote quit on a machine whose
@@ -471,7 +450,7 @@ INI
 sed -i "s/@VERSION@/$VERSION/g" "$R/README.TXT"
 cp "$HERE/LICENSE" "$R/LICENSE.TXT"
 cp "$HERE/NOTICE"  "$R/NOTICE.TXT"
-crlf "$R"/*.TXT "$R"/*.ini "$R"/*.REG
+crlf "$R"/*.TXT "$R"/*.ini
 
 # ------------------------------------------------------------------ zips ---
 # -X drops the extra attributes that make a zip differ between two machines
@@ -481,7 +460,7 @@ crlf "$R"/*.TXT "$R"/*.ini "$R"/*.REG
 echo "--- packaging ---"
 GASTON_FILES=(GASTON.EXE gaston.ini view.css export.css view.tpl spin.gif
               tools_detect.ini README.TXT LICENSE.TXT NOTICE.TXT)
-GREMOTE_FILES=(GREMOTE.EXE GUPDATE.EXE gremote.ini GREMOTE.REG
+GREMOTE_FILES=(GREMOTE.EXE GUPDATE.EXE gremote.ini
                README.TXT LICENSE.TXT NOTICE.TXT)
 
 ( cd "$G" && zip -q -X "$OUT/gaston-$VERSION-win98.zip"   "${GASTON_FILES[@]}" )
