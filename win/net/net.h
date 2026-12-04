@@ -5,7 +5,8 @@
  * posting the rest to the window -- and the worker's place in the stop
  * sequence.
  *
- * FOUR threads: UI, reader, sender, and the RPC worker.
+ * SIX threads: UI, reader, sender, the RPC worker, the desktop worker, and
+ * the driving indicator (started the first time the desktop is driven).
  *
  * Threading contract, and it is not negotiable:
  *   - the reader thread NEVER calls a window API that can block or re-enter.

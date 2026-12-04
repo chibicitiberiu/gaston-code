@@ -3176,7 +3176,7 @@ async def test_the_folder_reaches_the_client_in_the_option_row_it_already_has(
     OPTIONSEND handler hands it to `rc_workdir_apply`
     (`win/app/mainwindow.cpp` -> `win/app/workdir.cpp`), which creates it
     parents and all and makes it that side's live work root. A new frame
-    would have had to pass the exec test in docs/ARCHITECTURE.md 3.1 to buy
+    would have had to pass the exec test in docs/ARCHITECTURE.md to buy
     something this already does."""
     r, w = await harness.connect(hdrs={"sync_root": "C:\\WORK"})
     await harness.recv_until(r, {"OPTIONSEND"})

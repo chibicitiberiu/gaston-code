@@ -82,7 +82,7 @@ def test_outside_cwd_is_still_refused_and_says_so_differently(tmp_path):
 # location -- not the outside-cwd containment check, not the `.gaston/`
 # refusal. This is documented, deliberate, and NOT a bug these tests are
 # proposing to fix: server.py:2619 and permissions.py:224/304 all note it in
-# comments, and docs/ARCHITECTURE.md 3.4d are explicit that the
+# comments, and docs/ARCHITECTURE.md are explicit that the
 # real close is a sandbox around Bash's execution, not a regex over command
 # lines written inside a hardening pass.
 #

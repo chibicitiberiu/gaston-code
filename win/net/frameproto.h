@@ -17,9 +17,9 @@ extern "C" {
  * `unknown_type` in a log nobody is reading. */
 #define RC_PROTO_VERSION 3
 
-/* THE FOUR LANES.
+/* THE LANES.
  *
- * A frame's TYPE decides which of four disjoint paths handles it, and that
+ * A frame's TYPE decides which of five disjoint paths handles it, and that
  * decision is a TABLE, not a branch, so a new tool costs a row here and
  * not another `if` in rpc.cpp's worker.
  *
