@@ -304,6 +304,7 @@ async def test_the_preamble_says_writing_again_is_not_an_option(b):
     the file. It cannot -- the path refuses pushes -- and the preamble has to
     say so, or it will try, succeed locally, and report success."""
     b.connection.synccoord.agent_notices = ["SYNC CONFLICT a.c"]
+    b.connection.synccoord.halt_id = "h1"
     out = await b.turn_runner.with_sync_preamble("go on")
     assert "REFUSES your writes" in out
     assert "Continue" in out, "names what lifts the refusal"
@@ -454,3 +455,15 @@ def test_one_machine_two_conversations_still_get_one_each(b):
     one = b.sync.base_path(_guest_on("BOX-A", "C:\\WORK\\NOTES"))
     two = b.sync.base_path(_guest_on("BOX-A", "C:\\WORK\\OTHER"))
     assert one != two, (one, two)
+
+
+async def test_a_notice_with_no_conflict_does_not_talk_about_one(b):
+    """"Your folder now exists" rode in saying a conflicted path refuses
+    writes, and the agent went looking for a conflict that was not there
+    (VM log, 2026-12-04). With no bar up there is nothing to merge."""
+    b.connection.synccoord.agent_notices = ["This conversation's folder now exists"]
+    b.connection.synccoord.halt_id = ""
+    out = await b.turn_runner.with_sync_preamble("go on")
+    assert "folder now exists" in out
+    assert "REFUSES your writes" not in out
+    assert out.endswith("go on")

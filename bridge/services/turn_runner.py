@@ -204,14 +204,20 @@ class TurnRunner:
         # NOT "ask the user whether they have finished": pressing Continue
         # is that answer (CLAUDE.md, "never asked twice"), and the turn
         # Continue starts says so itself (machine.toml `sync.resume`).
-        lines.append(
-            "Deal with this before continuing with whatever was asked. A "
-            "conflicted path REFUSES your writes until the user presses "
-            "Continue on the bar it raised, so writing to it again is not "
-            "something you can do yet -- read the preserved copy and the "
-            "ancestor beside it and work out the merge."
-        )
-        lines.append("")
+        # ONLY WHILE A BAR IS UP. Every notice rode in with this, so the
+        # plain "your folder now exists" arrived saying a conflicted path
+        # refuses writes, and the agent spent a call looking for a
+        # conflict that did not exist (VM log, 2026-12-04). A conflict
+        # always raises the halt, so `halt_id` is the test.
+        if getattr(sc, "halt_id", ""):
+            lines.append(
+                "Deal with this before continuing with whatever was asked. A "
+                "conflicted path REFUSES your writes until the user presses "
+                "Continue on the bar it raised, so writing to it again is not "
+                "something you can do yet -- read the preserved copy and the "
+                "ancestor beside it and work out the merge."
+            )
+            lines.append("")
         lines.append("--- the user's message follows ---")
         lines.append("")
         await self.clear_agent_notices(pending, guest=g)
