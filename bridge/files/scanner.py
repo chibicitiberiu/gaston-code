@@ -1,20 +1,17 @@
 """BridgeScanner: the bridge's own half of a sync pass's manifest.
 
-`Pass.scan_bridge` (`syncrun.py`) was 128 lines doing the tree walk, every
-per-path refusal (symlinks, reserved and illegal names, MAX_PATH, a
-case-insensitive collision), and the CRC cache's read-then-write gate, all
-inline on `Pass`. It reads `(root, ignore, attrs, caps, guest_root, cache)`
-and produces `(rows, reports)` -- a pure function today in everything but
-form (notes/audit/02-bridge-python.md #4.2, fix item 2). `scan_bridge_tree`
-below is that function; `Pass.scan_bridge` is now a three-line adapter that
-supplies `self`'s pieces and keeps the same name and signature nothing else
-had to change for -- including the bare `Pass` subclasses
+The tree walk, every per-path refusal (symlinks, reserved and illegal
+names, MAX_PATH, a case-insensitive collision), and the CRC cache's
+read-then-write gate. It reads `(root, ignore, attrs, caps, guest_root, cache)`
+and produces `(rows, reports)` -- a pure function in everything but form.
+`scan_bridge_tree` below is that function; `Pass.scan_bridge` is a
+three-line adapter that supplies `self`'s pieces -- including the bare `Pass` subclasses
 `test_sync_wire.py` builds to exercise this in isolation, which skip
 `__init__` and call `Pass.scan_bridge(p)` unbound.
 
 `first_report` is passed in as a `(key, reason) -> bool` callable rather
 than imported, because deciding whether a refusal is news is the
-reporter's job (`syncrun.py`'s `Reporter`, #4.2 fix item 4), not the
+reporter's job (`syncrun.py`'s `Reporter`), not the
 scanner's -- this function only asks the question once, for an
 attributes-refused classification, with no guest/bridge row to fingerprint
 against.

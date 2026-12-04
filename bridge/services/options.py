@@ -69,12 +69,12 @@ class OptionsService:
         menus, and with the lists gone `send_options` had nothing to send
         and returned -- so after a switch the bottom bar kept the chat it
         had left, every time a session had been built since the lists were
-        last read (VM test, conv B3: reproduced 8 switches out of 8).
+        last read.
         """
         self._lists_stale = True
 
     async def _models(self, guest: GuestSession) -> list[dict]:
-        """The CLI's model list, fetched once per process (04.14)."""
+        """The CLI's model list, fetched once per process."""
         stale = self.__dict__.get("_lists_stale", False)
         if guest.claude and (self._models_cache is None or stale):
             models = await guest.claude.server_models()
@@ -170,7 +170,7 @@ class OptionsService:
         first row of a batch and reads every later row into it, so it saw
         one long batch with two `current=1` rows per menu and labelled the
         bottom bar with whichever landed last -- the previous chat's mode
-        after a switch, intermittently (VM test, conv B3). Serialised, the
+        after a switch, intermittently. Serialised, the
         second batch is computed from the later state and arrives whole
         after the first.
         """
@@ -306,8 +306,8 @@ class OptionsService:
         Bookkeeping, mostly: the desk reads the mode on every call, so the
         new table applies to the next one. The SDK hears about it only at
         the Plan boundary -- the one place its own permission mode differs
-        between modes -- and a refusal there is put back the way BACKLOG 18
-        settled: accept it, restore what is in force, resend the menu.
+        between modes -- and a refusal there is put back the way the
+        design settled it: accept it, restore what is in force, resend the menu.
         """
         user = getattr(getattr(guest, "prefs", None), "modes", None)
         new = policy.lookup(mode, user)

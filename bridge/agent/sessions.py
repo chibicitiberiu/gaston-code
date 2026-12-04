@@ -74,13 +74,13 @@ def _age_group(when) -> str:
 #: back -- `send_sessions` keeps only the conversations this bridge started,
 #: `conv_title` and `workspace.stored_work_dir` look for one id -- and
 #: `list_sessions()` with no `directory` returns the newest sessions ON THE
-#: WHOLE MACHINE, every project. Limiting before filtering meant unrelated
-#: work on the host evicted the guest's chats from its own list.
+#: WHOLE MACHINE, every project. Limiting before filtering lets unrelated
+#: work on the host evict the guest's chats from its own list.
 #:
-#: Measured here on 2026-10-01: 228 sessions on disk, 87 of them started by
+#: Measured on one developer box: 228 sessions on disk, 87 of them started by
 #: this bridge. The newest 50 held 33 of those 87; the newest 100 held 63;
 #: all 87 were inside the newest 200. So a busy afternoon in another checkout
-#: cost the guest a chat per turn.
+#: costs the guest a chat per turn.
 #:
 #: 500 and not more because the rows are held and formatted here, and not
 #: less because the fetch is not what costs: `_list_all_sessions` stats and
@@ -175,7 +175,7 @@ def _cli_echo(text: str) -> str | None:
     (`<local-command-stdout>Set model to ...</...>`), often in ONE message
     beside system reminders and the next real prompt. Replayed as they
     were, a reopened chat showed the XML as black blocks where the live
-    chat had shown one grey line (VM test, conv B2). An interrupted turn is
+    chat had shown one grey line. An interrupted turn is
     stored as "[Request interrupted by user]" and replayed as a black band
     where the live chat said "Stopped." (conv U12).
     """
@@ -232,7 +232,7 @@ def _text_of(message) -> list[tuple[str, str]]:
             # replayed call used to read `tool -> Write` while the live path
             # wrote `Write file_path: /home/.../plan.md`, so an old
             # conversation looked duller than the one you were having.
-            # `telling_argument` (02.15) is the shared answer to "which
+            # `telling_argument` is the shared answer to "which
             # argument matters", keeping the two paths from drifting again.
             name = block.get("name", "?")
             args = block.get("input")
@@ -258,12 +258,9 @@ def history_blocks(session_id: str, limit: int = 2000) -> list[Block]:
     Deliberately the same PARSER the live path uses. Replaying stored text
     through a different one is exactly how an old conversation ended up flat
     while the conversation you were having had bullets, bold and code blocks.
-    The emphasis moved from "renderer" to "parser" at stage 3 A9 and the
-    argument survives the move intact: nothing here renders any more.
+    Nothing here renders: it parses.
 
-    Was history_html until A9, when the last two hand-built markup branches
-    went and the list stopped being mixed. The old name is kept as an alias
-    below, because it is the kind of thing somebody greps for.
+    `history_html` below is the old name, kept as an alias.
     """
     try:
         msgs = get_session_messages(session_id, limit=limit)
@@ -321,6 +318,5 @@ def history_blocks(session_id: str, limit: int = 2000) -> list[Block]:
     return blocks
 
 
-#: The name this had before stage 3 A9. It never returned HTML after A7 and
-#: does not now; kept because it is what somebody greps for.
+#: The former name of `history_blocks`; it no longer returns HTML.
 history_html = history_blocks

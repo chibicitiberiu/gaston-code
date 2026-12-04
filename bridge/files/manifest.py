@@ -1,18 +1,10 @@
 """The manifest row format, parsed in exactly one place.
 
-The format was written four times and verified zero times: `win/sync/syncrpc.cpp`
-produces it, `bridge/server.py` parsed it inline, `tests/python/files/test_sync_wire.py`
-re-implemented the producer for the tests, and `research/probes/syncprobe.py`
-re-implemented the parser. `synccheck.exe` -- the only thing that runs the real
-C against the real Python -- printed a *different*, tab-separated format of its
-own, so it proved the classifier and the checksums and never touched the wire
-format. A field added on one side passed the whole suite.
-
-Pulling the parser out of the frame handler is half the fix. The other half is
-`synccheck --wire`, which now emits rows through the SAME C function the guest
-puts on the wire, so `tests/python/guest/test_guest_agreement.py` can feed real
+`win/sync/syncrpc.cpp` produces the format; this module is the only parser.
+`synccheck --wire` emits rows through the SAME C function the guest puts on
+the wire, so `tests/python/guest/test_guest_agreement.py` can feed real
 guest output to this real parser and compare the result against the bridge's own
-classification. The loop is closed: a field added on either side fails.
+classification. The loop is closed, so a field added on either side fails.
 
 Row format, both versions:
 
@@ -79,9 +71,6 @@ def parse_rows(body: bytes, caps) -> tuple[dict, dict]:
             # and `handle`, to the connection pump's outermost `except
             # Exception`. That does not skip a row -- it drops the guest's
             # connection in the middle of a manifest.
-            #
-            # Audit 03.18 described it as a row "dropped silently". It was the
-            # opposite of both: nothing was dropped and nothing was quiet.
             #
             # surrogateescape, never "replace": the five undefined CP1252
             # positions are legal in a VFAT long name, and "replace" maps them

@@ -38,9 +38,8 @@ MAX_LIST = 64
 MAX_MODES = 8
 MAX_LABEL = 31
 
-#: The three the client may send. The MULTIPLIERS that used to sit beside
-#: them are win/net/net.cpp's rc_page_blocks since stage 3b: the client
-#: scales its own window by its own memory and its own setting, and does not
+#: The three the client may send. The page MULTIPLIERS are win/net/net.cpp's rc_page_blocks: the
+#: client scales its own window by its own memory and its own setting, and does not
 #: send the answer either, because every GETBLOCKS carries the limit it
 #: wants. These names survive only so a nonsense value is still refused.
 PAGE_SIZES = ("small", "normal", "large")
@@ -133,7 +132,7 @@ def parse(body: bytes, acp: str = "cp1252") -> Prefs:
         elif key == "general.mode":
             out["general_mode"] = value
         elif key == "view.page":
-            # ACCEPTED AND IGNORED since stage 3b, and it can never be
+            # ACCEPTED AND IGNORED, and it can never be
             # anything else. The client sizes its own window now (the page
             # is the client's, win/net/net.cpp rc_page_blocks) so nothing
             # here reads this -- but the chain below ends in `raise

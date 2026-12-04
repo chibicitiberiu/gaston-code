@@ -33,7 +33,7 @@ from dataclasses import dataclass
 
 from . import caps as C
 
-# No local copy of MAX_PATH/MAX_DIR_PATH/MAX_COMPONENT here (03.20): `check`
+# No local copy of MAX_PATH/MAX_DIR_PATH/MAX_COMPONENT here: `check`
 # and `_component_ok` below read the negotiated `caps` object instead
 # (`caps.maxpath`, `caps.maxdirpath`, `caps.maxcomp`). The directory reserve
 # of 12 was found empirically -- the bridge allowed a 256-byte path and the
@@ -49,7 +49,7 @@ from . import caps as C
 # advances -- but the next scan never visits it again, since the directory
 # that would need recursing into to find it is past where the walk gives up.
 # That reads as "deleted on the guest, kept here" forever, with nothing
-# anywhere saying why (03.25).
+# anywhere saying why.
 #
 # This is the only place it can be caught, before the first push -- the guest
 # gives no signal when its walk gives up. `caps.maxdepth` is one MORE than
@@ -57,7 +57,7 @@ from . import caps as C
 # the walk still lists the children of the 17th level (enumerated by the call
 # listing their parent), so nothing is invisible until the 18th component.
 #
-# Declared (04.36), not assumed: lives in `caps.maxdepth`; this is only the
+# Declared, not assumed: lives in `caps.maxdepth`; this is only the
 # default a client that says nothing is assumed to have.
 MAX_DEPTH = C.MAXDEPTH_GASTON
 
@@ -197,7 +197,7 @@ def check(relpath: str, *, guest_root: str, caps=DEFAULT,
         if bad is not None:
             return bad
 
-    # 03.25: past MAX_DEPTH + 1 components the guest's own walk would visit
+    # Past MAX_DEPTH + 1 components the guest's own walk would visit
     # this path once, on the pass that first lists its parent, and then never
     # again -- see MAX_DEPTH above. Refusing here, before the first push, is
     # the only point where that is catchable: the guest gives no signal when
@@ -509,9 +509,9 @@ def on_guest(path: str, base: str) -> str | None:
 
     An agent writes `proj\a.txt` and means its own folder. The guest
     resolves a relative path against ITS process's current directory,
-    which is wherever the client was started from -- on the Athlon,
-    2026-10-03, gremote's own install folder, where the agent then created,
-    moved and deleted files. So a relative path is joined to `base`, the
+    which is wherever the client was started from -- often gremote's own
+    install folder, where the agent would then create, move and delete
+    files. So a relative path is joined to `base`, the
     conversation's folder on the machine, HERE.
 
     None when there is no base to join to, and for the drive-relative
@@ -522,7 +522,7 @@ def on_guest(path: str, base: str) -> str | None:
     p = (path or "").strip()
     # A POSIX absolute path is the PROXY's, never the guest's. Turned into
     # `\tmp\...` it named a folder on the guest's C: that nothing should
-    # create -- and put_file then made it (measured on the VM, 2026-10-04).
+    # create -- and put_file then made it.
     # GuestSession.on_guest maps one that is inside the mirror first.
     if p.startswith("/"):
         return None

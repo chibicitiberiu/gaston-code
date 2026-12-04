@@ -504,7 +504,7 @@ def compile_steps(steps, *, timeout=None, settle=None, encode=None,
 def precheck(args: dict) -> str | None:
     """Why a call would be refused, or None -- checked BEFORE the permission
     bar. A list the tool is going to refuse anyway must not cost the person
-    a click: measured in a live session (2026-10-02), Haiku sent a list with
+    a click: measured in a live session, Haiku sent a list with
     two malformed steps, the bar asked twice, and each Allow bought one error
     message. The machine's code page is not known here, so characters are
     left to the tool's own check; everything else is the same compile."""

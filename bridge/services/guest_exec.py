@@ -44,7 +44,7 @@ class GuestExecService:
         self.pre_exec = pre_exec
         #: The fs lane, for writing the exit-code wrapper. Optional: without it
         #: everything still runs and the exit code is simply not recovered,
-        #: which is the behaviour this service had until 2026-10-02.
+        #: which is the behaviour without it.
         self.fs = fs
 
     async def run_on_guest(
@@ -320,7 +320,7 @@ class GuestExecService:
         text = fold.decode_oem(bytes(entry.out))
         # A DOS-era program writing "\r\n" through a text-mode CRT gets
         # "\r\r\n" on a redirected stdout -- Windows 98's own PING.EXE does,
-        # measured on the Athlon 2026-10-03. Left in, every line rendered
+        # measured. Left in, every line rendered
         # with a blank one after it, and the agent read the stray CR too.
         text = text.replace("\r\r\n", "\r\n")
 
@@ -339,11 +339,10 @@ class GuestExecService:
         if entry.no_shell and status == ExecStatus.SPAWN_FAILED:
             parts.append(prompts.text("tools.exec.notes.no_shell").strip())
         # Through COMMAND.COM /c on Windows 98 `code` is ALWAYS 0, even for a
-        # program that does not exist (measured: research/guest/execprobe.cpp,
+        # program that does not exist (research/guest/execprobe.cpp,
         # research/measurements/execprobe-vm-gui-20260926.txt); a program spawned
         # with no shell reports its real code. So a zero here proves nothing
         # on that shell, which is why only a non-zero code is ever said.
-        # notes/BACKLOG.md 14.
         #
         # THE WRAPPER CLOSES THAT, for a shell that loses the code and a
         # command that is not a builtin: `if errorlevel` inside a batch file
@@ -365,7 +364,7 @@ class GuestExecService:
             # it ran and its line never came back -- the command killed the
             # shell, or the output cap bit before the sentinel. Either way the
             # `code` beside this is the shell's 0, and a silent 0 reads as
-            # success. BACKLOG 17.
+            # success.
             parts.append(prompts.text("tools.exec.notes.unknown").strip())
         if truncated:
             if entry.capped:

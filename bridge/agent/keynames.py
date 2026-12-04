@@ -21,7 +21,7 @@ from __future__ import annotations
 #: canonical name -> the version it arrived in. Canonical spelling is what
 #: goes on the wire, lower-cased.
 KEYS: dict[str, int] = {
-    # version 1 (2026-10-02)
+    # version 1
     "backspace": 1, "tab": 1, "enter": 1, "escape": 1, "space": 1,
     "delete": 1, "insert": 1, "home": 1, "end": 1, "pageup": 1,
     "pagedown": 1, "up": 1, "down": 1, "left": 1, "right": 1,

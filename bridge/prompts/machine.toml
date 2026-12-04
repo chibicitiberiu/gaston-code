@@ -17,7 +17,7 @@ os_unreported = "Windows (version not reported)"
 # WHO THIS MACHINE IS, and why the agent is told. Its memory directory is keyed
 # on the working directory rather than on the machine, so a remembered fact
 # about "the connected machine" is a fact with no subject the moment a second
-# machine dials in -- which happened on 2026-10-01.
+# machine dials in.
 identity = '''
 This machine is `{machine}`. What you learn about it may be false of the next
 one, and your notes are not filed per machine -- so if you write any of it down
@@ -47,7 +47,7 @@ one.** Write in the folder the notice names, once it names one.'''
 
 # sync is not configured at all. {declared} says whether the machine named a
 # folder anyway -- it usually has -- and {where} names a destination, because
-# an agent told only "nothing is mirrored" picked the root of C: (2026-10-01).
+# an agent told only "nothing is mirrored" picked the root of C:.
 no_sync = '''
 Your file editing tools operate on the working copy at `{workdir}` on this
 proxy. **Nothing here is copied to the connected machine on its own** --
@@ -109,9 +109,9 @@ If you have not been given a path, make a folder under `{home}` and write
 inside that -- never a drive root.'''
 
 # What Continue on the sync halt sends the agent. Two texts because "carry on
-# with what you were doing" is only right when the halt cut a task short: on
-# 2026-10-03 the person pressed Stop on an 80-second command, a conflict
-# halted the idle session, and Continue ran the stopped command again.
+# with what you were doing" is only right when the halt cut a task short: if
+# the person pressed Stop on a long command, a conflict halted the idle
+# session, and Continue ran the stopped command again.
 resume = '''The user pressed Continue: they have finished with the file, and it no longer refuses your writes. Do not ask them again, and do not call sync_resolve. Resolve the sync conflict: merge your copy (`mine.N`) with the user's as your instructions say. Then carry on with what you were doing ONLY if the conflict interrupted a task you had not finished; if that task was already done, stop after the merge.'''
 
 resume_after_stop = '''The user pressed Continue: they have finished with the file, and it no longer refuses your writes. Do not ask them again, and do not call sync_resolve. Resolve the sync conflict: merge your copy (`mine.N`) with the user's as your instructions say. The user STOPPED your last task -- do not restart it or anything it was doing. Stop after the merge.'''
@@ -119,7 +119,7 @@ resume_after_stop = '''The user pressed Continue: they have finished with the fi
 # What the PERSON at the keyboard reads about a conflict, in the transcript.
 # Not the agent's text: that one says "yours is preserved at <host path>,
 # merge the two", and shown verbatim it addressed the user in the third
-# person with a path they cannot open (VM test, 2026-12-03).
+# person with a path they cannot open.
 conflict_user = '''{rel}: you and the agent both changed it. Your version is kept and the agent's is saved. Press Continue when you have finished with the file, and the agent will merge the two.'''
 shape_user = '''{rel} is a file on one side and a folder on the other, so nothing was changed on either. Sync for that one path is stopped until you tell the agent which it should be.'''
 stopped_user = '''{what} Nothing has been changed on either side: files edited here and there will both be kept, and will reconcile once this is resolved. Ask the agent what happened -- it has the details.
@@ -137,7 +137,7 @@ cap_agent_pull = '''SYNC: {rel} ({size} KB) was not copied from the machine to t
 # a folder that is named from the conversation's title. The transcript notice
 # is for the person at the keyboard and the agent never sees it. And nothing
 # else reaches the agent between "the user asked for a file" and "the agent
-# chose a path", which on 2026-10-01 was the root of C: on real hardware.
+# chose a path", which can be the root of C:.
 workdir_told = '''[Automatic message from the bridge, not from the user.]
 
 **USE `{folder}` AS YOUR WORKING DIRECTORY ON THE CONNECTED MACHINE.** It is
@@ -346,31 +346,26 @@ What is actually scarce:
 
 # --- what is known about each tool, and how to go and read it ---------------
 #
-# RESIDENT IS THE HEADLINE, FETCHED IS THE BODY. Until 2026-10-01 the bodies
-# were resident and capped at one toolchain, so a machine with both a JDK and
-# Visual C++ got the JDK's note and lost the C++ one in silence -- including
-# the measured fact that `cl` prints NOTHING AT ALL when a directory is
-# missing from PATH. Raising the cap was not on offer: shell + msvc alone is
-# 3,707 characters against a 2,800 budget.
+# RESIDENT IS THE HEADLINE, FETCHED IS THE BODY. Resident bodies capped at
+# one toolchain would give a machine with both a JDK and Visual C++ the JDK's
+# note and lose the C++ one in silence -- including the measured fact that
+# `cl` prints NOTHING AT ALL when a directory is missing from PATH. Raising
+# the cap is not on offer: shell + msvc alone is 3,707 characters against a
+# 2,800 budget.
 #
 # The pointer has to earn its own line. A capability nothing advertises is
 # not used, and the failure mode of not using this one is the agent running
 # a build command with complete confidence and reading a silent failure as
 # success -- which is the behaviour the notes exist to prevent.
 #
-# 2026-10-01, LATER: the heading used to read "FETCH THE NOTE BEFORE YOU USE
-# ANY OF THESE" over a column of one-liners which, for every tool without its
-# own `headline`, was the `title` field -- "Sun JDK 1.1" -- repeating the
-# inventory row above. An agent asked to build something therefore had no way
-# to choose between four toolchains except to fetch all four, which is what it
-# did: 5,828 characters before it knew which one it wanted, and then it picked
-# VBScript anyway. The user's instruction: "let's instead provide a paragraph
-# about each tool so agent knows what it's about without having to call the
-# tool. Make it clear that calling the tool is only necessary to understand
-# how to use it, not to learn about it."
-#
-# So the heading now introduces descriptions rather than demanding fetches,
-# and the obligation moved to where it is true: you already know what these
+# THE HEADING INTRODUCES DESCRIPTIONS, not fetches. A heading reading "FETCH
+# THE NOTE BEFORE YOU USE ANY OF THESE" over a column of one-liners that just
+# repeat the `title` field ("Sun JDK 1.1") gives an agent asked to build
+# something no way to choose between four toolchains except to fetch all
+# four: 5,828 characters before it knows which one it wants. Each tool gets a
+# paragraph so the agent knows what it is without calling it, and calling
+# the tool is only necessary to understand how to use it, not to learn about
+# it. So the obligation sits where it is true: you already know what these
 # are; the note is HOW to drive one, and it is needed before the first command
 # that does.
 [notes]
@@ -394,9 +389,9 @@ headline_lead = '''Before your first command:'''
 # is used by the first command whatever that command is, so the only wording
 # that fires in time is "before your first command on this machine".
 #
-# Measured, like the placement of the heading was. The shell's body was
-# resident until 2026-10-01 precisely because there is no look-it-up-first
-# moment for a shell -- so moving it behind the fetch is only safe if the
+# Measured, like the placement of the heading was. The shell's body is not
+# resident, though there is no look-it-up-first moment for a shell -- so
+# keeping it behind the fetch is only safe if the
 # fetch actually happens first, and this line plus the shell's headline are
 # what make it happen. `{shell}` is the detected name, so the sentence names
 # `command.com` or `4dos` rather than "the shell", and the agent can type it

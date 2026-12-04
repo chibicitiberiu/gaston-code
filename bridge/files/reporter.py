@@ -3,8 +3,7 @@
 `first_report`, `note`, `notices_delivered` and `agent_notices_delivered`
 gather the per-`Pass` half of notice-tracking: the fingerprinting logic, the
 two durable queues (`pending_notice`/`pending_notice_agent`), and the
-`reported` fingerprint map, all on one `Baseline` (notes/audit/
-02-bridge-python.md #4.2, fix item 4).
+`reported` fingerprint map, all on one `Baseline`.
 
 The Bridge-lifetime half stays separate, on purpose. `Reporter` is built
 fresh per `Pass` -- one reconciliation against one guest -- while the
@@ -65,19 +64,17 @@ class Reporter:
         (`pending_notice_agent`) are two separate durable queues, cleared by
         two separate deliveries -- `notices_delivered` and
         `agent_notices_delivered` -- because neither reaching its audience
-        implies the other did (02.20).
+        implies the other did.
 
         This still rewrites the WHOLE baseline -- fsync plus the `.prev`
-        rename -- once per distinct notice. The audit judges that
-        durability argument sound and only the granularity wrong (#4.2);
-        moving the four methods here does not change that, and this pass
-        does not weaken it to make it cheaper.
+        rename -- once per distinct notice. The durability argument is sound and
+        only the granularity is coarse; it is not weakened to make it cheaper.
         """
         # ONE TEXT FOR TWO READERS unless `user` is given. A conflict's
         # instructions are written to the agent -- "yours is preserved at
         # <host path>, merge the two" -- and shown verbatim they told the
         # person at the keyboard what to do, in the third person, with a
-        # path they cannot open (VM test, 2026-12-03).
+        # path they cannot open.
         self.base.pending_notice.append(user if user is not None else text)
         self.base.pending_notice_agent.append(text)
         self.base.save(self.state_path)
@@ -112,7 +109,7 @@ class Reporter:
 
         Called once the caller has actually handed these to the model in a
         turn preamble -- not when a pass merely produced them, and not the
-        same moment the user's copy is cleared (02.20).
+        same moment the user's copy is cleared.
         """
         if not texts:
             return

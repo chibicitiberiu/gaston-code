@@ -8,10 +8,10 @@ conversation id and something this bridge decided about it:
     conversations from a desktop with a different set of tools, a different
     screen and a different idea of what a path looks like. Continuing one of
     those *from Windows 98* rarely makes sense. There is no settable tag in
-    ClaudeAgentOptions, so the bridge remembers the ids it started -- and,
-    since 2026-10-01, WHICH MACHINE it started them for. "A different set of
-    tools, a different screen, a different idea of what a path looks like"
-    was always as true of a second guest as of the desktop, and `mine` alone
+    ClaudeAgentOptions, so the bridge remembers the ids it started -- and
+    WHICH MACHINE it started them for. "A different set of tools, a
+    different screen, a different idea of what a path looks like" is as
+    true of a second guest as of the desktop, and `mine` alone
     cannot tell them apart: it is written on the bridge host and says only
     that THIS BRIDGE was involved. The machine says who it is in `HELLO`
     (`machine`, minted once and kept beside the exe -- `win/app/machineid.h`)
@@ -81,11 +81,10 @@ class Conversations:
 
         mine    true if this bridge started the conversation
         machine the guest it was started FROM, as HELLO's `machine` header.
-                ABSENT MEANS ANY, and that is not a stopgap: every row
-                written before 2026-10-01 has no machine (89 of them on the
-                developer's box the day this landed), and a row that meant
-                "no machine" rather than "any machine" would have emptied
-                every chat list the moment this shipped.
+                ABSENT MEANS ANY, and that is not a stopgap: a row
+                written before machines were recorded has none, and a row
+                that meant "no machine" rather than "any machine" would
+                empty every chat list.
         model   "" is a REAL value meaning the bridge's own default
         effort  likewise
         mode    one of the permission modes
@@ -188,7 +187,7 @@ class Conversations:
         # RE-READ FIRST. Two bridges given the same GASTON_STATE each wrote
         # their whole in-memory map, so the last to write erased the other's
         # rows -- a chat vanished from one machine's list when the other
-        # bridge restarted (VM test, 2026-12-03). Merging the file in just
+        # bridge restarted. Merging the file in just
         # before writing keeps both; nothing here ever removes a row, so a
         # merge cannot bring back something deleted.
         self._read(self.path)
@@ -247,9 +246,8 @@ class Conversations:
     def supersede(self, old: str | None, new: str | None) -> None:
         """`old` was forked into `new`, which carries its whole history.
 
-        An effort change forks the conversation, and the list then had two
-        rows with one title and nothing to say which was live (VM test,
-        conv U11). The row stays -- nothing here removes one -- but the
+        An effort change forks the conversation, and the list would then have two
+        rows with one title and nothing to say which is live. The row stays -- nothing here removes one -- but the
         list stops offering it.
         """
         if old and new and old != new:

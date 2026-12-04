@@ -68,7 +68,7 @@ EXEC_MAX_OUT = 32 * 1024
 # only ever drives the bridge's UNDECLARED defaults (bridge/files/caps.py's
 # Caps(declared=False), manifest=1), never the DECLARED path the real guest
 # exercises on every connection (manifest=2, and every cap explicitly named
-# rather than assumed). 03.28: the two test populations did not overlap.
+# rather than assumed). Otherwise the two test populations would not overlap.
 #
 # Literal for literal against win/net/caps.h's RC_CAP_* -- this client claims
 # to be the same Win9x guest net.cpp actually is, since that is what fakegui
@@ -114,10 +114,9 @@ FAKE_CAPS = {
     # which is the whole reason that test parses the macro rather than keeping
     # its own list.
     "clip": "1",
-    # What it does with the transcript (stage 3, win/net/caps.h). Declared
+    # What it does with the transcript (win/net/caps.h). Declared
     # and MEANT, not for parity: fakegui really does take records -- it has
-    # no MSHTML and never had any use for the HTML the bridge used to send,
-    # which is the whole argument for the stage. Its block vocabulary is
+    # no MSHTML and no use for HTML. Its block vocabulary is
     # the one in bridge/view/blocks.py, since it links it.
     "markup": "1",
     "blocks": "1",
@@ -129,10 +128,9 @@ FAKE_CAPS = {
 }
 
 # The rest of what rc_net_start reports about the machine itself -- not a
-# capability, but read by bridge/machine.py's system prompt. Until stage 3b
-# the bridge also sized pages from mem_kb; the client declares `pageblocks`
-# now and this is only
-# what the machine is (os/cpu/screen). 32MB/2420KB match the
+# capability, but read by bridge/machine.py's system prompt. The bridge
+# does not size pages from mem_kb; this is only what the machine is
+# (os/cpu/screen). 32MB/2420KB match the
 # floor CLAUDE.md's "Memory is the binding constraint" section measures
 # against, so a page-sizing bug that only shows up on the 32MB guest still
 # shows up here. No sync_root: fakegui answers every SYNC* frame the way a
@@ -203,7 +201,7 @@ class FakeGui:
         self._live_lines = 0   # terminal lines the current LIVE block occupies
         self._doc_seen = False
         #: Where the last window started and how many records exist. The
-        #: page NUMBERS are a client's own business (stage 3b) and fakegui,
+        #: page NUMBERS are a client's own business and fakegui,
         #: having no pages, simply does not have any.
         self.offset = 0
         self.blocks = 0
@@ -316,7 +314,7 @@ class FakeGui:
     SWEEP_S = 30.0
 
     async def _keepalive(self) -> None:
-        """What rpc_maybe_nudge does when there is no sync root. 02.7.
+        """What rpc_maybe_nudge does when there is no sync root.
 
         fakegui sent PING only from the typed `/ping`, so a break-glass
         session left idle while somebody reads a permission prompt was reaped
@@ -472,8 +470,8 @@ class FakeGui:
             self.conv = f.headers.get("id", "")
             self.halt_id = None   # a switch rebuilds the session; see below
             print(f"{GREEN}switched{RESET} {DIM}sess={self.sess}{RESET}")
-            # ASK FOR THE TRANSCRIPT. The bridge stopped pushing one after a
-            # switch in stage 3b, so a client that wants to see the
+            # ASK FOR THE TRANSCRIPT. The bridge does not push one after a
+            # switch, so a client that wants to see the
             # conversation it just moved to has to say so -- which is the
             # whole point, and fakegui is a client.
             self._spawn(self.send(Frame(
@@ -502,7 +500,7 @@ class FakeGui:
             # The break-glass case this tool exists for. Without it a wedged
             # prompt can only be cleared by restarting the bridge.
             #
-            # 03.29: `waiting` is NOT read here, on purpose, even though the
+            # `waiting` is NOT read here, on purpose, even though the
             # bridge sends it on this frame too. win/app/main.cpp's PERMREQ/
             # PERMSTATE branch (main.cpp:914-921) calls perm_show() with only
             # id/body/allows -- the queue depth is read nowhere but the
@@ -769,13 +767,12 @@ class FakeGui:
     async def answer_halt(self) -> bool:
         """Send RESUME for the halt currently on screen, exactly what
         pressing Continue on the real guest's halt bar does (main.cpp's
-        BAR_HALT click handler). Pulled out of input_loop so 03.31's "fakegui
-        cannot answer a HALT" gap can be closed by a test that drives this
+        BAR_HALT click handler). Pulled out of input_loop so a test can drive this
         directly, rather than only by a human typing into a live prompt --
         input_loop is still the one real caller, calling this exact method.
 
         Returns False when there is nothing to answer, the same guard
-        input_loop applied inline before there was anything here to call.
+        input_loop applies inline.
         """
         if not self.halt_id:
             return False

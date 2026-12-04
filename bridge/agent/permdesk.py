@@ -1,10 +1,8 @@
 """PermissionDesk: one guest's permission-prompt bar, and the queue behind it.
 
-This used to be ~250 lines spread across `Bridge`, all of it reading or
-writing exactly two fields, `guest.perms.pending` and `guest.perms.queue` --
-the audit's "Prompts" `GuestSession` group (notes/audit/02-bridge-python.md
-#2, #1.3). Nothing else in `Bridge` has a reason to reach into them directly
-any more.
+All reads and writes of `guest.perms.pending` and `guest.perms.queue` (the
+"Prompts" group of `GuestSession`) go through here. Nothing else in
+`Bridge` has a reason to reach into them directly.
 
 `_finish` and `deny_all` must stay synchronous: both run inside a cancelled
 scope -- the SDK's own cancellation of an in-flight tool call, and
@@ -56,16 +54,15 @@ BAR_SUMMARY_SHARE = 140
 def _bar_line(summary: str, warning: str) -> str:
     """The one line on the guest's prompt bar.
 
-    THE COMMAND COMES FIRST, and that is half of 02.4. It used to read
-    `"! %s -- %s" % (warning, summary)` -- warning first, and the
-    concatenation was not re-clipped, so on a 640x480 bar the user saw
+    THE COMMAND COMES FIRST. A warning-first line that is not re-clipped
+    would, on a 640x480 bar, read
 
         ! no folder is mirrored from this machine, so nothing on it can be re...
 
-    and nothing whatever of the command they were being asked to approve. The
-    other half of that fix was saying the deployment gap once rather than on
-    every prompt; the classifier (categories.py) now says what a call
-    touches instead of what it might reach.
+    and show nothing of the command the person is being asked to approve.
+    The deployment gap is said once rather than on every prompt, and the
+    classifier (categories.py) says what a call touches instead of what it
+    might reach.
 
     The marker stays at the front because two characters cost nothing and are
     what tells a reader there is something to read; the warning itself goes
@@ -175,7 +172,7 @@ class PermissionDesk:
 
     # --- the second gate, for calls that never reached the first ---------
     #
-    # MEASURED on the VM (2026-10-02): in Auto, with Sonnet, the CLI approved
+    # MEASURED on the VM: in Auto, with Sonnet, the CLI approved
     # mkdir, put_file and a whole-folder delete ITSELF and never called
     # `can_use_tool` -- so the preview and the reviewer this desk runs were
     # skipped for exactly the mode they were built for. The dangerous machine
@@ -296,7 +293,7 @@ class PermissionDesk:
         Several machines on one bridge each get conversation folders side
         by side under the one mirror root, and a new conversation's session
         runs IN that root -- so one machine's agent read another's file and
-        nothing stopped it (VM test N2, 2026-12-03). Reads there now reach
+        nothing stopped it. Reads there now reach
         this desk (services/session.py `ask_reads_under`); this is the
         check they reach. Folders with no recorded machine predate the
         field and belong to anyone.
@@ -599,8 +596,8 @@ class PermissionDesk:
         # SAID, under the card, and BEFORE the answer is released: once the
         # SDK has it, the agent's next block can reach the page first.
         # Sealed, the card reads only "Answered", so a
-        # transcript read later could not tell an approval from a refusal
-        # (VM test, conv U7). A line from here costs the client nothing.
+        # transcript read later could not tell an approval from a refusal.
+        # A line from here costs the client nothing.
         verdict = ("policy.answer.always" if action == "always"
                    else "policy.answer.allow" if action == "allow"
                    else "policy.answer.deny")

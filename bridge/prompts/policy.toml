@@ -6,8 +6,7 @@
 # --- said to the agent or the person, outside any table ---------------------
 # TOP-LEVEL KEYS GO HERE, above the first [table]: TOML files every line after
 # a table header into that table, and a key appended at the end of this file
-# silently became `policy.view.value.timed_out` (found by the deadline test,
-# 2026-10-04).
+# silently becomes `policy.view.value.timed_out`.
 
 # To the AGENT, when a call lands in a category this mode turns off.
 off = "This is turned off in the conversation's mode ({mode}): {why}. Do not retry it; do what you can without it, or tell the user what you would need."
@@ -18,7 +17,7 @@ grant_note = "This chat: lets {what} happen without asking again, until this cha
 grant_subject = "running {path}"
 grant_folder = "changing files in {path} and the folders inside it"
 # A path tool reaching into a conversation folder another MACHINE owns,
-# under a bridge several machines share (VM test N2). Refused, not asked:
+# under a bridge several machines share. Refused, not asked:
 # it is not this person's to approve.
 foreign_folder = "That folder belongs to a conversation from another machine on this bridge, so it is not this conversation's to read or change. Work in this conversation's own folder."
 legacy_auto = "This chat was in Auto before execution modes. Auto now lets the assistant change files and run programs in the work folder without asking or checking; everything else is still checked by a second model. Pick another mode from the Mode menu if that is more than you want."

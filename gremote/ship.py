@@ -106,7 +106,7 @@ def ship(remote, local_path: str, remote_path: str, *,
 # WHY ship() CANNOT DO THIS. `ship()` ends the program holding the target
 # image and then writes. gremote's own pid is on `Processes::kill`'s
 # permanent deny list, so the call comes back `denied` -- measured on the
-# real hardware, 2026-10-01 -- and a new build can be deployed to every
+# real hardware -- and a new build can be deployed to every
 # program on the machine EXCEPT the one doing the deploying.
 #
 # The guest's answer is `UPDATE` plus `gupdate.exe`, a second process that

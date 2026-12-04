@@ -104,7 +104,7 @@ async def preview(fs, guest, tool_name: str, args: dict) -> str:
 #: what will be typed. Fenced as untrusted and the only thing ever cut short.
 #: The old serialisation, `json.dumps(args)[:1500]`, cut wherever 1500 fell,
 #: and the model picks key order: a `put_file` with its content first hid
-#: the destination from the reviewer entirely (red team, 2026-10-04).
+#: the destination from the reviewer entirely.
 CONTENT_KEYS = ("content", "new_string", "old_string", "steps", "text")
 CONTENT_CAP = 1500
 VALUE_CAP = 400

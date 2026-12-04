@@ -128,11 +128,10 @@ class PresentationService:
     ) -> None:
         """Record a finished block into the paginator, then send it.
 
-        The paginator holds RECORDS from stage 3 C2, so the encode happens
-        here on the way in -- which is the line A6 said would become this.
-        A string caller is one that still hand-builds markup, and there are
-        none left in the bridge; the union stays on the signature until C5's
-        grep proves it.
+        The paginator holds RECORDS, so the encode happens here on the
+        way in. A string caller is one that still hand-builds markup, and
+        there are none left in the bridge; the union stays on the signature
+        for compatibility.
         """
         if isinstance(html, str):
             if not html:
@@ -166,10 +165,8 @@ class PresentationService:
         # against the shipping code: two blocks, the second forcing a seal,
         # and the second produces no TEXT frame.
         #
-        # It was survivable before only because a run could be SPLIT, so
-        # the part that stayed still went out; 02.17 then made splitting
-        # rare by sealing between blocks instead, which made the hole the
-        # common case without anyone noticing. Records cannot split at all.
+        # Records cannot be split, so there is no part that "stays" and
+        # still goes out.
         #
         # A reader following LIVE wants continuous text; one who has paged
         # back is excluded by the view_live test below and learns that the
@@ -195,8 +192,8 @@ class PresentationService:
         """What the client said it can hold, or the bridge's own bound.
 
         A client that did not say gets blocks.MAX_RECORD, which is a sanity
-        bound rather than a policy: before stage 3 C1 nothing declared one
-        and the only limit was the frame cap.
+        bound rather than a policy: a client that declares none
+        is limited only by the frame cap.
         """
         caps = getattr(guest, "caps", None)
         declared = getattr(caps, "maxblock", 0) or 0

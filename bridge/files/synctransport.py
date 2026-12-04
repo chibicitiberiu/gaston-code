@@ -51,12 +51,9 @@ class GuestSyncState:
 
     pending: dict[str, S.Wait] = field(default_factory=dict)
     seq: int = 0
-    #: Serialises writers to base.json. Lives here, in the group the audit
-    #: calls "Sync RPC", rather than with the file itself -- see
-    #: `SyncService.baseline_lock`'s own docstring, which the audit's §5.3
-    #: criticises for the same reason without asking this pass to relocate
-    #: it; that is a separate, unassigned finding, and this class only
-    #: gives the existing placement a name.
+    #: Serialises writers to base.json. Lives here, with the sync RPC state,
+    #: rather than with the file itself -- see
+    #: `SyncService.baseline_lock`'s own docstring.
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     #: Whether a pass is running right now, for `reap_idle` and
     #: `release_all_latches` to check without racing `lock` itself.
@@ -81,13 +78,11 @@ class SyncTransport:
         # both live on the `GuestSession`, not on `GuestLink`.
         #
         # `GuestLink.send` also takes `guest` as an argument, though nothing
-        # below relies on that -- it used to append to `guest.replay` when
-        # `stamp=True`, which every send here was `stamp=False` against on
-        # purpose (a replayed SYNCPUT would re-write the file; a replayed
-        # SYNCSCAN would re-run a scan that can legitimately take minutes).
-        # The replay buffer that guarded against is retired (notes/BACKLOG.md
-        # #5), and with it `stamp=`; `GuestLink.send` still takes `guest` for
-        # a reason unrelated to sync -- see its own docstring.
+        # below relies on that -- sync frames are never replayed (a
+        # replayed SYNCPUT would re-write the file; a replayed SYNCSCAN would
+        # re-run a scan that can legitimately take minutes).
+        # `GuestLink.send` still takes `guest` for a reason unrelated to
+        # sync -- see its own docstring.
         self._guest = guest
 
     @property
@@ -141,20 +136,18 @@ class SyncTransport:
                 # data" and skips `g_put.data_off` bytes when off == 0 and
                 # nothing otherwise.
                 #
-                # Sending it every time made the guest write the path
+                # Sending it every time would make the guest write the path
                 # bytes INTO the file at every chunk boundary, and its
                 # ChunkSink (win/fs/xfer.cpp) counts what it wrote -- so
-                # `m_received` ran ahead of the offset we were sending by
-                # len(prefix) per chunk, and `off != m_received` refused
+                # `m_received` would run ahead of the offset we are sending by
+                # len(prefix) per chunk, and `off != m_received` would refuse
                 # the third chunk as out_of_order.
                 #
-                # Which means the sync layer could not push a file bigger
-                # than one chunk: 8K-16K corrupted and failed its CRC at
-                # SYNCPUTEND, and anything past 16K was refused outright.
-                # Found on the Athlon 2026-10-27, where a 22,437-byte
-                # screcord.cpp was refused twice and the agent worked
-                # around it with put_file -- which is why it looked like a
-                # filename problem rather than a size one.
+                # Which would mean the sync layer could not push a file
+                # bigger than one chunk: 8K-16K corrupt and fail the CRC at
+                # SYNCPUTEND, and anything past 16K is refused outright --
+                # which looks like a filename problem rather than a size
+                # one.
                 body = (prefix + piece) if off == 0 else piece
                 await self._guest.link.send(
                     self._guest,
@@ -164,7 +157,7 @@ class SyncTransport:
                 off += CHUNK
                 if off >= len(data):
                     break
-                # Between chunks, not merely between files (04.12): a
+                # Between chunks, not merely between files: a
                 # megabyte is 128 chunks and none of them suspends on its
                 # own.
                 await self.yield_()

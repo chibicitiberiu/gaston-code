@@ -66,9 +66,8 @@ class ConnectionService:
         #: that was reachable rather than theoretical.
         #:
         #: The key is `machine`, which is an UNAUTHENTICATED ASSERTION and
-        #: is accepted as one -- `notes/BACKLOG.md` §7 and audit 04.21 asked
-        #: for that in writing rather than a per-client secret bolted on
-        #: later. There is one shared secret and it already grants
+        #: is accepted as one, rather than a per-client
+        #: secret bolted on later. There is one shared secret and it already grants
         #: everything; a client claiming another's id inherits its
         #: transcript and its pending prompts, exactly as before.
         self._guests: dict[str, GuestSession] = {}
@@ -279,8 +278,8 @@ class ConnectionService:
                                         error("bad_prefs", str(exc)[:200]))
                 return None
 
-        # WHICH MACHINE IS CONNECTING. "" is a client from before
-        # 2026-10-01 and means "do not narrow" for the CHAT LIST -- but it
+        # WHICH MACHINE IS CONNECTING. "" is a client that sends no
+        # id and means "do not narrow" for the CHAT LIST -- but it
         # cannot identify a connection, so here it is a key like any other
         # and two id-less clients collide on it deliberately. The second one
         # is refused below, because the bridge cannot tell them apart and
@@ -289,7 +288,7 @@ class ConnectionService:
         machine = (hello.headers.get("machine") or "").strip()
 
         # REJECT, DON'T EVICT -- narrowed from "a guest is connected" to
-        # "THIS MACHINE is connected" (audit 04.21). A second machine is now
+        # "THIS MACHINE is connected". A second machine is now
         # a second guest rather than a refusal; a second window on the same
         # machine is still refused, which is what the client's own
         # single-instance mutex already enforces at the other end.
@@ -316,10 +315,8 @@ class ConnectionService:
             return None
 
         caps = neg.caps
-        # The page size used to be worked out here, from HELLO's mem_kb and
-        # the client's view.page preference, and handed to a Paginator.
-        # Stage 3b moved both halves to the client and did not replace them
-        # with a declaration: a window is whatever the GETBLOCKS in front of
+        # No page size is worked out here: the client sizes its own window.
+        # A window is whatever the GETBLOCKS in front of
         # the bridge asks for, and what it is asking of is a list.
         log.info("guest has %d MB", neg.mem_kb // 1024)
         log.info("client rules: %s", caps.summary())
@@ -332,9 +329,8 @@ class ConnectionService:
                      client_prefs.general_mode or "(bridge's)")
         # WHICH machine, so "why is my chat list empty" and "why am I seeing
         # the other box's chats" are both one grep away. An absent id is a
-        # client from before 2026-10-01, and the wide list that comes with
-        # it; say so rather than printing nothing, because nothing reads as
-        # a bridge that did not look (BACKLOG.md §21).
+        # client that sends none, and the wide list that comes with it; say so rather than printing nothing, because nothing reads as
+        # a bridge that did not look.
         log.info(
             "guest identifies as %s",
             h.get("machine")

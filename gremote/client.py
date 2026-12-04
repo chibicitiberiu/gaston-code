@@ -15,10 +15,12 @@ bridge.wire.frame. Nothing else from the bridge is imported here -- not
 `protocol.py`, which pulls in the CP1252 folding and the capability tables
 that belong to the client's protocol and not to this one.
 
-DEFLATE IS OFF. The server reports `deflate=0` in HELLO and this never sets
-`enc=deflate`; a compressing peer talking to a non-compressing one has the
-link dropped under it rather than degrading, so the two ends agree by not
-trying. See notes/gremote-plan.md.
+DEFLATE IS NEGOTIATED. The client offers `deflate=1` on AUTH (`deflate=True`
+by default) and the server accepts it only on a slow link, answering
+`HELLO deflate=1`. Nothing is compressed until that answer arrives, because a
+compressing peer talking to a non-compressing one has the link dropped under
+it rather than degrading. A server that does not know the header leaves the
+link raw in both directions.
 """
 
 from __future__ import annotations
@@ -370,7 +372,7 @@ class Remote:
 
         `on_id` is handed this call's id before the request goes out, which
         is the only way another thread can `stop()` a walk that is still
-        running -- BACKLOG 26's measurement needs exactly that race, and
+        running -- a measurement of walk cancellation needs exactly that race, and
         `stream()` already calls the hook pre-send for this reason.
         """
         headers = {
@@ -566,7 +568,7 @@ class Remote:
 
         `ship()` cannot do it: gremote's own pid is on the guest's kill deny
         list, so ending the process holding the target image comes back
-        `denied` -- measured on the hardware, 2026-10-01. See gremote/ship.py
+        `denied` -- measured on the hardware. See gremote/ship.py
         for the shape and win/remote/gupdate.cpp for the program that does
         the swap.
 
@@ -590,7 +592,7 @@ class Remote:
         RemoveDirectoryA already refuses anything but an empty directory, so
         this is the platform call's own restriction rather than one added
         here. Refusals worth knowing by name: `not_empty` (MEASURED on
-        Windows 98 SE, 2026-10-01: the platform answers this with the same
+        Windows 98 SE: the platform answers this with the same
         ERROR_ACCESS_DENIED a genuine denial uses, so the guest asks the
         disk directly rather than trust the error number -- see
         win/remote/fsops.cpp's whyNoRmdir), `denied` for whatever is left
@@ -656,7 +658,7 @@ class Remote:
         """What letters exist, and what is behind them. `dir` can list one
         volume; it cannot say which letters there are or which is a CD.
 
-        `probe` is off by default (BACKLOG 20): against a removable drive or
+        `probe` is off by default: against a removable drive or
         a CD-ROM, asking for the label and free space moves the mechanism --
         an audible seek on a real floppy, and a multi-second retry if it is
         empty. Without it those drives still come back, with their letter

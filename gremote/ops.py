@@ -65,10 +65,10 @@ class Drive:
     letter: str
     type: int
     #: True (probed, present), False (probed, nothing in it) or None (a
-    #: removable or CD-ROM `DRIVES` did not probe -- BACKLOG 20). None is
+    #: removable or CD-ROM `DRIVES` did not probe). None is
     #: NOT the same as False: a mounted CD has no bytes free by definition,
     #: and so does a drive nobody asked about, and conflating the two
-    #: reported every disc as an empty drive on the first guest run.
+    #: would report every disc as an empty drive.
     has_media: bool | None
     serial: int
     total_kb: int
@@ -213,7 +213,7 @@ def parse_drives(chunks: list[Frame], encoding: str) -> list[Drive]:
     """`letter type media serial total_kb free_kb label`, label last.
 
     `media` is "1" (present), "0" (probed, absent) or "?" (never probed --
-    a removable or a CD-ROM `DRIVES` was not asked about, BACKLOG 20).
+    a removable or a CD-ROM `DRIVES` is not asked about).
     """
     out: list[Drive] = []
     for chunk in chunks:

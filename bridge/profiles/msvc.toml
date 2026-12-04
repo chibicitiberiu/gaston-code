@@ -52,18 +52,15 @@ env = ["MSVCDIR"]
 # version, and a test asserts it is present.
 #
 # WHY THIS EXISTS. Detection says a compiler is there; it says nothing
-# about how to drive one. On 2026-10-01 a real Win98 box with VS6 on it was
-# asked to build a program and the agent never touched the compiler: it ran
-# `dir C:\WINDOWS\*.EXE`, found cscript, and wrote the thing in VBScript.
-# Detection was broken that day too -- but a name and a path with no note
-# is still only half an answer, and this file was eighteen lines of
-# `[detect]` with nothing after it.
+# about how to drive one. Without a note an agent on a Win98 box with VS6
+# on it never touches the compiler: it runs `dir C:\WINDOWS\*.EXE`, finds
+# cscript, and writes the thing in VBScript. A name and a path with no note
+# is only half an answer.
 #
-# THE FIRST DRAFT OF THIS NOTE GUESSED `MICROS~1` and would have pointed
-# the agent at Microsoft Office, which was installed nine minutes earlier
-# and took the alias. That is the bullet's own rule catching its own
-# example, which is why the measured pair is written out rather than
-# illustrated.
+# `MICROS~1` is the wrong guess: on the measured machine it points at
+# Microsoft Office, which took the alias first. That is the bullet's own
+# rule catching its own example, which is why the measured pair is written
+# out rather than illustrated.
 title = "Microsoft Visual C++ 6.0"
 # Which release this prose is true of. Note what it does NOT fix: a 16-bit
 # C:\MSVC or C:\MSDEV install is detected with no version at all, and an

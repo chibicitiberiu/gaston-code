@@ -1,19 +1,9 @@
 """The transcript: every record, in order.
 
-This file was the paginator -- the thing that cut a stream of HTML into
-MSHTML-sized chunks at boundaries safe for MSHTML, with a soft cap, a hard
-cap, a block cap, three `over_*` predicates, message boundaries, page
-numbering that could never renumber, and anchors into page-relative byte
-offsets. 272 lines of it.
-
-All of that existed because the bridge was deciding how much of a
-conversation a 1998 machine could hold at once, from a memory figure it had
-to be told. Stage 3 made a record indivisible, so every boundary became
-safe; stage 3b let the client ask for the records it wants by `offset` and
-`limit`, so the only thing left to decide is a slice -- and the one with the
-memory constraint decides it.
-
-What is left is the list.
+The bridge does not decide how much of a conversation the client holds at
+once. A record is indivisible, so every boundary is safe, and the client
+asks for the records it wants by `offset` and `limit`: the one with the
+memory constraint decides the slice. All the bridge keeps is the list.
 """
 
 from __future__ import annotations
@@ -22,20 +12,10 @@ from __future__ import annotations
 class Transcript:
     """The transcript: every record, in order, and nothing else.
 
-    What `Paginator` becomes once the client asks for blocks by range
-    (`notes/stage3b-plan.md`). It is append-only and it has no opinion about
-    where a page begins, because after stage 3 a record is indivisible and
-    every boundary is safe -- so the only thing left to decide is how many
-    records the reader wants, and the reader is the one with the memory
-    constraint.
-
-    IT LANDS BEFORE IT IS USED, and `Paginator` feeds it on every write, so
-    the cutover has something to compare against: `test_pages.py`'s
-    equivalence test asserts that the pages' records flattened in order are
-    the same list, record for record, that this holds. That is the whole
-    safety argument for deleting the pages, and it is cheap -- a second list
-    of references to the same bytes objects, not a second copy of the
-    transcript.
+    It is append-only and it has no opinion about where a page begins,
+    because a record is indivisible and every boundary is safe -- so the
+    only thing left to decide is how many records the reader wants, and the
+    reader is the one with the memory constraint.
     """
 
     def __init__(self) -> None:

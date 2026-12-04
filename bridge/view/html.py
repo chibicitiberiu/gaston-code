@@ -1,33 +1,12 @@
-"""The shim over the split. Nothing of the transcript is built here.
+"""Re-exports of the block constructors. Nothing of the transcript is built here.
 
-WHAT HAPPENED HERE. This file was the whole transcript renderer: the markdown
-parser, the HTML emitter and the stylesheet in one place. Stage 3 moves the
-emitter to the client, so the parser and the emitter had to stop being the
-same object first. They are now:
+The split is: `bridge/view/blocks.py` is what the model said, as structure,
+with no markup; the client turns blocks into what is drawn (the stylesheet
+is win/resources/view.css and the markup win/resources/view.tpl, both beside
+the exe). This module is the handful of re-exports and one-shot block
+constructors that nine modules and 32 call sites name.
 
-  * `bridge/view/blocks.py`      what the model said, as structure. No markup.
-  * `bridge/view/htmlrender.py`  blocks to HTML. Deleted in stage 3b -- it
-                                 was the oracle the guest's renderer was
-                                 proved against, and once the proof was
-                                 recorded as a fixture there was no reason
-                                 for a second renderer to exist.
-
-and this file is what is left plus a re-export of everything its importers
-already name.
-
-NOTHING IS LEFT OF THE DOCUMENT. `STYLESHEET`, `WIRE_CSS`, `SKELETON` and
-`document` went at C4 with the DOC frame; `export_document`, `EXPORT_CSS`
-and `esc` went at C3 with the export. None of them were moved into the two
-new modules, because their destination was never this machine: the
-stylesheet is win/resources/view.css and the markup is view.tpl, both
-beside the exe.
-
-What is left here is a handful of re-exports and the one-shot block
-constructors, which nine modules and 32 call sites name. `HtmlStream` and
-`Update` went with the oracle in stage 3b: one was `BlockStream` with a
-renderer bolted on and the other was the pair it returned.
-
-The incremental rule that made the parser tractable is in `blocks.py` now, but
+The incremental rule that makes the parser tractable is in `blocks.py`, but
 it is worth repeating where people will look for it: **only complete lines are
 classified.** Anything after the last newline is held, because a line starting
 ``*`` might be a bullet or might be the start of ``**bold**`` and you cannot

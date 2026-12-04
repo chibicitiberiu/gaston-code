@@ -136,11 +136,11 @@ class WorkspaceService:
 
     # --- naming a conversation's folder ---------------------------------------
     #
-    # TWO FOLDERS, AND ONLY ONE OF THEM NEEDS A MIRROR. Collapsing them is
-    # 2026-10-01's bug: `name_work_dir` opened with `if not self.config.sync_dir:
-    # return`, so a bridge started without `--sync-dir` left `work_guest` empty
-    # as well as `work_dir`, the agent was told nothing was mirrored and no
-    # destination, and it put a file in the root of C: on real hardware.
+    # TWO FOLDERS, AND ONLY ONE OF THEM NEEDS A MIRROR. Collapsing them
+    # (returning early from `name_work_dir` when `not self.config.sync_dir`)
+    # would leave `work_guest` empty as well as `work_dir` on a bridge started
+    # without `--sync-dir`, the agent would be told nothing was mirrored and
+    # given no destination, and it could put a file in the root of C:.
     #
     #   * `work_dir` is a tree ON THIS SIDE, and it only means anything with a
     #     mirror behind it: a local directory, a baseline, and a bidirectional
@@ -414,9 +414,9 @@ class WorkspaceService:
         # The mirror half again, and the same split as `name_work_dir`: with
         # no `--sync-dir` the folder the user picked is still their working
         # directory ON THEIR MACHINE, it just has nothing on this side pairing
-        # with it. Refusing the pick outright -- which this did until
-        # 2026-10-01 -- left the conversation with no destination at all and
-        # told the user their own choice was unusable.
+        # with it. Refusing the pick outright would leave the conversation
+        # with no destination at all and tell the user their own choice was
+        # unusable.
         base = self.config.sync_dir
         local = ""
         seeded = False

@@ -58,7 +58,7 @@ _PREFERRED = ("command", "file_path", "path", "pattern", "url", "prompt",
 # belong in a row, not as the short label everything else is built from.
 # render_request's `desc` fallback, `summary`'s bar text, and
 # server._summarise's activity-pane line all read this one table instead of
-# picking their own order by hand. notes/audit/02-bridge-python.md 02.15.
+# picking their own order by hand.
 _SUMMARY_KEYS = ("command", "file_path", "pattern", "path", "url", "prompt")
 
 
@@ -87,17 +87,16 @@ class PendingPrompt:
     suggestions: list = field(default_factory=list)
     # The card, kept so a reconnect can re-issue the prompt without
     # rebuilding it from a context object that is long out of scope. A
-    # `Block` from stage 3 A8 -- the "rendered" in the old wording was the
-    # whole problem this stage is about.
+    # `Block`, not rendered markup: the bridge does not know how the client
+    # will render it.
     #
     # Note for anyone reading this next to the replay path: there is NO
     # settleable-on-replay hazard here. rc_html::settle_perm clears the id
     # as well as swapping the class, and send_range issues RANGE ->
-    # clear() first, so two elements carrying id="perm" cannot coexist. An
-    # earlier draft of the stage-3 plan proposed setting settleable=0 on a
-    # replay to fix it, which would have applied to THIS field -- the live
-    # show, not a replay path -- and left an answered prompt unable to
-    # collapse.
+    # clear() first, so two elements carrying id="perm" cannot coexist. Setting
+    # settleable=0 on a replay would be wrong: it would apply to THIS field
+    # -- the live show, not a replay path -- and leave an answered prompt
+    # unable to collapse.
     body: str | Block = ""
     allows: bool = False
     # The bar's one-line STATIC text, declared as a real field so readers
@@ -144,7 +143,7 @@ def render_request(tool_name: str, args: dict, ctx,
     two-character marker and a clipped tail: that control is one
     `SS_ENDELLIPSIS` line of roughly seventy legible characters, and putting
     the guard's sentence in front of the command meant the user read the
-    sentence and never saw the command (02.4).
+    sentence and never saw the command.
     """
     display = plain_name(tool_name,
                          getattr(ctx, "display_name", None) or tool_name)
@@ -189,10 +188,9 @@ def render_request(tool_name: str, args: dict, ctx,
         payload.append(("v", value))
 
     block = Block("permission", {"settleable": 1}, payload)
-    # MAX_BODY is a RECORD-byte budget from stage 3 A8. It was a count of
-    # rendered HTML, and there is no rendered HTML here any more -- the
-    # bridge does not know how long the client's version will be and should
-    # not pretend to. The record is the thing that crosses the wire, so the
+    # MAX_BODY is a RECORD-byte budget. There is no rendered HTML here:
+    # the bridge does not know how long the client's version will be and
+    # should not pretend to. The record is the thing that crosses the wire, so the
     # record is the thing worth bounding.
     if len(encode(block)) <= MAX_BODY:
         return block
@@ -382,7 +380,7 @@ def off_limits(tool_name: str, args: dict, workdir: str | None,
     # only on `shared`: a bridge started with a --cwd apart from its
     # --sync-dir runs the agent somewhere else entirely, and then the one
     # directory a conflict notice names was refused as "on the proxy"
-    # (measured 2026-10-03: the agent could not read its own mine.1 and
+    # (the agent could not read its own mine.1 and
     # never merged).
     if tool_name not in _WRITE_TOOLS:
         bases = [os.path.dirname(root)]
@@ -479,7 +477,7 @@ def _inside_gaston(tool_name: str, raw, root: str, target: str) -> str | None:
 # EFFECT here, and listing them would answer "what can happen?" with rules
 # that cannot happen at all.
 #
-# It also has to admit what it cannot see (04.16): Claude Code resolves
+# It also has to admit what it cannot see: Claude Code resolves
 # Read/Glob/Grep inside its working directory and sandboxed Bash LOCALLY and
 # never calls `can_use_tool`, so nothing on the bridge observes them. A view
 # that listed only what reaches the prompt would read as complete when it is

@@ -165,7 +165,7 @@ class PermissionService:
         # machine before it meant a script edited here was judged on its
         # previous contents and then ran as edited: a BUILD.BAT that gained
         # a `brcc32` line ran unchecked in Auto, and a new one was not found
-        # in the folder at all, so it asked (VM log, 2026-12-04). The pass
+        # in the folder at all, so it asked. The pass
         # here leaves the exec's own flush with nothing to move.
         if self.sync is not None:
             try:

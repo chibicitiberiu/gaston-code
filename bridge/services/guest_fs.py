@@ -48,8 +48,8 @@ class Drive:
     free_kb: int
     total_kb: int = 0
     #: Whether the volume answered: True (probed, present), False (probed,
-    #: nothing in it) or None (a removable or CD-ROM the guest did not probe
-    #: -- BACKLOG 20). None is NOT the same as False: a mounted CD-ROM has
+    #: nothing in it) or None (a removable or CD-ROM the guest did not probe).
+    #: None is NOT the same as False: a mounted CD-ROM has
     #: zero bytes free and is not an empty drive, and a drive nobody asked
     #: is not known to be empty either.
     has_media: bool | None = None

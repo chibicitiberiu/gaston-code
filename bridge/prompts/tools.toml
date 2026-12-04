@@ -4,7 +4,7 @@
 # project and the most load-bearing. No operating system and no shell is
 # named in any of them: the schema goes to every machine, and which shells
 # exist is a fact about one -- the system prompt names them from what that
-# machine reported (see bridge/prompts/machine.toml and audit 02.5).
+# machine reported (see bridge/prompts/machine.toml).
 
 
 [exec]
@@ -32,13 +32,12 @@ Working directory on the machine. Omit it to run in this conversation's own fold
 # Added to a result, not the tool description: read only when they apply.
 [exec.notes]
 # A command that failed to start when the machine reported no shell, so it
-# was spawned as a program: `ver` fails with nothing saying why otherwise
-# (BACKLOG 17).
+# was spawned as a program: `ver` fails with nothing saying why otherwise.
 no_shell = '''
 The machine reported no shell, so this ran as a program directly: shell built-ins (dir, ver, copy) and redirection cannot work. Name a program by its path.'''
 # THE ONE THING THIS SHELL COULD NEVER SAY. `command.com /c` exits 0 whatever
-# happened, so until 2026-10-02 a failed compile and a clean one were
-# indistinguishable from here and the agent had to go and look. The wrapper in
+# happened, so without the wrapper a failed compile and a clean one are
+# indistinguishable from here and the agent has to go and look. The wrapper in
 # bridge/services/execwrap.py recovers zero-versus-non-zero; this is how it is
 # reported. Said only on failure -- on success the output is the answer and a
 # sentence claiming it worked is a line in every prompt saying nothing.
@@ -194,9 +193,9 @@ settle = '''
 After every action, wait until the screen has been still this many milliseconds (at most 5000). Useful on a slow machine where a click takes a moment to open its dialog.'''
 
 [input.view]
-# OK MEANS DELIVERED. A live session (2026-10-02) was told every step was ok
-# after a drag on guessed pixels had landed on the menu bar, and reported text
-# it had never typed and a window it had never closed. The tool cannot know
+# OK MEANS DELIVERED. An agent told every step was ok
+# after a drag on guessed pixels landed on the menu bar reports text it never
+# typed and a window it never closed. The tool cannot know
 # what the agent meant; it can say what `ok` does and does not promise.
 done = '''
 All {n} steps ran. "ok" means the input was delivered, not that it did what you meant -- look at where each click landed below, and check the result (`ui`, or a `wait_text` at the end of the list) before saying it worked.'''
@@ -225,7 +224,7 @@ Height of the area, from `y`. Default 0, meaning the whole screen.'''
 # THE THIRD RUNG, AND THE DESCRIPTION SAYS SO. `ui` is exact and free where
 # it can see; OCR is a guess made from pixels. A model that reaches for this
 # first spends tokens to get a worse answer, so the first paragraph is about
-# when NOT to use it (docs/PLAN.md, "OCR, on the bridge, as a fallback").
+# when NOT to use it (see docs/ARCHITECTURE.md).
 [ocr]
 description = '''
 Read text out of the machine's screen as pixels, when nothing else can see it.
@@ -256,7 +255,7 @@ Nothing on screen matches that selector. Read the screen again -- it may have ch
 # above was the only answer for `A > B`, and it reads as "the window is gone":
 # an agent sent `HelloGuiClass[text="Hello Application"] > Button[text="Close"]`,
 # was told the window might not be open, and believed it -- while the window was
-# on screen and the program simply had no Close button (2026-10-02). The guest
+# on screen and the program simply had no Close button. The guest
 # sends the index of the part that matched nothing; the text comes from the
 # selector the caller sent.
 not_found_part = '''
@@ -376,13 +375,12 @@ The machine refused: {status}.'''
 items_of = '''
 Items inside `{sel}`:'''
 # The text control this OS supplies implements no select-all: measured
-# 2026-10-02 on a custom Win32 edit control, `[Ctrl+A][Delete]` leaving it
-# unchanged twice consecutively. Said on the RESULT because the ARGUMENT
-# description already said it and the agent used Ctrl+A anyway, in the
-# session this was added for.
+# on a custom Win32 edit control, `[Ctrl+A][Delete]` leaving it unchanged
+# twice consecutively. Said on the RESULT because the ARGUMENT description
+# already says it and the agent used Ctrl+A anyway.
 #
 # It says "may have", not "did nothing", because a program CAN add the
-# accelerator and one measured on 2026-10-11 does -- two text editors on the
+# accelerator and one measured does -- two text editors on the
 # same OS, one from 1999 and one from 2005, disagreeing
 # (research/measurements/clipboard-athlon-20261011.txt). A note the agent can
 # watch be wrong in front of it is worse than no note.
@@ -496,7 +494,7 @@ Process {pid} was told to end and is still there after a moment. Some programs t
 # A relative path with no folder to resolve it against, or the drive-relative
 # `C:foo`. Relative paths are otherwise joined to the conversation's folder on
 # the bridge, because the guest would resolve them against wherever its client
-# was started -- on 2026-10-03 that was another program's install folder.
+# was started -- which can be another program's install folder.
 relative = '''
 "{path}" is relative, and there is no folder on the machine to resolve it against yet. Give a full path such as C:\WORK\NAME\FILE.TXT.'''
 # A POSIX path outside this conversation's mirror: the proxy's, not the
@@ -706,11 +704,10 @@ downloaded = '''
 truncated = '''
 
 (Stopped early -- there is more of this file on the machine.)'''
-# SAID EVERY TIME, not only when it is surprising. On 2026-10-01 an agent read
-# a batch file back specifically to find out why COMMAND.COM would not run it,
-# got text that looked exactly right, and learned nothing: LF and CRLF render
-# identically. It took a separate controlled experiment to recover the one word
-# this line now carries.
+# SAID EVERY TIME, not only when it is surprising. An agent reading a batch
+# file back to find out why COMMAND.COM will not run it sees text that looks
+# exactly right and learns nothing: LF and CRLF render identically. This line
+# carries the one word that tells them apart.
 endings = '''
 (On that machine this file has {kind}.)'''
 
@@ -750,9 +747,9 @@ one_source = '''
 Pass either `content` or `from_path`, not both and not neither.'''
 from_path = '''
 "{path}" is not a file in your own folder. `from_path` is relative to that folder and cannot reach outside it.'''
-# A REFUSAL, NOT AN EXCEPTION. Until 2026-10-02 this case went out as a
-# traceback: `fold.encode_exact` raises and the handler logged and re-raised,
-# so one box-drawing character in a README was an error with no advice in it.
+# A REFUSAL, NOT AN EXCEPTION. `fold.encode_exact` raises, and a raw
+# traceback for one box-drawing character in a README would be an error with
+# no advice in it.
 # The character is named because a 40KB file has one bad byte in it somewhere
 # and the agent cannot find it by looking.
 unencodable = '''
@@ -818,15 +815,15 @@ media_unknown = '''not checked'''
 # connected machine; this one answers out of `bridge/profiles/*.toml`, the
 # measured notes the system prompt used to carry in full.
 #
-# It exists because the prompt could not carry them. Rendered bodies,
-# 2026-10-01: msvc 1,813 characters, watcom 964, jdk 957, cscript 804,
-# shell 893, against a 2,800-character budget for the whole block -- so the
-# old code rendered ONE toolchain note and dropped the rest in alphabetical
-# order. On the machine this is built for that silently cost the Visual C++
+# It exists because the prompt cannot carry them. Rendered bodies: msvc
+# 1,813 characters, watcom 964, jdk 957, cscript 804, shell 893, against a
+# 2,800-character budget for the whole block -- so rendering them resident
+# would keep ONE toolchain note and drop the rest in alphabetical order. On
+# the machine this is built for that would silently cost the Visual C++
 # note, and with it the measured fact that `cl` prints nothing at all when a
 # directory is missing from PATH.
 #
-# Kept honest against "the exec test" (docs/PLAN.md 3.1): `exec` cannot do
+# Kept honest against "the exec test" (docs/ARCHITECTURE.md): `exec` cannot do
 # this at all. There is nothing on the guest to run -- the knowledge is on
 # the bridge, and the alternative to a tool is resident text that does not
 # fit.

@@ -176,10 +176,9 @@ def load(root: str) -> Attrs:
     its own endings is the single most likely place for this file to appear,
     and honouring only the root one would quietly ignore it.
 
-    One walk, not two: `_sources` used to re-walk the whole tree afterwards
-    just to name the files `load` had already opened, so a single sync pass
-    paid for this tree twice before `ignores.load` or `scan_bridge` had even
-    started theirs. notes/audit/02-bridge-python.md 02.17(c).
+    One walk, not two: the files `load` opens are named in the same walk, so
+    a sync pass does not pay for this tree twice before `ignores.load` or
+    `scan_bridge` has even started theirs.
     """
     rules: list = []
     sources: list[str] = []

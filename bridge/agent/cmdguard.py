@@ -67,17 +67,15 @@ def _default_shell() -> str:
     Derived, never named here. If exactly one profile carries guard tables
     that is the shell this bridge knows and there is nothing to choose.
 
-    THE LAST RESORT, and 02.5 is why it is only that now. This used to be
-    reached for every guest reporting no tool inventory -- which every
-    deployed guest does until reflashed -- so adding a second shell profile
-    silently turned the guard off for all of them (`grammar_for("")` returned
+    THE LAST RESORT. Reached for every guest that reports no tool
+    inventory, it would silently turn the guard off for all of them as soon
+    as a second shell profile exists (`grammar_for("")` would return
     NOTHING).
 
     Fixed where it belongs: the machine reports which shells it HAS
     (`toolrules.shells_of`), the model names one on each `exec` call, and
     `PermissionDesk` judges by that name, falling back to the first shell
-    reported. Nothing here picks a shell out of the profiles it ships any
-    more.
+    reported. Nothing here picks a shell out of the profiles it ships.
 
     So this is reached only when the machine named no shell AND reported
     none. One installed profile is then the only candidate; several is
@@ -384,11 +382,10 @@ class Guard:
         merely unresolvable but invisible -- the guard reported "writes
         inside mirror" for a command whose destination it had thrown away.
 
-        BY VOCABULARY, NOT BY LENGTH, and that is 02.10: "short and
-        separator-free" is not what makes a token a switch. Measured against
-        the real profile with the mirror at C:\GASTON\OK, `/io.sys` (seven
-        characters, no separator) was a switch by the old length rule, so
-        `targets` dropped it -- leaving the SOURCE as the only path for
+        BY VOCABULARY, NOT BY LENGTH: "short and separator-free" is
+        not what makes a token a switch. With the mirror at C:\GASTON\OK,
+        `/io.sys` (seven characters, no separator) would be a switch by a
+        length rule, so `targets` would drop it -- leaving the SOURCE as the only path for
         `copy c:\gaston\ok\a.txt /io.sys`, which read as fully contained.
         `switch_token` says what this shell's switches actually look like (a
         letter or two, optionally `:value`), which rules `/io.sys` out on the
@@ -446,7 +443,7 @@ class Guard:
     def targets(self, verb: str, args: list[str]) -> tuple:
         r"""`(written_to, dropped_as_switches)` for this verb's arguments.
 
-        The second half is 02.10's other half. A token dropped as a switch is
+        The second half of the vocabulary rule: a token dropped as a switch is
         invisible to every check below, and for a verb whose destination is
         POSITIONAL that is the difference between judging the destination and
         judging the source: `copy c:\ok\a.txt /temp` leaves one path, the
@@ -467,7 +464,7 @@ class Guard:
         return paths, dropped
 
 
-#: What `Root.check` found. Not a bool (02.11): a bare False turned every
+#: What `Root.check` found. Not a bool: a bare False turned every
 #: refusal into "writes outside the mirrored folder", including for
 #: `copy x c:\gaston\ok\con` -- inside the mirror, but CON is a device in
 #: every directory. That is a false and checkable claim, and this module's
@@ -533,9 +530,8 @@ class Root:
         `outside` is the caller's own sentence for the ordinary case, with
         one `%s` for the path, because "writes outside the mirrored folder:
         x" and "removes x, which is outside the mirrored folder" are the
-        same finding in two grammars and both were already on screen. The
-        other two cases are this module's to word, because until 02.11
-        neither had any words of its own.
+        same finding in two grammars and both are already on screen. The
+        other two cases are this module's to word.
         """
         bad = self.check(token)
         if bad == INSIDE:
@@ -553,7 +549,7 @@ def deployment_gap(*, guest_root: str = "", shell: str = "",
                    caps=None) -> str | None:
     """Why this bridge cannot judge ANY command here, or None.
 
-    A PROPERTY OF THE DEPLOYMENT, NOT OF A COMMAND (02.4). Both sentences
+    A PROPERTY OF THE DEPLOYMENT, NOT OF A COMMAND. Both sentences
     below used to come back from `reason()` as findings about the command
     line itself, so a bridge started without `--sync-dir` prefixed EVERY
     exec prompt with "no folder is mirrored from this machine..." -- 73
@@ -583,11 +579,10 @@ def drive_root_write(path: str, *, shell: str = "", caps=None) -> str | None:
     from `deployment_gap`. A machine with no mirror at all still has a drive
     root, and the root is still the wrong place for a file: nothing sweeps
     it, no installer owns it, and what lands there outlives the conversation
-    that put it there. On 2026-10-01 an agent on real hardware -- told
-    correctly that nothing was mirrored, and told nothing at all about where
-    to write instead -- `put_file`d straight into `C:\`. `docs/REMOTE.md`
-    §"Where things go on a target machine" exists because the QEMU guest's
-    `C:\` had already become a midden the same way.
+    that put it there. An agent told that nothing is mirrored,
+    and nothing about where to write instead, will `put_file` straight into
+    `C:\`. `docs/REMOTE.md` §"Where things go on a target machine" covers
+    where files belong.
 
     THE SAME GRAMMAR AS EVERYTHING ELSE HERE: the drive pattern and the
     separator come from the shell's profile, so this says `C:\X.TXT` on
@@ -716,7 +711,7 @@ def reason(command: str, *, cwd: str = "", guest_root: str = "",
             targets, dropped = guard.targets(stem, args)
             if not targets:
                 return "%s with no destination this can resolve" % leaf
-            # THE DESTINATION WAS SWALLOWED. 02.10: a verb whose destination
+            # THE DESTINATION WAS SWALLOWED. A verb whose destination
             # is positional, one surviving path, and something discarded as a
             # switch -- `copy c:\ok\a.txt /temp` -- is indistinguishable
             # from an honest one-argument `copy a.txt`, and the branch below

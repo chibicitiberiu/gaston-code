@@ -260,10 +260,10 @@ class Baseline:
     #: is reading.
     #:
     #: EMPTY MEANS UNCLAIMED, which is what every baseline written before
-    #: stage 3c says. The first machine to use such a file keeps it and
+    #: machines were recorded says. The first machine to use such a file keeps it and
     #: stamps itself on the next save; the second gets a file of its own.
     #: Nothing is migrated and nothing is deleted, which is the same rule
-    #: §11c set when this file first grew a second name.
+    #: that applies when this file first gets a second name.
     machine: str = ""
     #: The codepage the matching keys were folded through. Changing it re-keys
     #: every row, so the pass refuses rather than re-keying in place.
@@ -272,7 +272,7 @@ class Baseline:
     #: The USER's copy: cleared when it actually reaches their screen.
     pending_notice: list[str] = field(default_factory=list)
     #: The AGENT's copy: cleared when handed to the model. Durable, not just
-    #: in-memory, so a restart before the agent's next turn cannot lose it (02.20).
+    #: in-memory, so a restart before the agent's next turn cannot lose it.
     pending_notice_agent: list[str] = field(default_factory=list)
     latched: dict[str, str] = field(default_factory=dict)
     #: Fingerprint of what's already been announced, per path -- a STANDING
@@ -447,8 +447,8 @@ def diff(guest: dict[str, Entry], bridge: dict[str, Entry],
         # Directories carry no CONTENT, so existence's own history matters:
         # ignoring the ancestor made every one-sided absence a creation, so a
         # directory deleted on the machine kept reappearing via MKDIR every
-        # pass (02.45). The ancestor now answers it exactly as rows 11-13 do
-        # for files: REPORT, since there is no SYNCDEL (BACKLOG §4).
+        # pass. The ancestor now answers it exactly as rows 11-13 do
+        # for files: REPORT, since there is no SYNCDEL.
         if (g and g.type is Type.DIR) or (b and b.type is Type.DIR):
             if g and b:
                 out.append(Decision(key, Act.NOTHING))
@@ -470,7 +470,7 @@ def diff(guest: dict[str, Entry], bridge: dict[str, Entry],
                 # left empty folders on the bridge after every agent delete,
                 # sent the agent sync notices it could not resolve, and once it
                 # `forget`-ed them the folders went BACK to the machine as new
-                # (measured on the Athlon, 2026-10-03). rmdir refuses a folder
+                # (measured). rmdir refuses a folder
                 # that is not empty, and the executor reports that case.
                 out.append(Decision(key, Act.MKDIR, "directory only on the bridge",
                                     display=b.display)

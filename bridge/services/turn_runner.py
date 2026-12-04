@@ -47,7 +47,7 @@ def turn_verdict(
     after a user reported "i'm just getting interrupted with no message
     nothing". This is the same failure wearing `ok=1`, and it was found by
     pointing a client at a bridge whose Claude Code was installed but NOT
-    LOGGED IN (BACKLOG 46). `claude -v` exits 0 without credentials, so the
+    LOGGED IN. `claude -v` exits 0 without credentials, so the
     startup preflight passes; the session CONNECTS, so the guard at the
     attach site never fires; and the turn then returns ok with no content
     at all. The Windows 98 client showed the user their own message and
@@ -56,7 +56,7 @@ def turn_verdict(
 
     Reported not-ok, the guest already renders "The request did not
     complete: no_output. Nothing was returned -- it may not have run at
-    all." That path has existed since 03.50, so this needs no protocol
+    all." That path has existed already, so this needs no protocol
     change and no caps bump, and an older client handles it too.
 
     EXCEPT FOR A SLASH COMMAND, which is output-less by design: `/compact`
@@ -207,7 +207,7 @@ class TurnRunner:
         # ONLY WHILE A BAR IS UP. Every notice rode in with this, so the
         # plain "your folder now exists" arrived saying a conflicted path
         # refuses writes, and the agent spent a call looking for a
-        # conflict that did not exist (VM log, 2026-12-04). A conflict
+        # conflict that did not exist. A conflict
         # always raises the halt, so `halt_id` is the test.
         if getattr(sc, "halt_id", ""):
             lines.append(
@@ -266,7 +266,7 @@ class TurnRunner:
         if mirror:
             # WITH A MIRROR the session runs in the shared root, one level
             # above every conversation's folder, so a first `Write hello.txt`
-            # landed there and never reached the machine (VM test Q11). The
+            # landed there and never reached the machine. The
             # host half of the folder is made now and the agent is given its
             # absolute path before its first tool call; the machine half is
             # still made at that tool call.
@@ -345,16 +345,13 @@ class TurnRunner:
         display_text = self.attachment.format_display_text(text, display_names)
         if echo:
             await self.presentation.write_block(
-                # STREAMED, like every other block. The guest echoed this
-                # locally until stage 3b, which is why it was recorded and
-                # not sent -- and that local copy was written into whatever
-                # window happened to be on screen, including one the reader
-                # had paged back to, where the record does not belong. It
-                # also never quite matched: user_turn strips before escaping
-                # and the guest's escaper did not, so a trailing blank line
-                # rendered one line taller locally than in the copy shown
-                # after paging back (audit 01.29). One source, one escaper,
-                # one place it can land.
+                # STREAMED, like every other block. A local echo by the guest
+                # would land in whatever window happened to be on screen,
+                # including one the reader had paged back to, where the
+                # record does not belong, and could differ from the stored
+                # copy (user_turn strips before escaping, so a trailing
+                # blank line would render one line taller). One source, one
+                # escaper, one place it can land.
                 guest, H.user_turn(display_text)
             )
         guest.turn_produced = False
@@ -409,7 +406,7 @@ class TurnRunner:
             # The status bar can only say it failed. The likeliest cause
             # after an install is a Claude Code that is not signed in --
             # which says so on its own terminal and nowhere this side can
-            # see -- so name it, and what to do (VM test, 2026-12-03).
+            # see -- so name it, and what to do.
             await self.presentation.write_block(
                 guest, H.notice(prompts.text("machine.turn.no_output")))
         if ok and was_command and not guest.turn_produced:

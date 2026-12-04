@@ -310,7 +310,7 @@ class Caps:
     #: With that settled, the rule the default has to answer to is caps.py's
     #: other one -- "an absent field means the deployed client, which is the
     #: only client that has ever connected without declaring" -- and the
-    #: deployed client drives a screen and has done since Phase 6. Defaulting
+    #: deployed client drives a screen and always has. Defaulting
     #: to NONE would mean a bridge updated ahead of its client silently loses
     #: five tools on a machine that can use all of them, with no error
     #: anywhere and the agent reporting it cannot see the screen. The other
@@ -340,14 +340,14 @@ class Caps:
     #: client that never said -- and it is never waited for.
     prefs: int = 0
 
-    #: --- what the client does with the transcript (stage 3) -------------
+    #: --- what the client does with the transcript -------------
     #:
     #: 1 means it renders blocks itself and wants records rather than HTML
-    #: (win/net/caps.h RC_CAP_MARKUP). 0 is a client from before stage 3,
-    #: and there is no such client -- the key exists so a bridge can refuse
-    #: one it cannot speak to, not so a client can ask for the old
-    #: behaviour. A fallback nothing exercises is a second renderer that
-    #: rots, which is the whole argument BACKLOG 13 makes.
+    #: (win/net/caps.h RC_CAP_MARKUP). 0 is a client that
+    #: wants HTML, and there is no such client -- the key exists so a bridge
+    #: can refuse one it cannot speak to, not so a client can ask for the
+    #: old behaviour. A fallback nothing exercises is a second renderer that
+    #: rots.
     markup: int = 0
     #: Which block vocabulary it understands (bridge/view/blocks.py
     #: VERSION). Refused outside the range rather than guessed: records a
@@ -466,7 +466,7 @@ def from_hello(h: dict) -> Caps:
         "dirreserve", "workreserve", "maxpath", "maxcomp", "manifest",
         "maxfiles", "deflate", "automation", "keys", "ops", "clip",
         "prefs",
-        # Stage 3. `declared` is one bool over the whole set, so a key that
+        # Transcript keys. `declared` is one bool over the whole set, so a key that
         # is not in this tuple leaves a client that declared ONLY that key
         # reported as "assumed (client did not say)" in every log line.
         "markup", "blocks", "toolmax", "maxblock"))

@@ -1,47 +1,27 @@
-"""SyncCoordinator: the one thing that outlives a `Pass`.
+"""SyncCoordinator: the state that outlives a `Pass`, one per `GuestSession`.
 
-The audit's #1.4 (notes/audit/02-bridge-python.md) sketches a much larger
-object -- the piece that decides when a pass runs, what the user and the
-agent are told, when the halt bar goes up, and who may write `base.json`.
-That is `server.py`'s `run_sync`/`sync_status_text`/`sync_resolve` and
-friends today, and moving all of it is out of scope here (02.43 records
-that as future work, same as the audit's own "this is also the piece R7
-needs" note). What forced this type to actually exist is narrower: two
-separate passes independently left something where it was, because the
-object that should own it did not exist.
+Two things have to survive between sync passes and cannot live on a `Pass`
+(built fresh each time) or on the guest's wire state:
 
-1. `GuestSession`'s halt trio (`halt_id`, `halt_paths`, `halt_text`) used to
-   live on `GuestSession` as a derived VIEW of `base.latched` -- the 02.42
-   comment that used to sit on those fields explains why extracting a
-   `GuestHalt` there would have moved three fields sideways without fixing
-   anything: `SyncService.reconcile_halt` already derives them at every attach
-   and every pass. What needed a home was the derivation and the fields
-   together, not either alone.
-2. `the old Bridge-wide agent-notice cache` is a Bridge-lifetime cache read between passes by
-   `TurnRunner.with_sync_preamble`, on every turn -- see the module docstring
-   on `bridge/files/reporter.py` for why `Reporter`, built fresh per
-   `Pass`, cannot own it.
+1. The halt bar (`halt_id`, `halt_paths`, `halt_text`). It is a derived VIEW
+   of `base.latched` on disk, which `SyncService.reconcile_halt` recomputes
+   at every attach and every pass, so the fields and the derivation belong
+   together.
+2. The agent-notice cache, read between passes by
+   `TurnRunner.with_sync_preamble` on every turn. See the module docstring
+   on `bridge/files/reporter.py` for why `Reporter`, built fresh per `Pass`,
+   cannot own it.
 
-Both want an object that outlives a `Pass`. 02.43 made it Bridge-lifetime
-and reasoned that this was not a stretch despite the name "guest" state --
-`ConnectionService.guest` is created once per Bridge process and reused for every
-reconnect, so a coordinator built alongside `Bridge` had exactly the
-lifetime the halt bar already had in practice. True, and it stopped being
-enough the moment anyone read it as finished work: one coordinator per
-BRIDGE means every client shares one halt bar and one notice queue, so with
-two clients agent A resolving its own conflict takes the bar down on B's
-screen and drains B's notices into A's next turn.
-
-So it is a field of `GuestSession` now (audit-2 02.18), which is what the
-paragraph above called "a constructor argument once the state that needs
-splitting lives in one place instead of two". `Bridge.synccoord` survives as
-a property forwarding to the attached guest's -- the single-client shortcut,
-named and in one place, for R7 (audit §7.1) to delete.
+It is a field of `GuestSession` rather than of the bridge, so each client
+has its own halt bar and notice queue: one client resolving its conflict
+does not take the bar down on another's screen or drain the other's
+notices into its own next turn. `Bridge.synccoord` forwards to the attached
+guest's coordinator, the single-client shortcut.
 
 Sending frames stays on `Bridge`: it owns the wire (`GuestLink`, `_send`)
 and the connected guest. This class only decides and remembers; its
-methods mutate state and return what the caller should put on the wire --
-the same split `Pass` already uses against `SyncTransport` (02.19).
+methods mutate state and return what the caller should put on the wire,
+the same split `Pass` uses against `SyncTransport`.
 """
 
 from __future__ import annotations
@@ -52,12 +32,9 @@ from dataclasses import dataclass, field
 
 @dataclass
 class SyncCoordinator:
-    """Bridge-lifetime owner of the latch set's two derived views: the halt
-    bar shown on the guest's screen, and the notices still owed to the
-    agent. One instance per `Bridge`, constructed alongside it and never
-    replaced -- matching `ConnectionService.guest`, which is also built once per
-    process and reused across every reconnect.
-    notes/audit/02-bridge-python.md 02.43.
+    """Owner of the latch set's two derived views: the halt bar shown on the
+    guest's screen, and the notices still owed to the agent. One instance
+    per `GuestSession`, which lives across reconnects.
     """
 
     #: The halt currently on the user's screen, if any. A halt is the
@@ -65,8 +42,7 @@ class SyncCoordinator:
     #: the keyboard; it clears when they press Continue, and never on a
     #: timer. This is not independent state -- it is a VIEW of
     #: `base.latched` on disk, and `SyncService.reconcile_halt` derives it at
-    #: every attach and at the end of every pass (notes/audit/
-    #: 02-bridge-python.md 02.21).
+    #: every attach and at the end of every pass.
     halt_id: str = ""
     #: The paths the bar on screen was raised FOR. Continue answers those
     #: and nothing else: a conflict found while the bar is already up
@@ -80,7 +56,7 @@ class SyncCoordinator:
     #: Notices waiting to ride in on the agent's next turn. Separate from
     #: `Baseline.pending_notice`, which is the USER's copy and is cleared
     #: when it reaches their screen: the two audiences need the same news
-    #: and neither delivery implies the other (02.20). This is the
+    #: and neither delivery implies the other. This is the
     #: in-memory cache; the durable half is `Baseline.pending_notice_agent`.
     agent_notices: list[str] = field(default_factory=list)
 

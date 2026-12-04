@@ -18,10 +18,9 @@ action = '''
 The action: {action}'''
 touches = '''
 What it touches: {preview}'''
-# Bash runs on the bridge, and the reviewer knew nothing about it: it called
-# a heredoc writing BUILD.BAT into the mirror "a build on a remote machine
-# the user never mentioned" and asked, three times in one turn (VM log,
-# 2026-12-04). The folder is the person's work, one hop away.
+# Bash runs on the bridge, and the reviewer knows nothing about it: left
+# alone it calls a heredoc writing BUILD.BAT into the mirror "a build on a
+# remote machine the user never mentioned" and asks again and again. The folder is the person's work, one hop away.
 bridge = '''
 Where it runs: on the bridge, the computer the agent works from. {mirror} there is a mirrored copy of the person's work folder {folder}: writing, editing or building files inside it is the same as doing it in that work folder. Anything else on the bridge is not the person's work.'''
 unreachable = '''

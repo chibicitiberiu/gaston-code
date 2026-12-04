@@ -16,7 +16,7 @@ policy below targets >=2KB where it can without ever letting text sit longer
 than the interval.
 
 Markdown needs lookahead -- `**` is ambiguous until you see what follows -- so
-flushing on a line boundary is also what the Phase 2b parser wants. One policy,
+flushing on a line boundary is also what the parser wants. One policy,
 three reasons.
 """
 
@@ -30,10 +30,10 @@ from collections.abc import Awaitable, Callable
 # ~10Hz on a fast link: faster than the guest can usefully repaint.
 DEFAULT_INTERVAL = 0.10
 
-# On a slow link the interval is raised deliberately. Measured 2026-09-16:
-# at realistic token rates a 100ms window accumulates only ~35 bytes, which is
-# far below the 2KB where deflate gets good -- so the first implementation
-# never compressed anything.
+# On a slow link the interval is raised deliberately. At
+# realistic token rates a 100ms window accumulates only ~35 bytes, which is
+# far below the 2KB where deflate gets good, so a fixed short interval
+# would never compress anything.
 #
 # Buffering longer is free when the wire is the bottleneck: at 5 KB/s a frame
 # already takes seconds to send, so 600ms of extra buffering is invisible and
@@ -133,9 +133,9 @@ class Coalescer:
 # THE LIVE BLOCK is the other half of streaming, and the coalescer above does
 # not pace it. The block still being written (a long code fence, a long list)
 # is re-sent WHOLE on every flush, because the guest replaces it rather than
-# appending to it. At 10Hz that costs the square of its length: the VM test
-# measured 2.2 MB inflated for one 400-line reply, with the wire at 40 KB/s
-# and each update arriving later than the last (conv U14, BACKLOG 50).
+# appending to it. At 10Hz that costs the square of its length: 2.2 MB
+# inflated for one 400-line reply was measured, with the wire at 40 KB/s
+# and each update arriving later than the last.
 #
 # So a large live block is re-sent at most at a byte RATE, not a frequency:
 # what one reply costs grows with how long it streams, not with the square of

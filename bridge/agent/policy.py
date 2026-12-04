@@ -12,7 +12,7 @@ in the classifier, where it can be tested as a table too.
 
 OURS, NOT THE CLI'S. The SDK runs in `default` -- or `plan` for Plan first --
 and every decision about the person's machine is made here. The CLI's own
-`auto` skipped `can_use_tool` for some tools (measured 2026-10-02) and
+`auto` skipped `can_use_tool` for some tools and
 refuses Haiku outright; `acceptEdits` approved edits the bridge never saw.
 Both made the rules view a description of somebody else's behaviour.
 
@@ -86,7 +86,7 @@ _PRESETS = (
 PRESET_ORDER = tuple(p[0] for p in _PRESETS)
 DEFAULT = "manual"
 
-#: The CLI's mode names, as conversations saved before 2026-10-04 carry them.
+#: The CLI's mode names, as older saved conversations carry them.
 #: Mapped when a row is READ, never rewritten in place: an older bridge may
 #: still be reading the same file, and rolling back is running it.
 LEGACY = {"default": "manual", "acceptEdits": "workfolder",
@@ -157,13 +157,12 @@ def summary(mode: Mode) -> str:
 
 #: Categories a per-chat grant may lift. Never the system tier, a permanent
 #: delete or an unknown program: one click must not buy a standing licence
-#: for those (BACKLOG 11b, and the shell profile's `unbounded` note).
+#: for those (see the shell profile's `unbounded` note).
 #:
-#: SCREEN_DRIVE IS NOT, YET. The plan keyed a typing grant to the target
+#: SCREEN_DRIVE IS NOT, YET. A typing grant would be keyed to the target
 #: window's process, so typing into a different window would ask again; the
 #: bridge does not know which window a step list will reach until the guest
-#: resolves it, and a grant over every window is the blanket licence the
-#: red team warned about. Until the guest reports the target, it asks.
+#: resolves it, and a grant over every window is a blanket licence. Until the guest reports the target, it asks.
 GRANTABLE = (K.FILES_WORK, K.FILES_ELSE, K.RUN_WORK, K.RUN_BUILT)
 #: Granted only with a subject, and then for that folder and below.
 _SCOPED = (K.FILES_ELSE,)
@@ -289,8 +288,8 @@ TOOL_CATS = {
     # `shot` does and transforms it on this side.
     "mcp__machine__ocr": (K.SCREEN_SEE,),
     "mcp__machine__input": (K.SCREEN_DRIVE,),
-    # Both ask, as driving does: a read can return a copied password
-    # (decided 2026-12-03), and a write overwrites what the person cannot
+    # Both ask, as driving does: a read can return a copied password,
+    # and a write overwrites what the person cannot
     # get back. SCREEN_DRIVE is also not in GRANTABLE, so "allow for this
     # chat" never lifts either.
     "mcp__machine__get_clipboard": (K.SCREEN_DRIVE,),

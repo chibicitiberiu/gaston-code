@@ -133,7 +133,7 @@ class SyncService:
 
         # WHO KEEPS base.json. Whoever is already in it: an unwritten or
         # root-less file is free, a file recording this root and no machine
-        # was written before stage 3c and belongs to the first machine that
+        # was written before machines were recorded and belongs to the first machine that
         # comes back for it, and a file naming this machine is plainly its.
         # Everyone else gets a name of their own. Nothing is migrated and
         # nothing is deleted -- the machine already using base.json keeps
@@ -268,7 +268,7 @@ class SyncService:
         )
         # PLAIN FIRST, the bridge's own words last and labelled. The reason
         # read as internals to the person and came before anything they
-        # could act on (VM test, sync U5). The agent is told the same
+        # could act on. The agent is told the same
         # reason in its own notice and can explain it.
         text = prompts.text("machine.sync.stopped_user", what=what,
                             reason=reason)
@@ -295,7 +295,7 @@ class SyncService:
             # The machine declared NO work root: its person turned file
             # sharing off. A conversation that already had a folder used to
             # be mirrored anyway, both ways, and each pass then aborted on
-            # `no_root` (VM test, 2026-12-03). The client refuses the folder
+            # `no_root`. The client refuses the folder
             # too; this is the same rule on this side. ABSENT, not empty, is
             # how the client says it (win/net/net.cpp sends the header only
             # when it has a root), as connection.py already reads it.
@@ -330,7 +330,7 @@ class SyncService:
 
                 # ONLY WHAT MOVED, at INFO. A pass runs every half minute and
                 # at every exec, and an idle one printed all eleven counters
-                # as zeros -- two thirds of a session's log (2026-12-04).
+                # as zeros -- two thirds of a session's log.
                 moved = {k: v for k, v in got.items()
                          if k not in ("reports", "notices") and v}
                 log.log(logging.INFO if moved else logging.DEBUG,
@@ -705,7 +705,7 @@ class SyncService:
             # NAME THE DESTINATION. "there is no tool that would copy it" was
             # both stale -- `put_file` copies one -- and the shape of answer
             # that left an agent with nowhere to write and a drive root to
-            # write it in (2026-10-01). The conversation has a folder on that
+            # write it in. The conversation has a folder on that
             # machine whether or not anything is mirrored.
             g = self._get_guest(guest)
             folder = (self.workspace.planned_guest_dir(g)

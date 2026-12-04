@@ -321,7 +321,7 @@ class _Classifier:
         """The folder "This chat" may cover for a write to `resolved`.
 
         Manual mode asked once per call outside the work folder -- seven
-        Allows for one small job in one folder (VM test, tools U1) -- and
+        Allows for one small job in one folder -- and
         offered no grant at all. A grant is scoped to the folder the change
         lands in, and never to a drive's root or to a folder holding the
         work folder (C:\\WORK holds every conversation's), where it would
@@ -735,12 +735,10 @@ def classify(ctx: Ctx, tool: str, args: dict | None) -> Verdict:
         v.add(READ, _t("state"))
         return v
     # The clipboard says what it touches: "looks at the screen" for a
-    # clipboard read hid that a copied password can be read (VM test,
-    # tools U5).
+    # clipboard read hid that a copied password can be read.
     if verb == "get_clipboard":
-        # ASKED, as driving is (decided 2026-12-03, VM test Q9): a clipboard
-        # often holds a copied password, and "looking at the screen" was
-        # free in every mode. Filed under screen_drive rather than a new
+        # ASKED, as driving is: a clipboard often holds a copied
+        # password, and "looking at the screen" is free in every mode. Filed under screen_drive rather than a new
         # category, which would need the client's mirrored table to grow.
         v.add(SCREEN_DRIVE, _t("clip_read"))
         return v

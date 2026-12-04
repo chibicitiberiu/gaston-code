@@ -43,7 +43,7 @@ env = ["COMSPEC"]
 # splitter: splitting on a non-separator can only OVER-split, which fails
 # safe, while missing one would let a fragment through uninspected.
 #
-# `\r` and `\n` joined them for exactly that reason (02.10). A newline does
+# `\r` and `\n` joined them for exactly that reason. A newline does
 # not chain commands on this shell either, but `split_args` treats it as
 # ordinary whitespace, so a leading READ verb hid everything after it:
 # "dir\ndel c:\io.sys" came back with no finding at all, because the whole
@@ -75,10 +75,11 @@ quote = '"'
 # for a command whose target it had thrown away.
 #
 # `switch_token` IS THE RULE; `switch_max` is only the fallback for a profile
-# that declares no vocabulary. Judging by length alone was 02.10: `/io.sys`
+# that declares no vocabulary. Judging by length alone is wrong: `/io.sys`
 # is seven characters with no separator, so `copy c:\gaston\ok\a.txt
-# /io.sys` threw the destination away, judged the SOURCE, found it inside the
-# mirror and reported the command as fully contained. A switch on this shell
+# /io.sys` would throw the destination away, judge the SOURCE, find it
+# inside the
+# mirror and report the command as fully contained. A switch on this shell
 # is a letter or two -- or `?` -- optionally followed by `:value`
 # (`/A:-D`, `/F:1.44`), and never contains a dot.
 #
@@ -137,7 +138,7 @@ reentry = ["command", "command.com"]
 
 # Verbs that only read.
 #
-# `print` LEFT THIS LIST (2026-10-04): it sends files to a device, which is
+# `print` LEFT THIS LIST: it sends files to a device, which is
 # not reading. `date` and `time` moved to `conditional_read`: with an argument
 # they SET the clock.
 #
@@ -207,9 +208,8 @@ devices = [
 # MEASURED ON REAL HARDWARE, 2026-10-01
 # (research/measurements/exit-codes-via-batch-p200-20261002.txt). `command.com /c`
 # exits 0 whatever happened -- for a failing child and for a program that does
-# not exist -- so `exec` through this shell could not say whether a build
-# worked, and a live session verified every single compile with a follow-up
-# `dir`: two round trips per build.
+# not exist -- so `exec` through this shell cannot say whether a build
+# worked without a follow-up `dir`: two round trips per build.
 #
 # `if errorlevel` INSIDE a batch file does see a program's real code. A
 # descending cascade recovers the exact number, and that was measured too and
@@ -342,11 +342,9 @@ chkdsk = "/F"
 # into the chaining bullet below rather than kept as its own line, because
 # this block has a hard budget (tests/python/agent/test_machine.py).
 #
-# The chaining bullet itself was corrected 2026-10-01 after real Win98
-# hardware disagreed with both of the first two guesses at this. `&`, `&&`
-# and `||` are NEVER separators -- that part was always right -- but what
-# happens to the rest of the line depends on the command before it, and an
-# earlier draft of this note only had one of the two halves:
+# The chaining bullet was measured on real Win98 hardware (2026-10-01).
+# `&`, `&&` and `||` are NEVER separators, but what happens to the rest of
+# the line depends on the command before it, and there are two halves:
 #   dir C:\WINDOWS\WIN.INI & echo TWO   -> "Too many parameters - &"  exit 0
 #   echo ONE & echo TWO                 -> prints "ONE & echo TWO"    exit 0
 #   echo ONE > D.TXT & echo TWO         -> no output at all           exit 0
@@ -355,8 +353,8 @@ chkdsk = "/F"
 # (and anything else that just takes free text) swallows it as more of its
 # own argument, and if that line also redirects, the swallowed text -- `&`
 # and all -- is what gets WRITTEN INTO THE FILE. The one constant is the
-# exit code: always 0, whichever of the three happened, which is why the
-# agent that triggered this trusted a corrupted input file.
+# exit code: always 0, whichever of the three happens, which is why an
+# agent can trust a corrupted input file.
 #
 # Shown to the assistant when this tool is detected. DETECTION MAY
 # GUESS; A NOTE MAY NOT -- `measured` says on what machine and what

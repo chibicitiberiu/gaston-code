@@ -1,13 +1,10 @@
 """What the model said, as structure. No markup anywhere in this file.
 
-This is the half of the old `html.py` that stage 3 keeps on the bridge. The
-split is along one line: **this decides what a thing IS, and the client
+The split with the client is along one line: **this decides what a thing IS, and the client
 decides what it looks like.** A heading is a heading here and an `<h3>` in
 win/resources/view.tpl; a fenced block is `code` here and a `<pre>` inside a
 `<div class="codewrap">` there. Nothing in this module knows an element name,
-a class name or an escape. (The other half was `htmlrender.py`, kept through
-stage 3 as the oracle the guest's renderer was proved against and deleted in
-3b once that proof was recorded as a fixture.)
+a class name or an escape.
 
 WHY THE PARSE STAYS. It is the larger half -- the fence state that has to
 survive a feed boundary, the underscore lookarounds, the code-inside-bold
@@ -15,10 +12,10 @@ recursion, `_tail`'s bandwidth policy -- and it is also what makes a block
 ADDRESSABLE. A client asking for blocks 120..160 needs something that knows
 where block 120 begins, and only a parser does. Markdown on the wire would
 move ~180 lines of this into C on a machine with 3KB of image slack and give
-up range-serving in the same move. See notes/stage3-plan.md §1.
+up range-serving in the same move.
 
 THE PAYLOAD SHAPE IS THE WIRE SHAPE. A `Block` carries `(tag, text)` pairs,
-one per line, because that is literally what A5 serialises: a tag letter, a
+one per line, because that is literally what the encoder serialises: a tag letter, a
 space, the text. Keeping the in-memory form and the wire form the same thing
 means the encoder is a loop and not a translation, and means a Block that
 round-trips is a Block the renderer will see.
@@ -35,7 +32,7 @@ APPEND = "append"
 LIVE = "live"
 
 #: Bumped when a client would mis-render what an older bridge sends. Declared
-#: at the handshake (`blocks` in HELLO, stage 3 C1) rather than assumed, per
+#: at the handshake (`blocks` in HELLO) rather than assumed, per
 #: CLAUDE.md's "client rules are declared at handshake, never assumed".
 VERSION = 1
 
@@ -44,9 +41,9 @@ VERSION = 1
 #: and the guest's render.h and compares them, so a kind added on one side
 #: and not the other fails loudly rather than rendering as nothing.
 #:
-#: `link` is deliberately absent. BACKLOG 31 claimed an inline link run and
-#: there has never been one -- no [text](url) pattern, no href, no <a> rule --
-#: and the reason not to add one is not effort: the transcript is a
+#: `link` is deliberately absent: there is no inline link run (no
+#: [text](url) pattern, no href, no <a> rule), and the reason not to add
+#: one is not effort: the transcript is a
 #: WebBrowser control, so an <a href> navigates it and takes the transcript
 #: with it.
 KINDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -206,7 +203,7 @@ def table_block(lines: list[str]) -> Block:
 #: has the whole thing. Long enough to be useful on a 640x480 screen and
 #: short enough not to spend the guest's memory on a `dir /s`.
 #:
-#: This one stays on the bridge after stage 3 while the wrap column leaves,
+#: This one stays on the bridge while the wrap column is the client's,
 #: and the line between them is bandwidth against appearance: truncating on
 #: the client means the bytes already crossed a 5 KB/s link.
 TOOL_RESULT_MAX = 1200
@@ -312,15 +309,14 @@ class BlockStream:
     be told the name of an element it is not going to draw.
     """
 
-    #: How much of an open block a LIVE update may carry. 02.17.
+    #: How much of an open block a LIVE update may carry.
     #:
-    #: A LIVE update replaces the whole open element and `_render` returned
-    #: all of it every coalescer flush (100-600ms), so a 60 KB fenced file
-    #: went out as ~65 frames averaging 30 KB -- about two MEGABYTES on the
-    #: wire for 60 KB of content, on a link measured in single-digit KB/s.
-    #: Worse, past `MAX_FRAME - 1024` `send_html` drops LIVE frames without a
-    #: word (link.py), so live updating just stopped partway through with no
-    #: way to tell.
+    #: A LIVE update replaces the whole open element every coalescer flush
+    #: (100-600ms), so uncapped a 60 KB fenced file goes out as ~65 frames
+    #: averaging 30 KB -- about two MEGABYTES on the wire for 60 KB of
+    #: content, on a link measured in single-digit KB/s. Worse, past
+    #: `MAX_FRAME - 1024` LIVE frames are dropped without a word (link.py),
+    #: so live updating would stop partway through with no way to tell.
     #:
     #: Capping the TAIL, not the head: the newest lines are what a reader
     #: watching a long code block wants to see, and the finished block still

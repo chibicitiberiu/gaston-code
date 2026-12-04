@@ -7,7 +7,7 @@ no discovery.
 Security posture, stated rather than inherited: the shared secret travels in
 plaintext and is an accepted risk on a trusted LAN segment. Bind to that
 segment's interface, not 0.0.0.0. The secret grants everything at once --
-approving permission prompts and, from Phase 3, feeding tool results to Claude.
+approving permission prompts and feeding tool results to Claude.
 """
 
 from __future__ import annotations
@@ -393,9 +393,9 @@ class Bridge:
 
         A client keeps the conversation id READY gave it and sends it back
         in HELLO as `conv`. This bridge only knows its own guest by memory,
-        so after a bridge restart every client used to land in a new, empty
+        so after a bridge restart every client would land in a new, empty
         conversation with nothing said -- its open chat simply gone from
-        the pane (measured on the Athlon, 2026-10-03). Only an id this
+        the pane. Only an id this
         bridge lists for its working directory is taken; anything else is
         a stranger and a new conversation is right.
         """
@@ -463,16 +463,16 @@ class Bridge:
                 # folder the guest's sync root comes from -- is only sent
                 # once a client exists or the model list is cached, and a
                 # bridge that has just started has neither: the reopened
-                # conversation sat with sync on "no_root" and stale menus
-                # (measured on the Athlon, 2026-10-03). A fresh attach
+                # conversation would sit with sync on "no_root" and stale
+                # menus. A fresh attach
                 # starts its session here too, so this costs nothing new.
                 if await self.session.resume_pending(guest):
                     await self.options.send_options(guest)
 
         # AFTER the reopen. Its options batch is what names the folder the
         # guest mirrors, and the wire is ordered: a scan sent before it found
-        # the guest with no root ("no_root") and waited out a retry
-        # (2026-10-03). Sent after, the guest has applied the folder first.
+        # the guest with no root ("no_root") and waited out a retry.
+        # Sent after, the guest has applied the folder first.
         if self.config.sync_dir:
             self.turn_runner.seed_agent_notices(guest)
             self._spawn(self.sync.run_sync("the machine reconnected",
@@ -481,7 +481,7 @@ class Bridge:
 
     # --- the conversation's own folder -------------------------------------
     #
-    # A SUBFOLDER OF THE MIRROR, never a second mirror (BACKLOG.md §7).
+    # A SUBFOLDER OF THE MIRROR, never a second mirror.
     # Moving the sync root instead would mean a new baseline, a new
     # `tree_id`, a watcher restart and a recovery pass -- four chances to
     # report deletions nobody made, in the one layer that can lose a person's
@@ -747,7 +747,7 @@ def binds_loopback(host: str, port: int) -> bool:
 
 
 def _no_secret(host: str) -> NoReturn:
-    # Plain words on purpose (VM test Q3): the person reading this does not
+    # Plain words on purpose: the person reading this does not
     # know what PREFS or bridge_shell are. The reason, for a maintainer: a
     # peer past the handshake declares its own permission modes, so the
     # secret is the only control there is (docs/PERMISSIONS.md).

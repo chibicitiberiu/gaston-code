@@ -48,13 +48,12 @@ log = logging.getLogger("bridge.session")
 #: the guest dropping the tail in silence. Cutting here as well keeps the wire
 #: honest: a row past the cap is a frame the list would refuse.
 #:
-#: 59 -> 58 on 2026-10-02, AND THE ROW IT GIVES UP IS THE POINT. The list now
+#: The limit is 58, not 59, AND THE ROW IT GIVES UP IS THE POINT. The list
 #: ends with "N older not shown" when the cap bit, which is a row like any
-#: other and counts against MAX_CHATS like any other. Measured on the real box
-#: the moment it shipped: 59 conversations plus four age groups plus the notice
-#: is exactly 64, so it fitted by one -- and on a day whose conversations span
-#: all five buckets it would not have, and the notice would have been the row
-#: that got dropped. The thing that tells you rows are missing must not be the
+#: other and counts against MAX_CHATS like any other. 59 conversations plus
+#: four age groups plus the notice is exactly 64, which fits by one -- but on
+#: a day whose conversations span all five buckets it would not, and the
+#: notice would be the row that got dropped. The thing that tells you rows are missing must not be the
 #: thing that goes missing.
 #:
 #: The trade is one conversation, and only for someone who has more than 58:
@@ -80,8 +79,7 @@ def _summarise(args: dict) -> str:
     """One readable line for the tool-activity pane.
 
     perms.telling_argument is the one place "which argument matters" is
-    decided now -- this used to be a fourth, independently-ordered copy of
-    the same list. See notes/audit/02-bridge-python.md 02.15.
+    decided.
     """
     told = perms.telling_argument(args)
     if told:
@@ -98,7 +96,7 @@ _IMAGE_REF = re.compile(r"\[Image: source: [^\]]*\]")
 def _without_image_paths(body: str) -> str:
     """A screenshot showed in the person's transcript as `[Image: source:
     /home/<user>/.claude/projects/.../tool-results/...png]` -- a path on the
-    bridge host they cannot open (VM test, tools U2). The agent still sees
+    bridge host they cannot open. The agent still sees
     the image; the person reads that there was one."""
     return _IMAGE_REF.sub("[screenshot]", body or "")
 
@@ -110,7 +108,7 @@ def ask_reads_under(root: str | None) -> str | None:
     calling can_use_tool, and a new conversation's session runs in the
     shared mirror root -- where every machine's conversation folders sit
     side by side. So one machine's agent read another machine's file with no
-    check at all (VM test N2, 2026-12-03). An `ask` rule routes those reads
+    check at all. An `ask` rule routes those reads
     to the permission desk, which allows them (reads are ALLOW in every
     preset) unless they reach into another machine's folder. Measured: the
     rule does bring an in-cwd Read to the callback.
@@ -216,8 +214,8 @@ class SessionService:
         `filter`. And started by THIS bridge: the store is one file in $HOME
         shared by every bridge on the host, so a second bridge with its own
         --cwd and --sync-dir listed the first one's conversations, and
-        opening one resumed it in the other bridge's folders (measured
-        2026-10-03: 87 rows on a bridge that had started none). Answered
+        opening one resumed it in the other bridge's folders (87 rows
+        on a bridge that had started none). Answered
         from where each session RAN, which every row already carries -- so
         conversations from before this check are sorted correctly too. A
         row with no cwd is kept: unknown is not foreign.
@@ -264,7 +262,7 @@ class SessionService:
         `mine` is written on the bridge host and cannot tell one guest from
         another, so a second Win98 box, or the real XP 2000+ beside the QEMU
         one, saw the other's conversations with the other's drive letters in
-        every path (BACKLOG.md §21). A guest that sends no `machine` header
+        every path. A guest that sends no `machine` header
         gets the old, wider list rather than an empty one.
         """
         rows = self.ours(self._resolve_sesslist().listing(), guest)
@@ -290,11 +288,10 @@ class SessionService:
     def _unlisted_row(self, guest: GuestSession, sid: str) -> dict:
         """The open conversation, before the CLI has written it down.
 
-        `list_sessions()` does not know a conversation at `init` -- measured
-        2026-12-03: absent at init, present once the turn ends -- so the
-        push `on_system` makes at init went out without it, and the chat
-        list showed nothing until the READY at the end of the turn asked
-        again. This row stands in until then, and the next list replaces
+        `list_sessions()` does not know a conversation at `init` (absent at
+        init, present once the turn ends), so the push `on_system` makes at
+        init would go out without it, and the chat list would show nothing
+        until the READY at the end of the turn asked again. This row stands in until then, and the next list replaces
         it with whatever title the CLI settled on.
 
         Titled from the first prompt, the same fallback the CLI itself
@@ -323,7 +320,7 @@ class SessionService:
         # The sync notices waiting for the agent belong to the conversation
         # being left. Kept, they opened the NEXT chat's first turn -- which
         # the CLI then titled "[Automatic message ..." -- and that agent told
-        # its user sync had stopped (VM test, 2026-12-03). The durable copy
+        # its user sync had stopped. The durable copy
         # stays in the old folder's baseline, and the next pass there
         # re-reports it (`agent_notices` in every pass result).
         sc = getattr(guest, "synccoord", None)
@@ -356,7 +353,7 @@ class SessionService:
             guest.model = saved["model"]
         if "effort" in saved:
             guest.effort = saved["effort"]
-        # The execution mode first; a row from before 2026-10-04 has only
+        # The execution mode first; an older row has only
         # the CLI's name for it, mapped on read and never rewritten here.
         mode_id = saved.get("mode_id") or policy.LEGACY.get(
             str(saved.get("mode") or ""), "")
@@ -608,10 +605,9 @@ class SessionService:
         self.workspace.retarget_perms(guest)
         await guest.view.reset()
         guest.claude = None
-        # SWITCHED AND NOTHING ELSE. The bridge used to push the transcript
-        # straight after this; stage 3b made the guest ask, which is what
+        # SWITCHED AND NOTHING ELSE. The guest asks for the transcript, which is what
         # leaves this side with no opinion about how big a window is -- it
-        # would have had to be told, as a HELLO key, to push one. The guest
+        # would otherwise have to be told, as a HELLO key, to push one. The guest
         # asks on a real change of conversation id (win/app/mainwindow.cpp
         # onChats), which costs one round trip of two small frames.
         await self.connection.send(guest, switched(""))

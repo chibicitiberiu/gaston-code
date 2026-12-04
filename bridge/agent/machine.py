@@ -47,9 +47,9 @@ def describe(h: dict) -> str:
     # compiler's root has an alias nobody can guess -- is true of THIS machine
     # and may be false of the next one. Its own memory directory is keyed on
     # the working directory, not on the machine, so a memory written without
-    # the id in it is a fact with no subject: one was written on 2026-10-01
-    # saying batch files on "the connected Windows machine" need CRLF, into a
-    # directory shared by every machine this bridge talks to.
+    # the id in it is a fact with no subject: "batch files on the connected
+    # Windows machine need CRLF", in a directory shared by every machine this
+    # bridge talks to.
     #
     # Said rather than solved, because that directory belongs to the CLI and
     # not to us. A note that names the machine is still readable when a
@@ -80,10 +80,10 @@ def _sync_paragraph(workdir: str, sync_dir: str | None,
     at the first tool call, and the agent is told the path in a notice then.
 
     `home` is the guest's OWN declared share, straight from HELLO, and it is
-    read by the sync-off branch as well as the not-yet one. That is the whole
-    of 2026-10-01's bug: a guest that declared `C:\\WORK` against a bridge
-    with no `--sync-dir` was told nothing was mirrored and nothing about
-    where to put a file instead, so it put one in the root of C:.
+    read by the sync-off branch as well as the not-yet one. Without it, a
+    guest that declared `C:\\WORK` against a bridge with no `--sync-dir`
+    would be told nothing was mirrored and nothing about where to put a
+    file instead, so the agent could write one in the root of C:.
 
     `planned` is where this conversation's own folder ON THE MACHINE is about
     to be, and it is read ONLY by the sync-off branch. The first fix said
@@ -106,7 +106,7 @@ def _sync_paragraph(workdir: str, sync_dir: str | None,
                             workdir=workdir, under=under)
 
     if not sync_dir:
-        # THE TWO SIDES DISAGREE HERE, and until 2026-10-01 nothing said so.
+        # THE TWO SIDES DISAGREE HERE, and the prompt has to say so.
         # The guest announces its configured share in HELLO (`sync_root`),
         # the bridge only mirrors when it was given `--sync-dir`, and the
         # pair "guest mirrors C:\\WORK" / "no folder is mirrored from this
@@ -164,61 +164,50 @@ def _sync_paragraph(workdir: str, sync_dir: str | None,
                         inside=inside, where=where, conflicts=conflicts)
 
 
-#: How many note BODIES are resident. Zero, since 2026-10-01: they are
-#: fetched with `mcp__machine__toolnote` and only a one-line headline each
-#: stays in the prompt.
+#: How many note BODIES are resident. Zero: they are fetched with
+#: `mcp__machine__toolnote` and only a one-line headline each stays in the
+#: prompt. The shell is no exception.
 #:
-#: SHELLS INCLUDED, since later the same day, and they were the one exception
-#: until then. The argument for keeping the shell's body resident was real:
-#: which shell is present changes how every command must be written, and
+#: Which shell is present changes how every command must be written, and
 #: there is no moment when the agent could look it up first, because the
 #: first command fails before it knows to ask -- and on COMMAND.COM it fails
 #: SILENTLY, writing `& cscript //nologo C:\HELLO.VBS` into a file and
-#: exiting 0. What the exception got wrong is the remedy. It paid 941
+#: exiting 0. But a resident body is the wrong remedy: it costs 941
 #: characters on every request of every session to carry COMMAND.COM's
 #: `start`, `2>&1` and file-locking facts to machines that may be running
-#: 4DOS, and it spent the one line that WAS resident per tool -- the
-#: headline -- on the literal string "COMMAND.COM", which the inventory row
-#: above it already said.
-#:
-#: So the fact that cannot wait is resident as the shell's headline
+#: 4DOS. So the fact that cannot wait is resident as the shell's headline
 #: (`command.com.toml` `headline`), the pointer under the list says to fetch
 #: the shell's note before the first command rather than when something
 #: looks wrong, and the other four facts are a `toolnote` call away like
 #: every toolchain's.
 #:
-#: MEASURED BEFORE SHIPPING, because the whole trade rests on the fetch
-#: happening BEFORE the first command and not after it. haiku, the real
-#: prompt, the real `machine` server, a fake guest: 10/10 runs fetched
-#: `command.com` first -- 5 asked to write a file and then run a script
-#: (the two-step shape that tempts `&`), 5 asked for one `ver`. The control
-#: is what makes that a number rather than a hope: the same prompt with the
-#: headline reduced to the old literal "COMMAND.COM" and the shell pointer
+#: The trade rests on the fetch happening BEFORE the first command and not
+#: after it. Measured with haiku, the real prompt, the real `machine`
+#: server and a fake guest: 10/10 runs fetched `command.com` first -- 5
+#: asked to write a file and then run a script (the two-step shape that
+#: tempts `&`), 5 asked for one `ver`. The control: the same prompt with the
+#: headline reduced to the bare literal "COMMAND.COM" and the shell pointer
 #: removed went 0/3, and all three typed
-#: `echo World > C:\WORK\CHAT\IN.TXT & ...cscript...` -- the exact command
-#: that corrupted a user's file. The headline and the pointer are carrying
-#: that, not the heading above them, which was unchanged between the two.
+#: `echo World > C:\WORK\CHAT\IN.TXT & ...cscript...`, which corrupts a
+#: file. The headline and the pointer carry that.
 #:
-#: NOT A GUARANTEE, and worth saying because it is the next failure to
-#: expect: in one of the ten, haiku fetched the note and then typed
-#: `echo ver > getver.bat & getver.bat` anyway. A note that is read is still
-#: a note that can be ignored; what changed is that it is read.
+#: NOT A GUARANTEE: in one of the ten, haiku fetched the note and then typed
+#: `echo ver > getver.bat & getver.bat` anyway. A note that is read can
+#: still be ignored.
 #:
-#: THE CAP WAS 1, AND 1 WAS A BUG WEARING A BUDGET'S CLOTHES. `found` arrives
-#: alphabetically from `toolrules.inventory`, so on a machine with both a Sun
-#: JDK and Visual C++ 6 -- which is the machine this is built for -- `jdk`
-#: took the single slot and the C++ note was dropped with nothing said. The
-#: fact lost that way was `cl` printing NO OUTPUT AT ALL when a directory is
-#: missing from PATH, a failure shaped exactly like success.
-#:
-#: Raising it was never available. Rendered bodies measured 2026-10-01: msvc
-#: 1,813, watcom 964, jdk 957, cscript 804, shell 893. `shell + msvc` alone
-#: is 3,707 against a 2,800 budget, so per-toolchain budgeting could only
-#: ever change WHICH note was dropped.
+#: Why not a budget of 1 or more: `found` arrives alphabetically from
+#: `toolrules.inventory`, so on a machine with both a Sun JDK and Visual
+#: C++ 6 `jdk` would take the single slot and the C++ note would be dropped
+#: with nothing said. The fact lost that way would be `cl` printing NO
+#: OUTPUT AT ALL when a directory is missing from PATH, a failure shaped
+#: exactly like success. Raising the cap does not help: rendered bodies
+#: measure msvc 1,813, watcom 964, jdk 957, cscript 804, shell 893
+#: characters, so `shell + msvc` alone is 3,707 against a 2,800 budget, and
+#: per-toolchain budgeting could only change WHICH note is dropped.
 #:
 #: The constant stays, at 0, because the alternative is a silent assumption.
-#: If a body is ever worth making resident again this is the number to argue
-#: with, and the argument has to beat the measurements above.
+#: If a body is ever worth making resident this is the number to argue with,
+#: and the argument has to beat the measurements above.
 MAX_FACT_BLOCKS = 0
 
 
@@ -230,11 +219,9 @@ def tools_block(found: list, path: list | None = None) -> str:
     nothing, and "nothing was detected" is not the same claim as "nothing is
     installed", which is why silence is the honest output.
 
-    WHAT IS RESIDENT AND WHAT IS NOT, since 2026-10-01: the rows and one
-    headline per measured tool, the shell's first. No body at all, the
-    shell's included -- see MAX_FACT_BLOCKS above for the measurements, for
-    the note that was being dropped in silence before they moved, and for why
-    the shell stopped being the exception.
+    WHAT IS RESIDENT AND WHAT IS NOT: the rows and one headline per measured
+    tool, the shell's first. No body at all, the shell's included -- see
+    MAX_FACT_BLOCKS above for the measurements and the reasoning.
 
     Everything printed is rendered against the root that was actually FOUND.
     A user with Watcom at `D:\OW` would otherwise get an inventory row
@@ -289,13 +276,11 @@ def tools_block(found: list, path: list | None = None) -> str:
     # Rendered against the found root like the bodies are, so a headline
     # mentioning a path cannot contradict the row above it.
     # WHAT EACH ONE IS, for everything detected, and WHAT WILL GO WRONG for
-    # the subset anybody has measured. Two different lists until 2026-10-01,
-    # when the first turned out not to exist: a tool without a `[note]` --
-    # ten of the fifteen profiles -- got an inventory row and no description,
-    # and a tool WITH one got its `title` repeated under a heading reading
-    # FETCH THE NOTE BEFORE YOU USE ANY OF THESE. So an agent choosing a
-    # toolchain had nothing to choose with and did the only thing that
-    # instruction allows: fetched every note it could see.
+    # the subset anybody has measured. They are one list: a tool without a
+    # `[note]` still needs a description, because a bare inventory row gives
+    # an agent choosing a toolchain nothing to choose with, and under a
+    # heading reading FETCH THE NOTE BEFORE YOU USE ANY OF THESE the only
+    # thing left to do is fetch every note it can see.
     #
     # DIRECTLY UNDER THE ROWS, and that position was measured rather than
     # chosen. Sitting at the bottom of the block -- after the shell note,
@@ -403,7 +388,7 @@ def tools_block(found: list, path: list | None = None) -> str:
     else:
         # Said, because the alternative is silent: with no shell every
         # command is spawned bare, and `ver` fails to start with nothing
-        # saying why (BACKLOG 17).
+        # saying why.
         out += [
             "",
             "That machine reported no shell, so `exec` starts programs",
@@ -463,7 +448,7 @@ def system_prompt(h: dict, workdir: str, sync_dir: str | None = None,
     # SAID WHY, when the person switched screen control off. The tools are
     # simply absent then, and the agent could only report "No such tool
     # available" and guess they "would need to come back" -- never naming
-    # the setting that brings them back (VM test, tools U3).
+    # the setting that brings them back.
     level = str((h or {}).get("automation", ""))
     if level == "0":
         text += "\n\n" + prompts.text("machine.screen.off").strip()

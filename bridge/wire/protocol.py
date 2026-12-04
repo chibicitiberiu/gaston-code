@@ -33,11 +33,12 @@ from .frame import (  # noqa: F401  -- re-exported: the bridge imports these fro
     TextCodec,
 )
 
-#: 3 since stage 3b, which replaced GETPAGE/PAGESTART/PAGEEND/PAGESEALED
-#: with GETBLOCKS/RANGE/RANGEEND/GREW and changed what TEXT's `total` means.
-#: The bump is the point: handshake.negotiate refuses a mismatch cleanly,
-#: where without it an un-reflashed guest would connect, send GETPAGE, get
-#: `unknown_type` back, and show a transcript that appends but cannot page.
+#: Version 3 paged by GETBLOCKS/RANGE/RANGEEND/GREW (replacing the
+#: GETPAGE/PAGESTART/PAGEEND/PAGESEALED family) and made TEXT's `total` the
+#: record count. The bump is the point: handshake.negotiate refuses a
+#: mismatch cleanly, where without it a stale guest would connect, send
+#: GETPAGE, get `unknown_type` back, and show a transcript that appends but
+#: cannot page.
 #: Working badly is worse than refusing, because only one of the two says
 #: what to do about it.
 PROTO_VERSION = 3
@@ -155,7 +156,7 @@ def ready(sess: str, model: str, conv: str = "") -> Frame:
 
     `sess` and `conv` are two different things and the difference matters
     here. `sess` is the per-CONNECTION handle, stable for the life of the
-    socket and never the same as a conversation's id (02.24). `conv` is which
+    socket and never the same as a conversation's id. `conv` is which
     CONVERSATION is on screen, and it is new: the guest keeps its own cached
     copy of a transcript keyed on that, and before this frame carried it,
     nothing told a freshly connected guest which conversation it was looking
@@ -163,7 +164,7 @@ def ready(sess: str, model: str, conv: str = "") -> Frame:
     and does not after a plain reconnect.
 
     IT NO LONGER CARRIES A POSITION. `page` and `total` were the page the
-    guest should start on; since stage 3b the guest asks for a window as
+    guest should start on; the guest asks for a window as
     soon as it sees this frame and learns where it landed from RANGE, so a
     position here would be a second source for one fact and stale by the
     time it was read.
@@ -178,20 +179,18 @@ def ready(sess: str, model: str, conv: str = "") -> Frame:
     return Frame("READY", h)
 
 
-# DOC is gone (stage 3 C4). It carried the document skeleton and the whole
-# stylesheet, once per connection and again on every reconnect, with no
-# `enc` header -- 9,557 bytes uncompressed on a link measured in single
-# digits of KB/s. The client composes its own document now from
-# win/resources/view.css, so there is nothing left to send: a frame type
-# whose body no longer exists anywhere on this side.
+# There is no DOC frame: the client composes its own document from
+# win/resources/view.css, so the bridge sends no skeleton or stylesheet
+# (about 9.5 KB per connection, on a link measured in single digits of
+# KB/s, would not be free).
 
 
 def switched(session_id: str) -> Frame:
     """A different conversation is now live: NEWSESSION, SWITCH or an effort
     fork all land here.
 
-    The page total went with stage 3b: the range the bridge pushes right
-    after this says how long the transcript is."""
+    There is no page total: the range the client asks for right after
+    this says how long the transcript is."""
     return Frame("SWITCHED", {"id": session_id})
 
 
@@ -217,9 +216,9 @@ def sessions_end(hidden: int = 0) -> Frame:
     SAID RATHER THAN SILENTLY DROPPED. The cap is the client's own table --
     `MAX_CHATS` in win/app/chatlist.h, less the age-group headers -- so a row
     past it is a row the list would refuse, and cutting here keeps the wire
-    honest. What it did not do was tell anybody: the user crossed 59
-    conversations on 2026-10-01 and the older ones simply stopped appearing,
-    with the count in the bridge's log and nowhere the person could see it.
+    honest. Without this, a user past 59 conversations would see the older
+    ones simply stop appearing, with the count in the bridge's log and
+    nowhere the person could see it.
     Zero omits the header, so a client that ignores it is unaffected.
     """
     h = {}
@@ -248,16 +247,16 @@ def turn_start() -> Frame:
 def turn_error(msg: str) -> Frame:
     """A turn that raised. The message travels in the BODY, not a header.
 
-    It was a `msg=` header capped at 200 characters, and that was a trap with
-    a sharp edge. `_quote` expands every byte outside 0x20..0x7E to three, so
+    A `msg=` header capped at 200 characters would be a trap with a sharp
+    edge. `_quote` expands every byte outside 0x20..0x7E to three, so
     a 200-character message with about 28 newlines in it -- a stack trace, or
     a JSON error blob, which is exactly what an API failure looks like --
     crosses the guest's `RC_MAX_VAL` of 256. The guest REFUSES an over-long
-    header value rather than truncating it (audit 01.44, deliberately), and
+    header value rather than truncating it (deliberately), and
     `net.cpp` treats a frame that will not parse as a dead stream and drops
     the link.
 
-    So the failure mode was: the longer and more informative the error, the
+    So the failure mode would be: the longer and more informative the error, the
     more likely the user saw a disconnection instead of the error. The body
     has no such ceiling, and `HALT` already carries its text there for the
     same reason.
@@ -287,8 +286,8 @@ def turn_end(ok: bool, subtype: str, cost_usd: float | None, ms: int,
         h["ctx_pct"] = str(ctx_pct)
     # Which conversation this turn belongs to. A NEW conversation only gets
     # an id during its first turn, and READY (empty then) and SWITCHED (not
-    # sent) never said it -- so the guest had nothing to ask a restarted
-    # bridge for, and landed in a fresh conversation (2026-10-03).
+    # sent) do not say it -- so without this the guest has nothing to ask a
+    # restarted bridge for, and lands in a fresh conversation.
     if conv:
         h["conv"] = conv
     return Frame("TURN", h)
@@ -393,13 +392,10 @@ def text_frame(mode: str, enc: str, body: bytes = b"",
                total: int | None = None) -> Frame:
     """One TEXT frame -- either a LIVE replace or an APPEND of whole records.
 
-    `page` and `off` are gone. `page` was sent on every frame and
-    `Turn::onText` never read it; `off` stopped being set at stage 3 C2,
-    when a body became zero or more whole records and nothing chunked one.
+    There is no `page` or `off`: a body is zero or more whole records and
+    nothing chunks one.
 
-    `total` IS KEPT AND MEANS SOMETHING ELSE, which is the kind of change
-    worth saying out loud rather than discovering: it used to be the number
-    of PAGES and it is now the number of RECORDS the transcript holds. It
+    `total` is the number of RECORDS the transcript holds. It
     rides on an APPEND going to a guest that is following live, which is the
     one moment the count changes and a frame is already on its way -- so the
     guest learns it for free, and `GREW` is left for the reader who has
@@ -648,7 +644,7 @@ def fs_ls(fs_id: str, path: str, *, max_entries: int = 0) -> Frame:
 def fs_drives(fs_id: str, *, probe: bool = False) -> Frame:
     """Every drive letter the machine has, with type, label and free space.
 
-    `probe` is off by default (BACKLOG 20): against a removable drive or a
+    `probe` is off by default: against a removable drive or a
     CD-ROM bay, the label and free-space calls move the mechanism -- an
     audible seek on a real floppy, and on some drives a multi-second retry
     when it is empty. The letter and the type are unconditional either way;

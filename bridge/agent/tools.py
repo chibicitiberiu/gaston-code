@@ -86,7 +86,7 @@ _CTRL_A = re.compile(r"[\[{]\s*(?:ctrl|control)\s*\+\s*a\s*[\]}]", re.I)
 def _ctrl_a_note(text: str) -> str:
     """Said on the RESULT, not refused, and not left to the argument text.
 
-    Ctrl+A is not select-all on this machine -- measured twice on 2026-10-02,
+    Ctrl+A is not select-all on this machine -- measured twice,
     on a custom Win32 edit control and on Notepad, where `[Ctrl+A]goodbye`
     against a box holding "hello" produced "hellogoodbye". It does nothing and
     nothing reports that it did nothing, which is exactly the shape of failure
@@ -122,7 +122,7 @@ def _ui_explain(exc: UiError, target: str = "") -> str:
     #: nothing about whether A was there, and an agent told only "nothing
     #: matches ... the window may not be open" believed the window had gone --
     #: while it was on screen and only the button did not exist, because the
-    #: program had no Close button at all (live session, 2026-10-02). The guest
+    #: program had no Close button at all. The guest
     #: sends the index; the component text is recovered here.
     if status == "not_found":
         part = _selector_part(target, fields.get("step", ""))
@@ -351,7 +351,7 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
         # side of the MCP boundary. Above it the SDK turns an exception into
         # a tool result the MODEL reads, and nothing reaches the bridge log
         # -- so a bug in this path is visible only as the model reporting "a
-        # connection problem" on a 640x480 screen. Same shape as 02.13.
+        # connection problem" on a 640x480 screen.
         try:
             command = (args or {}).get("command") or ""
             if not command.strip():
@@ -517,10 +517,8 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
             # `pid` AND `scope="pid"` TRAVEL TOGETHER OR NEITHER DOES.
             # `int(a.get("pid") or 0)` makes absent and 0 the same value, and
             # the guest reads 0 as "no filter" -- so `scope: "pid"` with no pid
-            # quietly returned the WHOLE DESKTOP. On 2026-10-01 an agent asked
-            # for the windows of one program, got a 25-control desktop dump,
-            # could not find what it was looking for in it, and had no reason
-            # to suspect the scope it asked for was not the scope it got.
+            # quietly returns the WHOLE DESKTOP, and the agent has no reason to
+            # suspect the scope it asked for is not the scope it got.
             pid = int(a.get("pid") or 0)
             if scope == "pid" and pid <= 0:
                 return _text(prompts.text("tools.ui.view.pid_needed"),
@@ -903,11 +901,10 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
     #:
     #: THE LANE DOES NOT CONVERT, DELIBERATELY: `guest_fs.py` is "byte for
     #: byte, with no baseline and no opinion about line endings", and that is
-    #: right for the lane. It was wrong as the only behaviour the agent could
-    #: get. The sync layer classifies text and converts; put_file did not; so
-    #: the same batch file was runnable through one path and silently broken
-    #: through the other, and on 2026-10-01 a live session spent eleven tool
-    #: calls finding that out (research/measurements/
+    #: right for the lane. It would be wrong as the only behaviour the agent
+    #: can get. The sync layer classifies text and converts; if put_file did
+    #: not, the same batch file would be runnable through one path and
+    #: silently broken through the other (research/measurements/
     #: batch-eol-and-dir-b-p200-20261001.txt -- COMMAND.COM reads an LF-only
     #: .bat as ONE command line and exits 0).
     #:
@@ -968,10 +965,9 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
     def _encode_text(text: str) -> tuple[bytes, str]:
         """A str -> that machine's bytes, or ("", reason).
 
-        `encode_exact` raises `UnicodeEncodeError`, and until 2026-10-02 this
-        call sat under a bare `except Exception: raise`, so one box-drawing
-        character in a README reached the agent as a traceback. Measured the
-        same day: cp1252 holds the euro sign and does not hold U+2500,
+        `encode_exact` raises `UnicodeEncodeError`, which is caught here so
+        that one box-drawing character in a README does not reach the agent
+        as a traceback. cp1252 holds the euro sign and does not hold U+2500,
         Cyrillic or any emoji.
         """
         # The codec THAT WAS USED, not the one that was asked for. `_acp()` is
@@ -1113,12 +1109,12 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
 
             # SMALL TEXT COMES BACK INLINE AND NOTHING ELSE DOES.
             #
-            # Until 2026-10-02 every text file was returned in full, with the
-            # only ceiling the GUEST's 4MB -- about a million tokens of context
-            # for one `get_file`, on a machine whose logs reach that size, and
-            # the only thing in the way was the agent choosing to pass
-            # `max_bytes`. Its description reads like an optimisation, not a
-            # safety rail.
+            # Returning every text file in full would leave the
+            # GUEST's 4MB as the only ceiling -- about a million tokens of
+            # context for one `get_file`, on a machine whose logs reach that
+            # size, with only the agent choosing to pass `max_bytes` in the
+            # way. Its description reads like an optimisation, not a safety
+            # rail.
             #
             # The binary path already did the right thing: write it down, say
             # where. This is the same rule applied to the case that could
@@ -1132,10 +1128,9 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
                     body = None
                 if body is not None:
                     # WHAT THE ENDINGS ARE, said out loud, because the agent
-                    # cannot see them. On 2026-10-01 a session read a batch
-                    # file back SPECIFICALLY to find out why it would not run,
-                    # got text that looked perfect, and learned nothing -- LF
-                    # and CRLF render identically.
+                    # cannot see them: reading a batch file back to find out
+                    # why it will not run shows text that looks perfect, since
+                    # LF and CRLF render identically.
                     return _text(body + note + "\n" + prompts.text(
                         "tools.get_file.view.endings",
                         kind=_endings(got.data, cls)))
@@ -1215,7 +1210,7 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
             # so `content=` and `from_path=` cannot disagree about what lands.
             # `P.classify` is the sync layer's own classifier, so a file put
             # here and the same file mirrored arrive identical -- which is the
-            # entire point, and was not true until 2026-10-02.
+            # entire point.
             converted = ""
             if _translating(args):
                 cls = P.classify(data)
@@ -1232,7 +1227,7 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
                 # agent wrote `proj\\src\\main.c` into a new folder, was
                 # told the folder did not exist, and spent a turn and a
                 # permission prompt per level on `mkdir` before writing the
-                # same file again (2026-10-03). FSMKDIR makes parents too.
+                # same file again. FSMKDIR makes parents too.
                 # A client without it (ops < 1) gets the refusal as before.
                 parent = ntpath.dirname(path)
                 if (exc.status != "no_parent" or not parent
@@ -1645,7 +1640,7 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
                 if d.has_media is None:
                     # Not probed -- a removable or a CD-ROM, and `probe` was
                     # not set. Distinct from `False`: this is "nobody asked",
-                    # not "asked, and it is empty" (BACKLOG 20).
+                    # not "asked, and it is empty".
                     free = prompts.text("tools.drives.view.media_unknown")
                     size = ""
                 elif not d.has_media:
@@ -1789,7 +1784,7 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
     # THE SCREEN TOOLS ARE NOT REGISTERED FOR A CLIENT THAT CANNOT BE DRIVEN.
     #
     # Declaring a tool the client cannot use is wrong whatever it costs, and
-    # it is not free: measured 2026-10-01 against haiku's 200K window, these
+    # it is not free: measured against haiku's 200K window, these
     # five are 1,576 tokens -- 46% of everything this server contributes and
     # 7.7% of the 20,360 a fresh session starts with. They sit in the
     # request's `tools` array, so that is once for the SESSION (about 0.8% of
@@ -1829,7 +1824,7 @@ def build(guest_exec, sync, workspace, guest=None, ui=None,
               if automation
               else [])
     if automation and not steps_ok:
-        # click, keys and focus were retired for `input` (2026-10-02). A
+        # click, keys and focus were retired for `input`. A
         # client too old to run step lists can still be READ, not driven.
         log.info("machine: this client runs no step lists, so it is offered "
                  "ui and shot only -- update it for `input`")

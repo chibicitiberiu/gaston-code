@@ -68,13 +68,10 @@ class GuestLink:
     async def send(self, guest, frame: Frame, *, compress: bool = False) -> bool:
         """Returns whether the frame actually reached the wire.
 
-        `guest` is currently unused here -- it used to be how this reached
-        `guest.replay` to stamp a seq, which was retired with the buffer
-        itself (notes/BACKLOG.md #5). It stays on the signature anyway:
+        `guest` is currently unused here. It stays on the signature:
         `GuestLink` is deliberately reachable only through the owning
         `GuestSession` -- see `TranscriptView`'s docstring (bridge/view/
-        transcript.py) for why that boundary exists independently of
-        replay -- and a future per-guest send policy has somewhere to hang
+        transcript.py) for why that boundary exists -- and a future per-guest send policy has somewhere to hang
         without another signature change.
 
         A closed writer is an ordinary, expected condition (the guest is

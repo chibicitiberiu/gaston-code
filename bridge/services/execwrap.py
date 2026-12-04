@@ -7,8 +7,7 @@ session verified every single compile with a follow-up `dir`: two round trips
 per build, on a machine where each one is a second.
 
 `if errorlevel` INSIDE a batch file does see a program's real code. Measured on
-real hardware, 2026-10-01
-(`research/measurements/exit-codes-via-batch-p200-20261002.txt`):
+real hardware (`research/measurements/exit-codes-via-batch-p200-20261002.txt`):
 
     failing .exe, then `if errorlevel 1`      -> fired
     succeeding .exe, same                     -> did not fire

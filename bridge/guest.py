@@ -37,7 +37,7 @@ class ExecCall:
     capped: bool = False
     #: Spawned with no shell because the machine reported none (not because
     #: the agent asked for `shell: "none"`). A built-in like `ver` then fails
-    #: to start with nothing saying why -- BACKLOG 17.
+    #: to start with nothing saying why.
     no_shell: bool = False
     #: Run through a wrapper batch file so an exit code could be recovered at
     #: all (`bridge/services/execwrap.py`). The flag and not the sentinel,
@@ -134,7 +134,7 @@ class GuestSession:
     #:
     #: Empty means the shared one (`BridgeConfig.cwd`). When set it is a
     #: SUBFOLDER OF THE MIRROR, not a new mirror: one mirror, one baseline,
-    #: one watcher (BACKLOG.md §7).
+    #: one watcher.
     work_dir: str = ""
     #: The same folder as the GUEST spells it -- `C:\Gaston\LISTFILE`.
     #:
@@ -326,11 +326,9 @@ class GuestSession:
         (`win/app/machineid.h`), so it survives reboots, reconnects and
         bridge restarts.
 
-        "" when the client does not send one -- any build from before
-        2026-10-01, or one whose id file could not be written. Everything
+        "" when the client does not send one -- an old build, or one whose id file could not be written. Everything
         that reads this has to treat "" as "do not narrow", because the
-        alternative is a client that silently loses its own chat list
-        (BACKLOG.md §21).
+        alternative is a client that silently loses its own chat list.
         """
         return self.hello.get("machine", "")
 

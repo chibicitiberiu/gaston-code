@@ -4,7 +4,7 @@ One live ClaudeSDKClient at a time. Switching chats closes it and reopens with
 resume=<id>; the chat list is read-only history. A warm client pool is roughly
 three times the work and nobody notices on a single-user box.
 
-With streaming=True (the default since Phase 2a) on_text is called with token
+With streaming=True (the default) on_text is called with token
 deltas from StreamEvent; with streaming=False it is called once per completed
 text block. Same callback either way, so the bridge does not care.
 
@@ -80,7 +80,7 @@ def _as_permission_mode(mode: str) -> PermissionMode:
     return "default"
 
 # The tool surface this product offers, declared explicitly -- there is no
-# list_models() equivalent in the SDK to read it from (checked 2026-09-16).
+# list_models() equivalent in the SDK to read it from.
 #
 # Without this the session inherits whatever the OPERATOR's machine happens to
 # be configured with: CronCreate, Workflow, Monitor, SendMessage,
@@ -103,8 +103,8 @@ TOOLS = [
     "WebFetch", "WebSearch",      # finding period drivers and documentation
     # Plan first's way out. Offered in every mode -- the tool list is fixed
     # when a session is built and the mode is not -- and harmless outside
-    # Plan: the desk asks, and approving it changes nothing there. Measured
-    # 2026-10-04: in plan mode it reaches `can_use_tool` with the plan text,
+    # Plan: the desk asks, and approving it changes nothing there. Measured:
+    # in plan mode it reaches `can_use_tool` with the plan text,
     # which is what makes the bar the approval.
     "ExitPlanMode",
 ]

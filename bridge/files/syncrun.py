@@ -135,7 +135,7 @@ class Pass:
         self.root = root
         #: Whose baseline this is. Stamped on an unclaimed one so that the
         #: next machine to mirror the same root gets a file of its own
-        #: rather than this one's history (stage 3c).
+        #: rather than this one's history.
         self.machine = machine
         #: The guest folder this side believes the machine is mirroring, or
         #: "" when it does not know. A scan from any other root is a handover
@@ -203,7 +203,7 @@ class Pass:
         if status == SyncStatus.TOO_MANY:
             # The limit itself never crosses the wire -- SYNCEND only ever
             # says status=too_many -- so it is added here, or nobody reading
-            # the message could tell how many files is too many (03.24).
+            # the message could tell how many files is too many.
             raise SyncError(
                 f"guest scan returned too_many: the tree under the sync root "
                 f"has more than the machine's {self.caps.maxfiles}-file scan "
@@ -231,7 +231,7 @@ class Pass:
         # answered from the OLD root before applying the new one, and that
         # scan became the new folder's baseline -- the old folder's files
         # seeded into the new mirror, and every later pass refused on the
-        # mismatch, for good (VM test, 2026-12-03). Retry it, as `no_root`,
+        # mismatch, for good. Retry it, as `no_root`,
         # and BEFORE the baseline is stamped with anything from this scan.
         if self.expect_root and root and not _same_root(root, self.expect_root,
                                                self.caps):
@@ -263,7 +263,7 @@ class Pass:
         if not self.base.guest_root:
             self.base.guest_root = root
         # CLAIMED ON FIRST USE, never reassigned. An empty field is a
-        # baseline written before stage 3c; the machine using it keeps it
+        # baseline written before machines were recorded; the machine using it keeps it
         # and says so from here on, which is what stops a second machine
         # on the same root matching the same file.
         if not self.base.machine and self.machine:
@@ -275,8 +275,7 @@ class Pass:
     # --- the bridge's half -------------------------------------------------
 
     def scan_bridge(self, ignore=None, attrs=None) -> dict[str, S.Entry]:
-        """Thin adapter over `scanner.scan_bridge_tree` (notes/audit/
-        02-bridge-python.md 02.40): supplies this Pass's root, caps and
+        """Thin adapter over `scanner.scan_bridge_tree`: supplies this Pass's root, caps and
         guest_root, the CRC cache from `self.base` (defensive `getattr`
         because `test_sync_wire.py` builds bare `Pass` subclasses that skip
         `__init__` to exercise this in isolation -- see the class-level
@@ -297,7 +296,7 @@ class Pass:
 
     def _too_long_detail(self, status: SyncStatus, rel: str, *,
                         is_dir: bool = False) -> str:
-        """03.41: `too_long` named no limit in a push/mkdir refusal, unlike
+        """Name the limit behind a `too_long` refusal in a push/mkdir, unlike
         exec's own too_long (`exec_result` in guest_exec.py), which tells the
         model the exact character count. The number was always available
         here -- it is the same `P.check` the pre-push scan already ran on
@@ -331,7 +330,7 @@ class Pass:
             return False
         # Held this pass, so the end of the pass keeps its "already said"
         # mark: a capped file is a PUSH or PULL decision, not a REPORT, and
-        # without this the notice was repeated on every pass (VM test B1).
+        # without this the notice was repeated on every pass.
         if not hasattr(self, "_capped"):
             self._capped: set[str] = set()
         self._capped.add(rel)
@@ -474,9 +473,7 @@ class Pass:
         `exists` is success: the directory is there, which is all the row
         claims. Anything else is a refusal that must reach the agent -- a
         directory that fails to appear makes every push into it fail with
-        `no_parent` (03.45; this used to read `readonly`, back when do_put
-        answered every open failure that way and the distinction did not
-        exist on the wire yet), which reads as a permissions problem if
+        `no_parent` (not `readonly`), which reads as a permissions problem if
         nothing here says otherwise.
         """
         rb = P.wire_encode(rel, acp=self.caps.acp)
@@ -664,7 +661,7 @@ class Pass:
         contents over the agent's work and reporting the rest as deletions --
         with every individual decision defensible and the outcome wrong.
 
-        This is the last silent-loss path `BACKLOG.md` acknowledged, and it is
+        This was a silent-loss path, and it is
         deliberately a REFUSAL rather than a repair: refusing touches neither
         side, so nothing is lost while a person decides. `sync_resolve` with
         `accept-tree` is how they say it really was intended.
@@ -711,7 +708,7 @@ class Pass:
         BOTH SIDES. The rules used to filter only this side's scan, on the
         reasoning that they keep host clutter off the machine and should not
         touch what the machine makes. What that cost, measured on a scratch
-        guest (2026-12-03): a machine file under an ignored path looked new
+        guest: a machine file under an ignored path looked new
         here, was PULLED, and overwrote this side's file of the same name,
         with no conflict staged -- `temp/` then, but `.git/` and
         `node_modules/` alike. Every user-facing statement already said an
@@ -773,7 +770,7 @@ class Pass:
         #: Directories whose MKDIR failed THIS pass, as key-prefixes ("dir/").
         #: `order()` ranks a directory's MKDIR ahead of anything under it, so
         #: the failure is known by the time a PUSH reaches it -- without this,
-        #: one refused directory became one `no_parent` refusal per file (03.45).
+        #: one refused directory became one `no_parent` refusal per file.
         failed_dirs: set[str] = set()
 
         for dec in decisions:
@@ -795,7 +792,7 @@ class Pass:
             # Sync never holds the wire for more than one file: each path
             # commits independently, so pausing for an open permission prompt
             # leaves some paths at the new agreement and the rest at the old,
-            # both valid resting states. Sync's own policy (04.12), not
+            # both valid resting states. Sync's own policy, not
             # `wire_yield`'s -- a future bulk sender that isn't sync shouldn't
             # inherit it just by calling the same primitive.
             if dec.act in _MOVES_BYTES:

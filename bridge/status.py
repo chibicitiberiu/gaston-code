@@ -1,13 +1,11 @@
 """Status vocabularies shared between the bridge and the guest.
 
 Each is a small closed set of ASCII tokens that travels as a frame header's
-literal value. Before this they were bare string literals at the point of
-use -- `server.py`'s `isError` set was a second, independently maintained
-literal tuple six lines from the status switch it has to agree with, so
-adding a status meant remembering to edit both. notes/audit/02-bridge-python.md
-02.14.
+literal value. They are enums rather than string literals at the point
+of use so that a reader of the status and the code that decides whether it
+is an error cannot drift apart.
 
-`SyncStatus` (02.38) is the sync vocabulary's turn: one enum for all four
+`SyncStatus` is the sync vocabulary: one enum for all four
 SYNC RPCs (SYNCEND/SYNCPUTACK/SYNCMKDIRACK/SYNCDATEND), because they share
 one header name (`status=`) and the Python-side reader (files/syncrun.py)
 already treated it that way -- one status, whichever RPC produced it --
@@ -17,10 +15,9 @@ unrecognised value -- see `SyncStatus.parse`'s docstring for why that
 matters here specifically. `test_guest_agreement.py`'s
 `test_sync_status_vocabulary_matches_the_guest` diffs this enum's values
 against `win/sync/syncrpc.cpp`'s literal strings, the same file this type's
-docstring points at, so the two cannot drift silently the way `ExecStatus`'s
-old duplicated `isError` tuple once did.
+docstring points at, so the two cannot drift silently.
 
-`PromptEndReason` (02.38) types `PERMEND`'s `reason=` header -- three
+`PromptEndReason` types `PERMEND`'s `reason=` header -- three
 literals (`_finish_prompt`'s "timeout"/"cancelled", `_perm_reply`'s
 "answered") that were bare strings at the point of use. It has no matching
 guest-side agreement test: `win/app/bar.cpp`'s PERMEND handler never reads
@@ -132,22 +129,20 @@ class SyncStatus(str, Enum):
       * get (SYNCDATEND):      OK, BAD_PATH, LOCKED, IS_DIRECTORY, MISSING,
                                 TOO_LONG
 
-    AND THE FS LANE'S, since 2026-10-02. `win/rpc/fsrpc.cpp` has been sending
-    statuses on this vocabulary all along -- FSDATEND and FSPUTACK reuse it
+    AND THE FS LANE'S. `win/rpc/fsrpc.cpp` sends
+    statuses on this vocabulary: FSDATEND and FSPUTACK reuse it
     deliberately, because one vocabulary across two lanes is cheaper to keep
-    right than two -- but nothing pinned it, and it had already drifted:
-    `no_memory` was being sent by a file no test read. Widening
-    `test_sync_status_vocabulary_matches_the_guest` to extract from both files
-    is what found it.
+    right than two. `test_sync_status_vocabulary_matches_the_guest` extracts
+    from both files to pin it.
 
       * ls (FSENTEND):         OK, BAD_PATH, MISSING, LOCKED, NO_MEMORY
-                                (a file answers as itself since 2026-10-02,
-                                so there is no "not a directory" any more)
+                                (a file answers as itself, so there is
+                                no "not a directory")
     """
 
     OK = "ok"
     #: The REQUEST's id did not fit the guest's buffer, so the guest refused
-    #: rather than truncating (stage 4, BACKLOG 4's convention). It matters
+    #: rather than truncating. It matters
     #: that this is its own word: a truncated id produces a reply that cannot
     #: be matched to the request that caused it, so the alternative to this
     #: status is the caller waiting out its whole budget for an answer that
@@ -172,7 +167,7 @@ class SyncStatus(str, Enum):
     NO_PARENT = "no_parent"
     NO_SPACE = "no_space"
     LOCKED = "locked"
-    #: 03.41: means something different from `ExecStatus.TOO_LONG` -- a
+    #: Means something different from `ExecStatus.TOO_LONG` -- a
     #: PATH too long for the guest's filesystem, not a COMMAND LINE too long
     #: for its shell. Same word, two unrelated limits; see
     #: `Pass._too_long_detail`, which exists because of exactly this.
@@ -191,7 +186,7 @@ class SyncStatus(str, Enum):
     IS_FILE = "is_file"
     IS_DIRECTORY = "is_directory"
     MISSING = "missing"
-    #: The fs mutations (FSMKDIR/FSMV/FSRM/FSRMDIR, fs/ops.cpp, 2026-10-02):
+    #: The fs mutations (FSMKDIR/FSMV/FSRM/FSRMDIR, fs/ops.cpp):
     #: a drive root is never removed or moved; RMDIR's directory was not
     #: empty -- or, measured on 98, ACCESS_DENIED and the disk said empty --
     #: or it is somebody's current directory; MOVE across volumes, which

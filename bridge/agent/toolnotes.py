@@ -17,19 +17,19 @@ becomes optional is the day the first unmeasured note arrives.
 `measured` NAMES A DATE FOR A REASON. A fact does not stay true. The corpus
 that produced these contained a correctly-measured `PATH` that had since
 become false, because installing a toolchain changed it -- and it was written
-into a prompt as fact before anyone re-checked. See `notes/PROGRESS.md`.
+into a prompt as fact before anyone re-checked.
 
-A NOTE IS ABOUT A VERSION, NOT ABOUT A PRODUCT, and until 2026-10-01 there
-was nowhere to say so. The only defence against describing a toolchain the
-note was not measured on was to REFUSE TO DETECT IT: `jdk.toml` lists 1.1-era
-install paths and nothing later, with a comment saying why -- its body is a
-list of what Java 1.1 lacks, and that list is "confidently wrong in front of
-a 1.2+ install where half of it came back". So a JDK 1.3 on the machine was
-reported as no JDK at all. `msvc.toml` does the same thing from the other
-end: it maps `\\VC98\\` to 6.0 and deliberately declares no `default`,
-because the 16-bit `C:\\MSVC` and `C:\\MSDEV` markers would be mislabelled.
+A NOTE IS ABOUT A VERSION, NOT ABOUT A PRODUCT. Without a version claim,
+the only defence against describing a toolchain the note was not measured
+on is to REFUSE TO DETECT IT: `jdk.toml` lists 1.1-era install paths and
+nothing later, with a comment saying why -- its body is a list of what
+Java 1.1 lacks, and that list is "confidently wrong in front of a 1.2+
+install where half of it came back", so a JDK 1.3 is reported as no JDK at
+all. `msvc.toml` does the same thing from the other end: it maps
+`\\VC98\\` to 6.0 and deliberately declares no `default`, because the
+16-bit `C:\\MSVC` and `C:\\MSDEV` markers would be mislabelled.
 
-Now a body may declare the version it was measured against (`for_version`),
+A body may declare the version it was measured against (`for_version`),
 a profile may carry more than one body (`[[note.variant]]`), and `resolve`
 picks the nearest -- SAYING SO when the nearest is not the one asked for. The
 disclosure is the point. Silently approximate is worse than refusing, because
@@ -142,8 +142,8 @@ class Body:
     """One measured body and the version it was measured against.
 
     `version` is "" for the body in `[note]` itself when that profile
-    declares no `for_version`, which is every shipped profile as of
-    2026-10-01. An empty `version` means NO CLAIM, and a body that claims
+    declares no `for_version`, which is every shipped profile at
+    present. An empty `version` means NO CLAIM, and a body that claims
     nothing can never be reported as an inexact match -- there is nothing to
     compare. That is the whole of why adding the key is optional and why
     leaving it off keeps today's output byte for byte.
@@ -172,7 +172,7 @@ class Body:
 #: The three tiers a match can land in, and they are the three things a
 #: caller has to say something different about.
 #:
-#: A BOOLEAN WAS NOT ENOUGH, which is what this replaced on 2026-10-01. With
+#: A BOOLEAN IS NOT ENOUGH. With
 #: two outcomes, a body measured on 1.1.3 answering a 1.1.8 machine got the
 #: same shouted banner as a 1.1 note answering a 1.3 machine -- and those are
 #: not the same event. One is a patch release apart, where the facts are

@@ -60,7 +60,7 @@ DEFAULTS = (
     #: per-file cap by 127 KB; SYNC_MAX_FILES is 2000 and there were 565.
     #: Both caps passed and 499 MB crossed a 10 Mbit link from a 1998
     #: machine, because the quantity that mattered was their product and
-    #: nothing measures that (BACKLOG 47).
+    #: nothing measures that.
     #:
     #: NOT `build/`. In this project the thing being built is usually FOR
     #: the guest and the compiled exe is the deliverable -- ignoring it
@@ -312,8 +312,7 @@ def client_patterns(extra: tuple, fold: bool) -> Ignores:
     """Only the client's own patterns (Options > Files, "Never copy"), as
     a matcher. Applied to the MACHINE's rows as well as this side's: the
     person asked for these never to be copied, in either direction. Every
-    other rule now is too -- `Pass._drop_ignored` filters the machine's
-    rows with the whole set, since one-way ignoring let a machine file
-    overwrite an ignored host file of the same name (VM test,
-    2026-12-03)."""
+    other rule is too: `Pass._drop_ignored` filters the machine's rows with
+    the whole set, since one-way ignoring would let a machine file
+    overwrite an ignored host file of the same name."""
     return Ignores([_Rule(p, "", fold) for p in extra], [])

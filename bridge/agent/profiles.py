@@ -86,9 +86,8 @@ def about(name: str) -> str:
 
     TOP LEVEL AND NOT UNDER `[note]`, which is the whole point. Five of the
     fifteen profiles have a `[note]`; the other ten are detection only, so a
-    machine with `debug` or `masm` on it got an inventory row naming a tool
-    and nothing at all saying what the tool was (real hardware, 2026-10-01 --
-    `debug` appeared exactly like that). Describing a tool needs no
+    machine with `debug` or `masm` on it would get an inventory row naming a tool
+    and nothing at all saying what the tool was. Describing a tool needs no
     measurement and carries no provenance claim, so it must not be gated on
     having one.
 
