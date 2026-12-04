@@ -204,6 +204,7 @@ def test_the_shared_modules_agree_on_the_repo_root():
 
 
 GENERATORS = [("tools/gen/mkicon.py", "win/resources/gaston.ico"),
+              ("tools/gen/mkicon.py", "win/resources/gremote.ico"),
               ("tools/gen/mkspin.py", "win/resources/spin.gif")]
 
 

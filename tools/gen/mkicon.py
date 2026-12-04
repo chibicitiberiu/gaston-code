@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate win/resources/gaston.ico -- the application icon.
+"""Generate win/resources/gaston.ico and gremote.ico, the application icons,
+and the client's small status and toolbar images.
 
 Why a generator rather than a checked-in blob nobody can edit: the art below
 is the source. A .ico is a container, and the one thing that matters about it
@@ -182,6 +183,75 @@ def art16():
     c.rect(7, 13, 8, 13, "d")
     c.rect(4, 14, 11, 15, "k")
     c.rect(5, 14, 10, 14, "s")
+    return c
+
+
+#: gremote's pointer, for the 32x32 icon: the standard Windows arrow, which
+#: is what "something else is driving this screen" looks like to anyone who
+#: has used one.
+POINTER32 = [
+    "k...........",
+    "kk..........",
+    "kwk.........",
+    "kwwk........",
+    "kwwwk.......",
+    "kwwwwk......",
+    "kwwwwwk.....",
+    "kwwwwwwk....",
+    "kwwwwwwwk...",
+    "kwwwwwwwwk..",
+    "kwwwwwkkkkk.",
+    "kwwkwwk.....",
+    "kwk.kwwk....",
+    "kk..kwwk....",
+    "k....kwwk...",
+    ".....kwwk...",
+    "......kk....",
+]
+
+POINTER16 = [
+    "k.....",
+    "kk....",
+    "kwk...",
+    "kwwk..",
+    "kwwwk.",
+    "kwkkk.",
+    "kk....",
+]
+
+
+def gremote32():
+    """gremote: the same monitor as Gaston's icon, so the two read as one
+    family, with a navy screen, a pointer, and signal arcs from the top
+    right corner -- remote control rather than the agent itself."""
+    c = art32()
+    c.rect(3, 3, 28, 22, "n")
+    # Three arcs centred on the screen's top right corner, drawn only where
+    # they fall on the screen.
+    cx, cy = 28, 3
+    for r in (4, 7, 10):
+        for y in range(3, 23):
+            for x in range(3, 29):
+                # One pixel wide: the pixels whose centre is within half
+                # a pixel of the circle.
+                d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                if abs(d - r) < 0.5:
+                    c.put(x, y, "l")
+    c.sprite(6, 5, POINTER32)
+    return c
+
+
+def gremote16():
+    """The 16x16 version: monitor, navy screen, pointer, one arc."""
+    c = art16()
+    c.rect(2, 2, 13, 10, "n")
+    cx, cy = 13, 2
+    for y in range(2, 11):
+        for x in range(2, 14):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+            if abs(d - 3) < 0.5:
+                c.put(x, y, "l")
+    c.sprite(4, 3, POINTER16)
     return c
 
 
@@ -503,6 +573,7 @@ def main():
     top = toolkit.REPO
     app = os.path.join(top, "win", "resources")
     write_ico(os.path.join(app, "gaston.ico"), [art16(), art32()])
+    write_ico(os.path.join(app, "gremote.ico"), [gremote16(), gremote32()])
     # Lime / yellow / red, the three the VGA palette actually has. Amber
     # would be better than yellow and is not one of the sixteen; a dithered
     # amber on an 8bpp display is noise at this size.

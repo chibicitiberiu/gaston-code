@@ -537,8 +537,12 @@ GREMOTE_OBJS = $(call objs,$(REMOTE_SRCS) $(MINIZ)) $(LIBAUTOMATION) \
                $(LIBWIRE) $(LIBEXEC) $(LIBFS) $(LIBCORE)
 gremote: $(BUILD)/gremote.exe
 gremote.exe: $(BUILD)/gremote.exe
-$(BUILD)/gremote.exe: $(GREMOTE_OBJS)
+$(BUILD)/gremote.res: remote/gremote.rc resources/gremote.ico | $(BUILD)
+	@$(WRC) -q -r -bt=nt -i="$(CURDIR)" -fo=$@ remote/gremote.rc
+
+$(BUILD)/gremote.exe: $(GREMOTE_OBJS) $(BUILD)/gremote.res
 	@$(WLINK) system nt_win option quiet, osversion=4.0, \
+	  resource=$(BUILD)/gremote.res, \
 	  map=$(BUILD)/gremote.map $(LIBS) name $@ $(LINKIN)
 	@echo "built $@ ($$(stat -c%s $@) bytes)"
 
@@ -1133,7 +1137,12 @@ check-gremote: CHECK_OWNED = $(GREMOTE_OBJS)
 # raise since the 29% reduction, it is 2.5%, and it buys the only thing on
 # that box that tells the person in front of it what is happening to their
 # desktop.
-check-gremote: CHECK_CAP   = 270249
+#
+# 270,249 -> 271,273 on 2026-12-05, for gremote's own icon (remote/gremote.rc,
+# a 16x16 and a 32x32 at 4bpp, 1,078 bytes) in the tray and on the file in
+# place of the stock application icon. Measured 270,761: +512, one .rsrc
+# block. Cap is that plus 512 rather than a page; nothing else is planned.
+check-gremote: CHECK_CAP   = 271273
 # gupdate's budget. It links libcore and nothing else, and it runs for a
 # few seconds beside a gremote that is on its way out -- so this is a cap on
 # a transient, not on a resident, and it is still set tight because the

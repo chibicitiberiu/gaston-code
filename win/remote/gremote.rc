@@ -1,0 +1,2 @@
+/* gremote's resources: its icon, drawn by tools/gen/mkicon.py. */
+1 ICON "resources/gremote.ico"

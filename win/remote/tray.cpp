@@ -43,27 +43,14 @@ enum { NUDGE_TIMER = 2, NUDGE_MS = 30000 };
 static const char TRAY_CLASS[] = "GastonRemoteTray";
 static const char TRAY_TITLE[] = "Gaston Remote";
 
-/* WHY A STOCK ICON AND NOT A RESOURCE.
- *
- * gremote has no .rc and no resources, unlike the client, and giving it one
- * is not free: a WRC rule, a .res the link has to bind, a dependency list
- * that goes stale quietly, and an artwork file in the image. What the icon
- * has to communicate is "this process is alive" -- the answer to the
- * question that prompted it -- and a stock icon answers that as well as a
- * drawn one, with the tooltip and the menu carrying everything specific.
- *
- * LoadImage rather than LoadIcon because LoadIcon hands back the 32x32 and
- * the shell then shrinks it to SM_CXSMICON itself, which on 9x looks like
- * exactly what it is. LR_SHARED means the system owns the handle: nothing
- * to destroy, and nothing taken off the USER heap, which on a 32MB guest is
- * the scarcer of the two reasons.
- *
- * If this ever wants gremote's own artwork, the cheap path is resources/'s
- * existing .ico plus a two-line gremote.rc -- not a second icon file.
- */
-static HICON stockIcon()
+/* gremote's own icon (win/remote/gremote.rc, drawn by tools/gen/mkicon.py),
+ * at the small size: LoadIcon would hand back the 32x32 and the shell would
+ * shrink it, which on 9x looks like exactly what it is. LR_SHARED means the
+ * system owns the handle: nothing to destroy, and nothing taken off the
+ * USER heap. The stock application icon if the resource is missing. */
+static HICON trayIcon(HINSTANCE instance)
 {
-    HICON icon = (HICON)LoadImageA(NULL, IDI_APPLICATION, IMAGE_ICON,
+    HICON icon = (HICON)LoadImageA(instance, MAKEINTRESOURCEA(1), IMAGE_ICON,
                                    GetSystemMetrics(SM_CXSMICON),
                                    GetSystemMetrics(SM_CYSMICON),
                                    LR_SHARED | LR_DEFAULTCOLOR);
@@ -717,7 +704,7 @@ bool TrayService::init()
         rc_log("tray: TaskbarCreated is not a known message here; the icon "
                "will not come back if Explorer restarts");
 
-    m_icon = stockIcon();
+    m_icon = trayIcon(m_instance);
     if (!m_window.make(m_instance))
     {
         /* Not fatal. The server is the program; the icon is a courtesy,
