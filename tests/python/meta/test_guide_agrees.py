@@ -136,9 +136,8 @@ def test_a_reg_file_escapes_the_backslashes_in_its_values():
     """REGEDIT4 escapes a backslash inside a quoted value; the key path in
     brackets is literal. Get it wrong and Windows 98's regedit imports
     nothing at all -- exit 0, no value, no message. GREMOTE.REG shipped
-    that way, so gremote never autostarted for anyone following its README
-    (BACKLOG 43): measured on a scratch guest 2026-12-03, the RunServices
-    key held no GastonRemote value after the import."""
+    that way, so gremote never autostarted for anyone following its README:
+    the RunServices key held no GastonRemote value after the import."""
     found = list(_reg_heredocs())
     # The release no longer ships one (gremote writes its own entry from
     # the tray menu); the development ISO still does.
@@ -148,3 +147,16 @@ def test_a_reg_file_escapes_the_backslashes_in_its_values():
             # Every backslash in a value must be one of a pair.
             assert re.fullmatch(r'(?:[^\\]|\\\\)*', value), (
                 f"{name}: unescaped backslash in REG value {value!r}")
+
+
+def test_every_mode_the_documents_name_is_a_label_the_client_shows(guide):
+    """A user follows the guide to a menu item by its exact label, so a mode
+    named in bold in the guide or README must be one the client shows
+    (win/app/modes.cpp RC_PRESETS)."""
+    modes = _read(os.path.join(conftest.REPO, "win", "app", "modes.cpp"))
+    labels = set(re.findall(r'\{ "[a-z]+",\s+"([^"]+)"', modes))
+    assert "Ask first" in labels, labels
+    readme = _read(os.path.join(conftest.REPO, "README.md"))
+    for name, text in (("GUIDE.md", guide), ("README.md", readme)):
+        assert "**Ask first**" in text, name
+        assert "`Manual`" not in text, f"{name} names a mode no menu shows"

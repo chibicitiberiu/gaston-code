@@ -10,7 +10,9 @@ This guide sets up both halves. Allow half an hour the first time.
 
 **On the Windows 98 machine**
 
-- Windows 95 OSR2 or later. Built and measured on Windows 98 SE.
+- Windows 98 SE, which includes Internet Explorer 5 (the transcript is
+  drawn by IE's HTML engine). Windows 95 OSR2, 98 first edition and Me
+  may work with IE 5 installed, but are not tested.
 - A TCP/IP stack with an address, and the modern machine reachable from
   it. If `PING 10.0.0.5` works from a DOS prompt, you are ready.
 - About 1 MB of disk.
@@ -18,7 +20,8 @@ This guide sets up both halves. Allow half an hour the first time.
   but that is not tested and not supported.
 - A way to copy a zip onto it: a network share, a CD, a floppy.
 
-**On the modern machine** (Linux, macOS or Windows)
+**On the modern machine** (tested on Linux; macOS and Windows should
+work but are not tested)
 
 - Python 3.11 or newer.
 - **Claude Code, installed and logged in.** The bridge runs your copy
@@ -47,8 +50,8 @@ Then run `claude` once and sign in. The bridge cannot do this for you,
 and a Claude Code that is installed but not signed in fails later, when
 the Win98 client connects, rather than at startup.
 
-Tested against Claude Code 2.1.310. Newer should be fine; the bridge
-says so in its log if yours is older than the version it was built
+Newer versions of Claude Code should work. The bridge writes a warning
+to its log if yours is older than the one its Agent SDK was built
 against.
 
 ## 2. The bridge
@@ -62,9 +65,9 @@ export PIP_NO_BINARY=claude-agent-sdk
 pipx install gaston_code_bridge-0.4.4-py3-none-any.whl
 ```
 
-On Windows use `set` instead of `export`. With `uv` instead of `pipx`,
-the variable is `UV_NO_BINARY_PACKAGE` and the command is
-`uv tool install`.
+On Windows, in PowerShell, use `$env:PIP_NO_BINARY="claude-agent-sdk"`
+instead of `export`. With `uv` instead of `pipx`, the variable is
+`UV_NO_BINARY_PACKAGE` and the command is `uv tool install`.
 
 ### Why the variable
 
@@ -99,7 +102,8 @@ export GASTON_SECRET=pick-something-nobody-can-guess
 gaston-bridge --host 10.0.0.5 --cwd ~/gaston-work
 ```
 
-Three things about that line:
+On Windows, in PowerShell: `$env:GASTON_SECRET="..."` and then the same
+`gaston-bridge` line. About that line:
 
 **`--host` is required in practice.** Without it the bridge listens on
 `127.0.0.1` only and the Win98 machine's connection never arrives. Use
@@ -112,7 +116,10 @@ process on the box. Set it in your shell profile, or in a systemd unit's
 start** on an outward `--host` with no secret, or with the placeholder
 this project ships.
 
-**One bridge and one `--cwd` per person.** Machines sharing a bridge are kept out of each other's conversation folders, but they share the bridge computer's shell, and a command the agent runs there is not fenced the same way.
+**One bridge and one `--cwd` per person.** Machines sharing a bridge are
+kept out of each other's conversation folders, but they share the bridge
+computer's shell, and a command the agent runs there is not fenced the
+same way.
 
 **`--cwd` should be a small, dedicated directory.** It is also the tree
 that gets mirrored to the Win98 machine, file by file, over a 10 Mbit
@@ -216,13 +223,45 @@ screen says so; Ctrl+Alt+Shift+F12 stops it.
 ## 6. gremote, which is optional
 
 `gremote-0.4.4-win98.zip` is a separate download and a separate
-decision. It lets another machine drive this one -- type into it, click
-in it, read its screen -- which is how this project is developed and
-tested.
+decision. It is a server for the Windows 98 machine that lets a program
+on the modern machine run commands there, copy files, take screenshots,
+read the window tree and send keystrokes and clicks: a remote control,
+usable from a script or from an agent running on the modern machine.
+Gaston Code does not need it.
 
-It opens a port on the Windows 98 machine. Install it only if you want
-that, and set its secret too; it refuses to start on the shipped
-default. `docs/REMOTE.md` is its documentation.
+**What it exposes.** It listens on TCP port 7401. Whoever reaches that
+port with the secret can run programs, read any file and type at the
+desktop, and the secret travels unencrypted. Use it only on a network
+you trust.
+
+To install it, copy the zip's contents into a folder of their own (this
+guide uses `C:\GREMOTE`) and edit `gremote.ini`:
+
+- `secret=` something long and random. gremote refuses to start while it
+  is still `change-me`.
+- `allow=` the modern machine's address. Empty means any machine on the
+  network can try.
+- `[ui] automation=` `2` allows screenshots, keystrokes and clicks, `1`
+  screenshots and window text only, `0` neither.
+
+Run `GREMOTE.EXE`; `GREMOTE.LOG` beside it should say
+`listen: on 0.0.0.0:7401`. To start it at every boot, before anyone logs
+on, right-click its tray icon and tick **Start at boot**.
+
+On the modern machine, the client is a Python library published beside
+the zip. It needs the bridge's wheel from the same release:
+
+```
+python3 -m venv ~/gremote-env
+export PIP_NO_BINARY=claude-agent-sdk
+~/gremote-env/bin/pip install gremote_client-0.4.4-py3-none-any.whl \
+    gaston_code_bridge-0.4.4-py3-none-any.whl
+```
+
+The [README](https://github.com/chibicitiberiu/gaston-code#gremote-remote-control-for-the-windows-98-machine-optional)
+has a short example, and
+[docs/REMOTE.md](https://github.com/chibicitiberiu/gaston-code/blob/master/docs/REMOTE.md)
+describes every operation.
 
 ## Troubleshooting
 
@@ -236,7 +275,7 @@ are worth searching for:
 | `[bad_secret] rejected` | The secret in Options > Connection (or gaston.ini) does not match `GASTON_SECRET`. Check for trailing spaces. |
 | `[bad_version] bridge speaks N, guest speaks M` | The two halves are from different releases. Use the client and bridge from the same one. |
 | `[bad_caps]`, `[bad_prefs]` | Same cause: a client and bridge that disagree about a setting. Same fix. |
-| `[bad_mem]` | The client reported less free memory than the bridge will work with. |
+| `[bad_mem]` | The client sent a malformed handshake. Use a client and bridge from the same release. |
 | `[prefs_timeout]` | The client connected and then went quiet. Usually a very slow link. |
 | `Cannot reach <host>:7890 - retrying` | The bridge is not running, or `host` is wrong, or a firewall is in the way. Try `PING` from a DOS prompt first. |
 

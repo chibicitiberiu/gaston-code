@@ -209,7 +209,8 @@ process on a modern Linux, macOS or Windows machine runs Claude Code and
 speaks to this program over one TCP connection.
 
 WHAT YOU NEED BESIDES THIS ZIP
-  * Windows 95 OSR2 or later. Built and measured on Windows 98 SE.
+  * Windows 98 SE (with its Internet Explorer 5). Windows 95 OSR2, 98 first
+    edition and Me are not tested.
   * About 1 MB of disk.
   * 32 MB of RAM, the tested minimum (a Pentium 200 MMX). It may run on
     16 or 24 MB, but that is not tested and not supported.
@@ -369,7 +370,7 @@ READ THIS BEFORE INSTALLING
   and the wrong tool for anything else.
 
 WHAT YOU NEED
-  * Windows 95 OSR2 or later. Built and measured on Windows 98 SE.
+  * Windows 98 SE. Windows 95 OSR2, 98 first edition and Me are not tested.
   * A TCP/IP stack with an address.
   * About 400 KB of disk.
 

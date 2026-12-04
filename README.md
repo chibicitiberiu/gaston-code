@@ -43,8 +43,8 @@ the script's dialogs from the keyboard, and listed what it had not tested.*
 
 You need two machines on the same network:
 
-- **the Windows 98 machine** (Windows 95 OSR2 or later, 32 MB of RAM,
-  TCP/IP), where you type and where the agent works;
+- **the Windows 98 machine** (Windows 98 SE with Internet Explorer 5,
+  32 MB of RAM, TCP/IP), where you type and where the agent works;
 - **a modern machine** (Linux, macOS or Windows) with Python 3.11 or newer,
   which runs the bridge and Claude Code.
 
@@ -76,7 +76,9 @@ export PIP_NO_BINARY=claude-agent-sdk
 pipx install gaston_code_bridge-<version>-py3-none-any.whl
 ```
 
-On Windows use `set` instead of `export`. With `uv` instead of `pipx`:
+On Windows, in PowerShell, set the variable with
+`$env:PIP_NO_BINARY="claude-agent-sdk"` instead of `export`. With `uv`
+instead of `pipx`:
 `UV_NO_BINARY_PACKAGE=claude-agent-sdk uv tool install <the .whl>`.
 
 `PIP_NO_BINARY` makes pip build the Agent SDK from source. The SDK's
@@ -248,7 +250,8 @@ docs/REMOTE.md in gaston-code).
 
 The agent works on the Windows 98 machine through these tools. Whether a
 tool call asks first or runs without asking depends on the permission
-mode chosen in the client (Configure > What can run without asking).
+mode chosen in the client's Mode menu (or the mode list at the bottom of
+the window). Configure > What can run without asking edits the modes.
 `sync_status` and `toolnote` only read the bridge's own data and never
 ask.
 
@@ -336,7 +339,8 @@ they only touch the work folder.
 
 "No" means the bridge has a description of the tool but its usage has not
 been tested. If a tool is installed somewhere else,
-add its path to `tools_detect.ini` beside `GASTON.EXE`. The agent can still
+add its path to `tools.ini` beside `GASTON.EXE` (it is read after
+`tools_detect.ini`, which an upgrade replaces). The agent can still
 run programs that are not in this list through `exec`; it is just not told
 about them in advance.
 
@@ -344,7 +348,9 @@ about them in advance.
 
 **Windows 98 machine** (runs the client):
 
-- Windows 95 OSR2 or later. Developed and tested on Windows 98 SE.
+- Windows 98 SE, which includes Internet Explorer 5: the transcript is
+  drawn by IE's HTML engine. Windows 95 OSR2, 98 first edition and Me may
+  work with IE 5 installed, but are not tested.
 - Pentium MMX 200 MHz.
 - 32 MB of RAM, the tested minimum. It may run on 16 or 24 MB, but that is
   not tested. About 8–12 MB of the 32 is free after boot, and Windows 98
@@ -355,7 +361,8 @@ about them in advance.
   on port 7890 by default). Designed for a 10 Mbit/s LAN (about 750 KB/s)
   and usable down to dial-up speeds (about 5 KB/s).
 
-**Modern machine** (runs the bridge; Linux, macOS or Windows):
+**Modern machine** (runs the bridge; tested on Linux, and macOS and
+Windows should work but are not tested):
 
 - Python 3.11 or newer. On an older system Python, `uv` can install the
   bridge with its own Python; the guide shows how.
@@ -369,22 +376,34 @@ about them in advance.
 Windows 98 SE, and in QEMU. Not yet installed by anyone other than the
 author.
 
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [docs/GUIDE.md](docs/GUIDE.md) | Setup and troubleshooting, for a user. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the system works: the two halves, the wire, sync, the client's structure. |
+| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | Permission modes, the permission bar, and the security model. |
+| [docs/UIAUTOMATION.md](docs/UIAUTOMATION.md) | The screen tools: window tree, selectors, input steps, screenshots. |
+| [docs/REMOTE.md](docs/REMOTE.md) | gremote: the server, its protocol and the Python client. |
+| [docs/FORKED.md](docs/FORKED.md) | Code taken from other projects. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Building, testing, the design rules, and how to send a change. |
+| [SECURITY.md](SECURITY.md) | What the secret protects, what not to expose, how to report a vulnerability. |
+
 ## Repository layout
 
 ```
-docs/       GUIDE.md (setup), ARCHITECTURE.md, REMOTE.md (gremote),
-            PERMISSIONS.md, UIAUTOMATION.md, FORKED.md
-make/       ow.mk: shared Open Watcom build rules
+bridge/     the Python bridge: the Agent SDK session, the tools, file sync,
+            permissions, the wire protocol
 win/        the Windows 98 programs: GASTON.EXE, GREMOTE.EXE, GUPDATE.EXE
-bridge/     the Python bridge: Agent SDK, MCP tools, pagination, markdown,
-            compression
-gremote/    Python client for the gremote server, and the build deploy tool
+gremote/    the Python client for the gremote server
+docs/       the documentation above, and its images
 tests/      the test suite; tests/guest/ holds test programs built from the
             client's C++ sources and run under Wine
-research/   probes and measurements of real hardware
-tools/      check/: build checks; vm/: QEMU and QMP scripts;
-            gen/: generators for the icon, the tools ISO and the release
-vm/         QEMU run scripts (disk images are not in the repository)
+tools/      check/: checks on the built binaries; gen/: release, icon and
+            ISO generators; vm/: QEMU and libvirt scripts
+make/       ow.mk: shared Open Watcom build rules
+vm/         VM configuration (disk images are not in the repository)
+research/   probes and measurements taken on real hardware
 ```
 
 Nothing under `tests/` or `research/` is shipped.
@@ -392,16 +411,17 @@ Nothing under `tests/` or `research/` is shipped.
 ## Build
 
 ```sh
-make              # build the Windows 98 binaries
-make check        # static checks on the binaries: imports, CMOV, frames, BSS
-make test-fast    # the Python test suite, without the Wine tests
-make wine-smoke   # the tests that run under Wine (checks code, not Windows 98)
-make release      # all release files into build/release, with SHA256SUMS
+make              # build the Windows 98 programs (needs Open Watcom)
+make check        # checks on the binaries: size budgets, imports, CMOV, frames
+make lint         # ruff and mypy on the Python
+make test-py      # the Python tests; needs no Open Watcom
+make test-fast    # the same, after building the client
+make wine-smoke   # the tests that run the client's C code under Wine
+make release      # every release file into build/release, with SHA256SUMS
 ```
 
-Requires Open Watcom 2.0 at `/usr/bin/watcom` (override with `WATCOM=`).
-`.github/workflows/release.yml` installs a pinned build from
-`ow-snapshot.tar.xz`, which is the easiest way to get one.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup: the Python environment,
+the pinned Open Watcom build, and Wine.
 
 ## Why "Gaston Code"?
 
