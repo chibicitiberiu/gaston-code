@@ -36,6 +36,10 @@ class DummyGuest:
         self.synccoord.agent_notices = []
         # Which machine this is, as GuestSession derives it from HELLO.
         self.machine = "guest-a"
+        # The folder fields GuestSession carries; no folder planned here.
+        self.work_dir = ""
+        self.work_told = ""
+        self.work_planned = ""
 
 
 
@@ -80,6 +84,7 @@ def turn_deps():
     permission = MagicMock()
     options = MagicMock()
     workspace = MagicMock()
+    workspace.planned_guest_dir.return_value = ""
     session = MagicMock()
     conv = MagicMock()
     return (

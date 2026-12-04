@@ -254,7 +254,7 @@ class TurnRunner:
         if g is None or self.workspace is None:
             return text
         mirror = getattr(self.config, "sync_dir", None)
-        if mirror and g.work_dir:
+        if mirror and getattr(g, "work_dir", ""):
             # Already committed: the system prompt's mirrored paragraph, or
             # the commit's own notice, named it.
             return text
