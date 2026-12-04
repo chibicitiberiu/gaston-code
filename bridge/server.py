@@ -747,17 +747,18 @@ def binds_loopback(host: str, port: int) -> bool:
 
 
 def _no_secret(host: str) -> NoReturn:
+    # Plain words on purpose (VM test Q3): the person reading this does not
+    # know what PREFS or bridge_shell are. The reason, for a maintainer: a
+    # peer past the handshake declares its own permission modes, so the
+    # secret is the only control there is (docs/PERMISSIONS.md).
     raise SystemExit(
         "GASTON_SECRET is not set and --host %s accepts connections from "
         "the network.\n\n"
-        "The secret is not one control among several -- it is the only "
-        "one. A peer that completes the handshake sends its own permission "
-        "modes in the PREFS frame, and the bridge honours them, so it can "
-        "declare a mode that allows bridge_shell and run commands on this "
-        "machine without a prompt.\n\n"
+        "Without a secret, anyone on your network who finds this port can "
+        "run commands on this computer.\n\n"
         "Set GASTON_SECRET to something nobody can guess, and put the same "
-        "value in the client's gaston.ini. Or drop --host and serve "
-        "loopback only." % host)
+        "value in the client (Options > Connection > Secret). Or drop "
+        "--host and serve this computer only." % host)
 
 
 def _default_secret(host: str) -> NoReturn:
@@ -766,8 +767,8 @@ def _default_secret(host: str) -> NoReturn:
         "repository -- and --host %s accepts connections from the "
         "network.\n\n"
         "Anyone who can reach that address can read that value on GitHub. "
-        "Set a secret of your own, and the same value in the client's "
-        "gaston.ini." % (DEV_SECRET, host))
+        "Set a secret of your own, and the same value in the client "
+        "(Options > Connection > Secret)." % (DEV_SECRET, host))
 
 
 def load_config(args: argparse.Namespace) -> BridgeConfig:
