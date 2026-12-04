@@ -225,14 +225,12 @@ class TurnRunner:
 
     def with_workdir_preamble(self, text: str,
                               guest: GuestSession | None = None) -> str:
-        r"""Name this conversation's folder on the machine, once.
+        r"""Name this conversation's folder, once, before its first tool call.
 
-        ONLY WHEN THERE IS NO MIRROR, and then it is the only channel that
-        arrives in time. With a mirror the agent writes on this side and the
-        mirror carries it, and the system prompt's mirrored paragraph says so
-        already. Without one, every byte reaching the machine is a `put_file`
-        to a path the agent types -- and on 2026-10-01 an agent with no path
-        typed `C:\`, on somebody's real disk.
+        Without a mirror, every byte reaching the machine is a `put_file` to a
+        path the agent types, and an agent with no path typed `C:\` on
+        somebody's real disk. With one, the agent writes on this side, and
+        needs the folder's path here: its session runs in the shared root.
 
         The system prompt cannot do this job. It is built when the connection
         ATTACHES, before the user has said anything, and the folder is named
@@ -253,15 +251,31 @@ class TurnRunner:
         # its guest; the parameter stays optional only because the tests
         # build these services without a connection at all.
         g = guest
-        if g is None or getattr(self.config, "sync_dir", None):
+        if g is None or self.workspace is None:
             return text
-        if self.workspace is None:
+        mirror = getattr(self.config, "sync_dir", None)
+        if mirror and g.work_dir:
+            # Already committed: the system prompt's mirrored paragraph, or
+            # the commit's own notice, named it.
             return text
         folder = self.workspace.planned_guest_dir(g)
         # Said once per FOLDER rather than once per conversation, so a folder
         # the user changes under the agent (SETWORK) is said again.
         if not folder or g.work_told == folder:
             return text
+        if mirror:
+            # WITH A MIRROR the session runs in the shared root, one level
+            # above every conversation's folder, so a first `Write hello.txt`
+            # landed there and never reached the machine (VM test Q11). The
+            # host half of the folder is made now and the agent is given its
+            # absolute path before its first tool call; the machine half is
+            # still made at that tool call.
+            host = self.workspace.prepare_host_dir(g)
+            if not host:
+                return text
+            g.work_told = folder
+            return prompts.text("machine.sync.workdir_told_mirror",
+                                host=host, folder=folder) + text
         g.work_told = folder
         return prompts.text("machine.sync.workdir_told", folder=folder) + text
 

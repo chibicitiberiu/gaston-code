@@ -641,8 +641,8 @@ async def test_effort_menu_ticks_the_cli_default(harness):
 
 
 async def test_talking_to_a_chat_shares_no_files_at_all(harness, tmp_path):
-    """A conversation that has not called a tool has no folder, nothing is
-    mirrored, and no pass runs.
+    """A conversation that has not called a tool has no committed folder,
+    nothing is mirrored, and no pass runs.
 
     This is not tidiness. The live root used to be held on the GUEST and
     reported in HELLO, so it outlived a bridge restart: a fresh bridge was
@@ -665,7 +665,11 @@ async def test_talking_to_a_chat_shares_no_files_at_all(harness, tmp_path):
     assert b.workspace.mirror_dir(g) == "", "no mirror without a committed folder"
     assert b.sync.current_guest_root() == ""
     assert await b.sync.run_sync("test") == {}, "no pass without a mirror"
-    assert os.listdir(b.config.sync_dir) == [], "and no folder littered on disk"
+    # The one thing the first message does make (VM test Q11): an EMPTY
+    # folder on this side, so the agent can be given an absolute path that
+    # exists before its first write. Nothing in it, nothing mirrored.
+    assert os.listdir(b.config.sync_dir) == ["JUSTAQUE"]
+    assert os.listdir(os.path.join(b.config.sync_dir, "JUSTAQUE")) == []
     await harness.close(w)
 
 
@@ -3257,23 +3261,6 @@ async def test_the_working_directory_is_said_once_not_every_turn(harness):
     await harness.close(w)
 
 
-async def test_nothing_is_prepended_when_a_mirror_is_carrying_the_files(
-    harness, tmp_path,
-):
-    """With a mirror the agent writes on this side and the mirror carries it,
-    and the system prompt's mirrored paragraph says so at length. A second
-    instruction here would be noise on every conversation that works."""
-    harness.bridge.config.sync_dir = str(tmp_path / "mirror")
-    os.makedirs(harness.bridge.config.sync_dir, exist_ok=True)
-    r, w = await harness.connect(hdrs={"sync_root": "C:\\WORK"})
-    await harness.recv_until(r, {"OPTIONSEND"})
-    g = harness.bridge.connection.guest
-    await harness.send(w, Frame("INPUT", {}, b"Sky colour"))
-    await harness.recv_until(r, {"TURN"}, 10.0)
-    assert g.claude.last_prompt == "Sky colour"
-    await harness.close(w)
-
-
 async def test_reopening_a_conversation_lands_in_the_same_folder(harness):
     """IDEMPOTENCY ACROSS A SWITCH, and it was gated on `sync_dir` with the
     rest: reopening a conversation on a bridge with no `--sync-dir` forgot
@@ -3448,4 +3435,35 @@ async def test_opening_a_conversation_sends_switched_and_nothing_more(
     assert "RANGE" not in kinds, (
         "the bridge pushed a window; the guest asks for one (stage 3b), "
         "and pushing needs a page size this side does not have: %s" % kinds)
+    await harness.close(w)
+
+
+async def test_with_a_mirror_the_first_turn_names_the_folder_on_this_side(
+    harness, tmp_path,
+):
+    """VM test Q11: the session runs in the shared root, one level above every
+    conversation's folder, so an agent told nothing wrote `hello.txt` there
+    and it never reached the machine. The first turn now carries the
+    absolute path on this side, which exists, and the machine's path."""
+    r, w = await harness.connect(hdrs={"sync_root": "C:\\WORK"})
+    await harness.recv_until(r, {"OPTIONSEND"})
+    b = harness.bridge
+    b.config.sync_dir = str(tmp_path / "mirror")
+    os.makedirs(b.config.sync_dir, exist_ok=True)
+    g = b.connection.guest
+    await harness.send(w, Frame("INPUT", {}, b"Write hello"))
+    await harness.recv_until(r, {"TURN"}, 10.0)
+
+    host = os.path.join(b.config.sync_dir, "WRITEHEL")
+    sent = g.claude.last_prompt
+    assert f"FOLDER IS `{host}`" in sent
+    assert "`C:\\WORK\\WRITEHEL`" in sent
+    assert sent.endswith("Write hello")
+    assert os.path.isdir(host)
+
+    # The folder promised is the folder committed, and it is said once.
+    await g.claude.use_tool()
+    assert g.work_dir == host
+    assert g.work_guest == "C:\\WORK\\WRITEHEL"
+    assert b.turn_runner.with_workdir_preamble("again", guest=g) == "again"
     await harness.close(w)

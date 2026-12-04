@@ -298,6 +298,26 @@ class WorkspaceService:
             guest.work_planned = name
         return self.guest_path(guest, guest.work_planned)
 
+    def prepare_host_dir(self, guest: GuestSession) -> str:
+        """Make the mirror half of a planned folder early, and return its path.
+
+        Called at a new conversation's first turn so the agent can be told an
+        absolute path that exists. Only the directory: `work_dir`, the
+        ignore file and the machine half are still set at the first tool
+        call by `name_work_dir`, so no sync pass pairs with a folder the
+        machine has not made. "" when there is no mirror or no plan.
+        """
+        base = self.config.sync_dir
+        if not base or not guest.work_planned:
+            return ""
+        path = os.path.join(base, guest.work_planned)
+        try:
+            os.makedirs(path, exist_ok=True)
+        except OSError:
+            log.exception("could not create %s", path)
+            return ""
+        return path
+
     async def name_work_dir(self, guest: GuestSession) -> None:
         """Give this conversation its folder. See the note above."""
         if guest.work_guest or not guest.conv_id:

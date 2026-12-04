@@ -155,6 +155,21 @@ stays here however well the write appears to succeed. Moving it is a
 
 '''
 
+# the same, when this bridge mirrors the folder: the agent's session runs in
+# the shared root above every conversation's folder, so it needs the
+# absolute path on this side before its first write.
+workdir_told_mirror = '''[Automatic message from the bridge, not from the user.]
+
+**THIS CONVERSATION'S FOLDER IS `{host}`.** Write the user's files there,
+with absolute paths: it is mirrored to `{folder}` on the connected machine.
+Your current directory is the shared folder above it, and a file written
+there does not reach the machine. Programs you run on the machine run in
+`{folder}`.
+
+--- the user's message follows ---
+
+'''
+
 # ... and when it named none, so the user has to be asked
 no_sync_where_unknown = '''
 
