@@ -2604,3 +2604,31 @@ async def test_a_file_over_the_largest_cap_is_said_once_to_both(tmp_path):
     assert len(user) == 1 and len(agent) == 1, "once, not every pass"
     assert "Largest" in user[0] and "300 KB" in user[0]
     assert "do not split it" in agent[0]
+
+
+async def test_a_pull_over_the_largest_cap_is_refused_before_the_get(tmp_path):
+    """The cap was push-only, so the machine's output -- the side that can
+    generate without bound -- came back whatever its size. The manifest's
+    declared size refuses it before any bytes move."""
+    from bridge.files.reporter import Reporter
+
+    class NoGet:
+        async def get(self, rb):
+            raise AssertionError("fetched a file over the cap")
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    p = Pass.__new__(Pass)
+    p.root = str(root)
+    p.state = str(tmp_path / "base.json")
+    p.base = S.Baseline()
+    p.reporter = Reporter(p.base, p.state)
+    p.reports = []
+    p.max_file = 256 * 1024
+    p.transport = NoGet()
+    assert await p.pull("frame.bmp", "frame.bmp", None, 900 * 1024) is False
+    assert not (root / "frame.bmp").exists()
+    user, agent = p.base.pending_notice, p.base.pending_notice_agent
+    assert len(user) == 1 and "900 KB" in user[0]
+    assert "from the machine" in agent[0]
+

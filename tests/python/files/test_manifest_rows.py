@@ -91,18 +91,20 @@ def test_the_short_count_is_what_makes_skipping_safe():
     assert len(rows) != files_header
 
 
-def test_the_size_field_is_parsed_and_thrown_away():
-    """Not a bug, but worth pinning so nobody "fixes" it either way.
-
-    Every manifest row carries a size, and the bridge never uses it -- `Entry`
-    has no size field, and the classification and change detection both work
-    off the checksums. So a row with a nonsense size parses fine, and that is
-    correct rather than lax: validating a number nothing reads would be
-    inventing a requirement, and the guest is the only side that could act on
-    a size anyway.
-
-    Pinned because the obvious reading of the row format says otherwise, and
-    the last person to notice this wrote a test asserting it was validated.
-    """
+def test_a_nonsense_size_reads_as_unknown_and_the_row_still_parses():
+    """The size is read only for the pull-side Largest cap. A row whose size
+    is not a number must not cost the row: the checksums are what change
+    detection runs on, so the size becomes 0 (unknown, cap not applied)."""
     rows, _ = manifest.parse_rows(row(size=b"-"), caps())
     assert len(rows) == 1
+    assert next(iter(rows.values())).size == 0
+
+
+def test_the_declared_size_is_kept_for_the_pull_cap():
+    """Kept so a pull over the Largest cap is refused before the GET; never
+    compared (Entry.size is compare=False)."""
+    rows, _ = manifest.parse_rows(row(size=b"921654"), caps())
+    (entry,) = rows.values()
+    assert entry.size == 921654
+    other, _ = manifest.parse_rows(row(size=b"1"), caps())
+    assert entry == next(iter(other.values()))

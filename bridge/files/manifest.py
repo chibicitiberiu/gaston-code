@@ -62,9 +62,9 @@ def parse_rows(body: bytes, caps) -> tuple[dict, dict]:
                 parts = line.split(b" ", 5)
                 crc_norm = crc_raw = parts[4]
                 plen_and_path = parts[5]
-            # size is on the wire but not kept: Entry has no size field --
-            # see Entry.same_content, which deliberately never compares it.
-            typ, cls, _size, mtime = parts[0], parts[1], parts[2], parts[3]
+            # size is kept for the pull-side cap only; Entry.same_content
+            # never compares it.
+            typ, cls, size, mtime = parts[0], parts[1], parts[2], parts[3]
             sp = plen_and_path.index(b" ")
             plen = int(plen_and_path[:sp])
             raw = plen_and_path[sp + 1:sp + 1 + plen]
@@ -99,7 +99,10 @@ def parse_rows(body: bytes, caps) -> tuple[dict, dict]:
                 crc=P.crc_for(auto, crc_norm_i, crc_raw_i),
                 crc_norm=crc_norm_i, crc_raw=crc_raw_i,
                 dual=caps.manifest >= 2,
-                display=rel)
+                display=rel,
+                # Lenient: a size that is not a number reads as unknown (0),
+                # which skips the cap; nothing else depends on it.
+                size=int(size) if size.isdigit() else 0)
         except (ValueError, IndexError, KeyError, UnicodeDecodeError) as exc:
             # Named, because "unparseable manifest line" over a row whose type
             # letter is simply unknown sends whoever reads the log looking for

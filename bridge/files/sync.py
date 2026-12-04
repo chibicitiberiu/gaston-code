@@ -103,6 +103,10 @@ class Entry:
     #: The spelling THIS side holds. The canonical key folds case for
     #: matching; the folded spelling is never what gets written.
     display: str = ""
+    #: The size the guest's manifest declared, 0 when unknown. Read only to
+    #: refuse a pull over the Largest cap before the bytes cross the wire;
+    #: never part of equality or of `same_content`.
+    size: int = field(default=0, compare=False)
 
     @property
     def cacheable(self) -> bool:

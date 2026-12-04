@@ -98,7 +98,7 @@ async def test_pull_advances_the_baseline_from_the_ack(tmp_path):
                                  crc=guest_crc, display="a.txt")
             }
 
-        async def pull(self, k, rel, expect):
+        async def pull(self, k, rel, expect, size=0):
             ok = await super().pull(k, rel, expect)
             # Simulate agent concurrent edit right after the pull writes to disk
             with open(os.path.join(self.root, rel), "wb") as f:

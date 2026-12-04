@@ -318,27 +318,35 @@ class Pass:
         return (" (the machine's own length rule disagrees with the "
                 "bridge's -- this path passed the pre-push check here)")
 
+    def _over_cap(self, rel: str, size: int, way: str) -> bool:
+        """Refuse a file over the Largest cap, in either direction.
+
+        Told to the person and the agent, not only logged, once per file and
+        size rather than every pass. Both directions, because the machine is
+        the side that can generate unbounded output: 565 frames of a screen
+        recording each cleared a push-only cap by being pulled instead.
+        """
+        cap = getattr(self, "max_file", MAX_FILE)
+        if size <= cap:
+            return False
+        self.reports.append(
+            f"skipped {rel}: {size} bytes exceeds the {cap} cap; "
+            f"one file must not hold the wire")
+        reporter = getattr(self, "reporter", None)
+        if reporter is not None and reporter.first_report(
+                rel, f"cap:{size}:{cap}", None, None):
+            pr = _prompts()
+            kb = {"rel": rel, "size": (size + 1023) // 1024,
+                  "cap": cap // 1024}
+            self.note(pr.text(f"machine.sync.cap_agent{way}", **kb),
+                      user=pr.text("machine.sync.cap_user", **kb))
+        return True
+
     async def push(self, rel: str, expect: S.Entry | None) -> bool:
         """Send one file. Returns True when the baseline may advance."""
         full = os.path.join(self.root, rel)
         data = pathlib.Path(full).read_bytes()
-        cap = getattr(self, "max_file", MAX_FILE)
-        if len(data) > cap:
-            self.reports.append(
-                f"skipped {rel}: {len(data)} bytes exceeds the {cap} cap; "
-                f"one file must not hold the wire")
-            # TOLD, not only logged. The log was the one place this went, so
-            # the person never learned a file had stayed behind and the agent
-            # learned only by calling sync_status (VM test, 2026-12-03).
-            # Once per file and size, not every pass.
-            reporter = getattr(self, "reporter", None)
-            if reporter is not None and reporter.first_report(
-                    rel, f"cap:{len(data)}:{cap}", None, None):
-                pr = _prompts()
-                kb = {"rel": rel, "size": (len(data) + 1023) // 1024,
-                      "cap": cap // 1024}
-                self.note(pr.text("machine.sync.cap_agent", **kb),
-                          user=pr.text("machine.sync.cap_user", **kb))
+        if self._over_cap(rel, len(data), ""):
             return False
         # The tree's rules, not just the content's: `-text` turns off both
         # conversion and folded comparison, `eol=lf` keeps the comparison and
@@ -370,7 +378,8 @@ class Pass:
             return False
         return True
 
-    async def pull(self, key: str, rel: str, expect: S.Entry | None) -> bool:
+    async def pull(self, key: str, rel: str, expect: S.Entry | None,
+                   size: int = 0) -> bool:
         """Fetch one file from the guest. Returns True to advance the row.
 
         The mirror of `push`, and it was missing entirely: `Act.PULL` was
@@ -393,6 +402,10 @@ class Pass:
           bridge's own guess here is how the two sides end up comparing the
           outputs of different functions forever.
         """
+        # `size` is what the guest's manifest declared, so this refuses
+        # before the bytes move rather than after.
+        if self._over_cap(rel, size, "_pull"):
+            return False
         rb = P.wire_encode(rel, acp=self.caps.acp)
         result = await self.transport.get(rb)
         status, crc, cls, wire = (result.status, result.crc, result.cls,
@@ -874,7 +887,8 @@ class Pass:
 
                 if applicable:
                     assert g is not None  # true whenever applicable is
-                    if await self.pull(dec.key, g.display or dec.key, b):
+                    if await self.pull(dec.key, g.display or dec.key, b,
+                                       g.size):
                         done["pulled"] += 1
                         self.base.rows[dec.key] = self._pulled[dec.key]
                     else:
@@ -910,7 +924,7 @@ class Pass:
                     self.base.rows[dec.key] = b      # advanced LAST
             elif dec.act is S.Act.PULL:
                 rel = (g.display if g else dec.key)
-                if await self.pull(dec.key, rel, b):
+                if await self.pull(dec.key, rel, b, g.size if g else 0):
                     done["pulled"] += 1
                     self.base.rows[dec.key] = self._pulled[dec.key]
             elif dec.act is S.Act.MKDIR:

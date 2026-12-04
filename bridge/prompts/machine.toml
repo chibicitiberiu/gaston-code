@@ -127,6 +127,7 @@ stopped_user = '''{what} Nothing has been changed on either side: files edited h
 Details: {reason}'''
 cap_user = '''{rel} was not copied: it is {size} KB, and Largest in Options > Files is {cap} KB. Raise it there to copy this file.'''
 cap_agent = '''SYNC: {rel} ({size} KB) was not copied to the machine: it is over the {cap} KB limit the user set (Options > Files, Largest). If they need it there, tell them; do not split it or copy it some other way to get round their setting.'''
+cap_agent_pull = '''SYNC: {rel} ({size} KB) was not copied from the machine to the bridge: it is over the {cap} KB limit the user set (Options > Files, Largest). If they need it here, tell them, or keep such output in the folder's temp; do not split it or copy it some other way to get round their setting.'''
 
 # prepended to the user's message, once, when a conversation commits to a
 # folder on a machine this bridge is not mirroring.
