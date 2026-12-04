@@ -148,7 +148,14 @@ Keep the long filenames. `view.css`, `view.tpl`, `export.css` and
 burned with Joliet; if your transfer shortened it to `TOOLSDET.INI`,
 rename it back.
 
-Edit `C:\GASTON\gaston.ini` in Notepad:
+Run `C:\GASTON\GASTON.EXE`. The first time, Options opens on the
+**Connection** page and asks for the bridge's address and secret: set
+**Host** to the modern machine, leave **Port** at 7890 unless you
+changed it, and set **Secret** to the same value as `GASTON_SECRET`.
+Press OK and it connects.
+
+You can set the same three values in `C:\GASTON\gaston.ini` with
+Notepad instead, before the first run:
 
 ```
 [bridge]
@@ -157,11 +164,10 @@ port=7890
 secret=pick-something-nobody-can-guess
 ```
 
-`host` is the modern machine. `secret` must match `GASTON_SECRET`
-exactly. The file as shipped says `host=192.168.1.2` and
-`secret=change-me`, which connect to nothing on purpose.
-
-Then run `C:\GASTON\GASTON.EXE`.
+`secret` must match `GASTON_SECRET` exactly. The file as shipped says
+`host=192.168.1.2` and `secret=change-me`, which connect to nothing on
+purpose; while either is still there, the client opens Options at
+startup.
 
 ![The client, connected](images/connected.png)
 
@@ -181,13 +187,27 @@ The first time it wants to do something, you get a bar:
 ![The permission bar](images/permission.png)
 
 Allow or Deny. The mode menu at the bottom of the window changes how
-often you are asked; `Manual` asks every time, and is where to start.
+often you are asked. **Ask first** is where to start: anything that
+changes something on the machine asks you, and reading files does not.
 
 Each conversation gets a folder on the machine, and its contents are
 mirrored to the bridge host. What is left out of that mirror is listed in
 `.gastonignore`, a file in that same folder. The folder button at the
 bottom right of the window -- it shows the folder's path -- has **Edit
 ignore list**, which opens it in Notepad. Any `.gitignore` you put there is read as well.
+
+### Letting it see or control the screen
+
+Both are off on a new install. In the **Configure** menu:
+
+- **Let it see the screen** lets the agent take screenshots, read the
+  text of windows and controls, and read the clipboard.
+- **Let it control the desktop** also lets it click, type and change the
+  clipboard. Turning it on turns on seeing as well.
+
+The same two switches are at the bottom of Options > Permissions.
+While the agent is controlling the desktop, a strip at the top of the
+screen says so; Ctrl+Alt+Shift+F12 stops it.
 
 ## 6. gremote, which is optional
 
@@ -209,7 +229,7 @@ are worth searching for:
 
 | What you see | What it means |
 |---|---|
-| `[bad_secret] rejected` | `secret` in gaston.ini does not match `GASTON_SECRET`. Check for trailing spaces. |
+| `[bad_secret] rejected` | The secret in Options > Connection (or gaston.ini) does not match `GASTON_SECRET`. Check for trailing spaces. |
 | `[bad_version] bridge speaks N, guest speaks M` | The two halves are from different releases. Use the client and bridge from the same one. |
 | `[bad_caps]`, `[bad_prefs]` | Same cause: a client and bridge that disagree about a setting. Same fix. |
 | `[bad_mem]` | The client reported less free memory than the bridge will work with. |
@@ -224,6 +244,13 @@ signed in -- run `claude` on that machine and check.
 **The bridge refuses to start.** It explains why in full. The two common
 ones are no `GASTON_SECRET` with an outward `--host`, and no usable
 Claude Code.
+
+**A reinstalled machine's conversations are gone from the list.** The
+bridge files conversations under a machine ID, kept in
+`C:\GASTON\machine.id`, and a fresh install makes a new one. If you
+still have the old ID (from the old `machine.id`, or the old
+Options > Connection), enter it under **Machine** on Options >
+Connection and the old conversations come back.
 
 **Where the logs are.** `C:\GASTON\GASTON.LOG` on the Windows 98 side;
 the bridge writes to its own terminal, and `-v` makes it verbose.
