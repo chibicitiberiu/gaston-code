@@ -56,13 +56,13 @@ against.
 
 ## 2. The bridge
 
-Download `gaston_code_bridge-0.4.4-py3-none-any.whl` from the
+Download `gaston_code_bridge-0.4.5-py3-none-any.whl` from the
 [releases page](https://github.com/chibicitiberiu/gaston-code/releases),
 then:
 
 ```
 export PIP_NO_BINARY=claude-agent-sdk
-pipx install gaston_code_bridge-0.4.4-py3-none-any.whl
+pipx install gaston_code_bridge-0.4.5-py3-none-any.whl
 ```
 
 On Windows, in PowerShell, use `$env:PIP_NO_BINARY="claude-agent-sdk"`
@@ -86,7 +86,7 @@ install and nothing else on your system.
 ```
 uv tool install --python 3.13 \
     --no-binary-package claude-agent-sdk \
-    gaston_code_bridge-0.4.4-py3-none-any.whl
+    gaston_code_bridge-0.4.5-py3-none-any.whl
 ```
 
 That is the answer for a stable distribution whose system Python is
@@ -139,7 +139,7 @@ what was wrong with each.
 
 ## 4. The client
 
-Download `gaston-0.4.4-win98.zip` and **unpack it on the modern
+Download `gaston-0.4.5-win98.zip` and **unpack it on the modern
 machine** -- Windows 98 cannot open a zip by itself. Carry the folder
 across however suits you: a network share, a CD, a floppy. Then, on the
 Windows 98 machine, copy it into a folder of its own. Any folder works;
@@ -260,7 +260,7 @@ screen says so; Ctrl+Alt+Shift+F12 stops it.
 
 ## 6. gremote, which is optional
 
-`gremote-0.4.4-win98.zip` is a separate download and a separate
+`gremote-0.4.5-win98.zip` is a separate download and a separate
 decision. It is a server for the Windows 98 machine that lets a program
 on the modern machine run commands there, copy files, take screenshots,
 read the window tree and send keystrokes and clicks: a remote control,
@@ -292,8 +292,8 @@ the zip. It needs the bridge's wheel from the same release:
 ```
 python3 -m venv ~/gremote-env
 export PIP_NO_BINARY=claude-agent-sdk
-~/gremote-env/bin/pip install gremote_client-0.4.4-py3-none-any.whl \
-    gaston_code_bridge-0.4.4-py3-none-any.whl
+~/gremote-env/bin/pip install gremote_client-0.4.5-py3-none-any.whl \
+    gaston_code_bridge-0.4.5-py3-none-any.whl
 ```
 
 The [README](https://github.com/chibicitiberiu/gaston-code#gremote-remote-control-for-the-windows-98-machine-optional)

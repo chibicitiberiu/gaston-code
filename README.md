@@ -388,6 +388,7 @@ author.
 | [docs/FORKED.md](docs/FORKED.md) | Code taken from other projects. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Building, testing, the design rules, and how to send a change. |
 | [SECURITY.md](SECURITY.md) | What the secret protects, what not to expose, how to report a vulnerability. |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
 
 ## Repository layout
 
