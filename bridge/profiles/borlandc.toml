@@ -11,10 +11,11 @@
 # goes wrong goes in `[note] headline`; how to drive it goes in
 # `[note] body`, which is fetched. See `profiles.about`.
 about = '''
-Borland C++ for DOS and Win16 -- `bcc` plus the TLINK linker and the
-Turbo Vision and OWL libraries. A 16-bit compiler: 64KB memory models, `far`
-pointers and no Win32. Right for DOS or a 16-bit Windows program, wrong for
-anything that needs a flat address space.'''
+Borland C++. Two generations share this entry. Borland C++ 3.x (usually
+C:\BORLANDC) is 16-bit only: `bcc` for DOS and Win16, no Win32. Borland C++
+4.5 and 5.x (C:\BC45, C:\BC5) add `bcc32`, a Win32 compiler for console and
+GUI programs, with `brcc32` for resources and `tlink32`. If BIN has
+BCC32.EXE, it builds Win32 programs.'''
 
 [detect]
 kind = "toolchain"
@@ -23,3 +24,64 @@ kind = "toolchain"
 # a tool that installs flat in one version and under BIN\ in the
 # next, and would silently resolve the flat one to the drive root.
 bins = ["BIN"]
+
+[detect.version]
+# The install directory is the only version evidence the client reports.
+# C:\BC5 is where 5.x installs by default (5.02 here, whose bcc32 says
+# "5.2"); C:\BC45 is 4.5x. No default: C:\BORLANDC is 3.x and must not be
+# stamped with a version this note was not measured on.
+'\BC5\' = "5"
+'\BC45\' = "4.5"
+
+[note]
+# MEASURED, NOT READ. Every bullet below was run on the user's real Windows
+# 98 machine on 2026-12-04, through gremote in a scratch folder, after an
+# agent's first BC5 build went wrong three ways in one session: the linker
+# was not found, a .RES passed to bcc32 was compiled as C, and a resource
+# bound with brc32 produced an exe that "did not start". That last one was
+# DialogBox failing for want of the dialog: brc32 exits 0, prints a link
+# banner, and the exe has no resource in it. Launched side by side, the
+# tlink32 build and the #pragma build opened their dialog; the brc32 build
+# and one with no resource at all both showed the "no dialog resource"
+# message box the test program raises.
+title = "Borland C++ 5.x"
+headline = '''Put BIN on PATH before bcc32 (it runs tlink32 by name); link a .RES with `#pragma resource` or tlink32, never brc32.'''
+for_version = "5"
+measured = "Borland C++ 5 (bcc32 reports 5.2, tlink32 2.0.68, brcc32 5.20) at C:\\BC5 on the user's real Windows 98 machine, 2026-12-04. Each bullet was run there from a scratch folder; the resource bullets were checked by launching the result and reading its window."
+body = '''
+Borland C++, root
+{root}
+Measured on this machine. If {root}\BIN has no BCC32.EXE this is the 16-bit
+3.x compiler and none of this applies.
+
+  * bcc32 compiles, then runs tlink32 BY NAME from PATH. With {root}\BIN off
+    PATH the .OBJ is written and then "Error: Unable to execute command
+    'tlink32.exe'" -- no exe. Every build .bat starts
+    `set PATH={root}\BIN;%PATH%`.
+  * {root}\BIN\BCC32.CFG supplies -I{root}\INCLUDE and -L{root}\LIB, so
+    bcc32 needs no -I or -L. brcc32 does NOT read it: without
+    -i{root}\INCLUDE it fails with "Cannot open file: windows.h".
+  * bcc32 sets errorlevel on a compile or link error, so `if errorlevel 1`
+    in the .bat works. The exit code you get back through the shell is 0
+    either way; read the log.
+  * `bcc32 X.C` builds a console program, `bcc32 -tW X.C` a GUI one
+    (WinMain). `-eNAME.EXE` names the exe.
+  * Resources. A .RES on bcc32's command line is compiled as C ("Illegal
+    character"). `brc32 X.RES X.EXE` exits 0 and leaves the exe WITHOUT the
+    resource, so DialogBox fails and the program seems not to start. Two
+    ways work. Simplest: put `#pragma resource "X.RES"` in the .C file --
+
+        @echo off
+        set PATH={root}\BIN;%PATH%
+        brcc32 -i{root}\INCLUDE X.RC > BUILD.LOG
+        bcc32 -tW X.C >> BUILD.LOG
+        if errorlevel 1 echo BUILD FAILED >> BUILD.LOG
+
+    or compile with `bcc32 -c -tW X.C` and link by hand:
+
+        tlink32 -Tpe -aa -c -L{root}\LIB c0w32.obj X.OBJ, X.EXE, , import32.lib cw32.lib, , X.RES
+
+  * A link that fails part-way can leave a `turboc.$ln` response file
+    behind. It is harmless.
+'''
+

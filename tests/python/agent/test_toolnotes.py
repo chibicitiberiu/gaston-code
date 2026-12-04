@@ -520,7 +520,8 @@ def test_the_shipped_profiles_declare_the_versions_they_were_measured_on():
     inheriting provenance is the one thing this module exists to prevent."""
     claiming = {n: note.for_version for n, note in NOTES.items()
                 if note.for_version}
-    assert claiming == {"jdk": "1.1", "msvc": "6.0"}, claiming
+    # borlandc.toml joined 2026-12-04, measured on Borland C++ 5 (bcc32 5.2).
+    assert claiming == {"borlandc": "5", "jdk": "1.1", "msvc": "6.0"}, claiming
     with_variants = sorted(n for n, note in NOTES.items() if note.variants)
     assert with_variants == [], with_variants
 

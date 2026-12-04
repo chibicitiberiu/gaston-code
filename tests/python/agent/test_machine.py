@@ -882,10 +882,11 @@ def test_the_shells_headline_leads_the_list_on_a_full_machine():
     headline about the NEXT command rather than about one the agent has
     already decided to run.
 
-    `command.com` happens to sort first among the names that have notes
-    today, so this would pass by accident -- hence `borlandc`, which sorts
-    ahead of it and has no note, and the stricter check below that the shell's
-    row really is the first line under the heading.
+    `command.com` happens to sort first among most of the names that have
+    notes, so this would pass by accident -- hence `borlandc`, which sorts
+    ahead of it (and has had a note of its own since 2026-12-04), and the
+    stricter check below that the shell's row really is the first line under
+    the heading.
     """
     out = tools_block([SHELL, JDK, MSVC,
                        Found("borlandc", "toolchain", r"C:\BC5", True)])
