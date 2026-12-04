@@ -17,7 +17,7 @@ STAGE="$HERE/build/w98kit"
 OUT="$HERE/build/gaston-w98-tests.zip"
 
 # Where the kit is written for carrying, if anywhere: a mounted USB volume,
-# e.g. --dest /run/media/tibi/5A21-DE92. The zip is still built either way --
+# e.g. --dest /run/media/$USER/USBSTICK. The zip is still built either way --
 # it is the transport for a copy that travels as a file rather than on a disk.
 DEST="${GASTON_KIT_DEST:-}"
 while [ $# -gt 0 ]; do

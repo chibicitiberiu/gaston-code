@@ -10,8 +10,9 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../vmlib.sh"
 HERE="$REPO"
 VM="$HERE/vm"
-LIB="${WIN98_LIB:-/mnt/zizo/Library/Software/Operating Systems/Windows/Windows 9x}"
-ISO="${WIN98_ISO:-$LIB/Win98SE_bootable.iso}"
+# The CD in the drive: the Windows 98 SE ISO for `install`, anything (or
+# nothing) for `run`.
+ISO="${WIN98_ISO:-}"
 MODE="${1:-run}"
 
 # A visible window by default so the install can be watched; QMP still drives
@@ -30,7 +31,8 @@ SPICE_PORT="${SPICE_PORT:-5901}"
 # because Setup is painfully slow otherwise; Win98 does not bake the size in,
 # so `run` drops back to 32MB to match the target.
 case "$MODE" in
-  install) MEM=128; BOOT="once=a,order=c"; FLOPPY=(-fda "$VM/boot98.img") ;;
+  install) MEM=128; BOOT="once=a,order=c"; FLOPPY=(-fda "$VM/boot98.img")
+           [ -n "$ISO" ] || { echo "set WIN98_ISO to the Windows 98 SE ISO" >&2; exit 1; } ;;
   run)     MEM="${MEM:-32}";  BOOT="order=c"; FLOPPY=() ;;
   *) echo "usage: runvm.sh [install|run]" >&2; exit 2 ;;
 esac
@@ -54,12 +56,14 @@ rm -f "$VM/qmp.sock"
 #   cirrus    -- has an in-box Win98 driver
 #   usb-tablet is NOT used: Win98 has no HID tablet driver, so absolute
 #   positioning would silently do nothing. PS/2 mouse it is.
+CD=()
+[ -n "$ISO" ] && CD=(-drive "file=$ISO,format=raw,if=ide,index=2,media=cdrom,readonly=on")
 exec qemu-system-i386 \
   -machine pc-i440fx-9.2,acpi=on \
   -cpu pentium2 \
   -m "$MEM" \
   -drive file="$VM/win98.qcow2",format=qcow2,if=ide,index=0,media=disk \
-  -drive file="$ISO",format=raw,if=ide,index=2,media=cdrom,readonly=on \
+  "${CD[@]}" \
   "${FLOPPY[@]}" \
   -boot "$BOOT" \
   -vga cirrus \

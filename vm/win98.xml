@@ -67,14 +67,14 @@ developing on a roomier one would quietly hide the moment it stops fitting.</des
     <emulator>/usr/bin/qemu-system-i386</emulator>
     <disk type='file' device='disk'>
       <driver name='qemu' type='qcow2'/>
-      <source file='/home/tibi/Dev/RetroAI/vm/win98.qcow2'/>
+      <source file='@REPO@/vm/win98.qcow2'/>
       <target dev='hda' bus='ide'/>
     </disk>
     <!-- The install source now lives on C:\WIN98 inside the guest, so this
          drive is free for tools.iso and Windows never asks for the CD. -->
     <disk type='file' device='cdrom'>
       <driver name='qemu' type='raw'/>
-      <source file='/home/tibi/Dev/RetroAI/vm/tools.iso'/>
+      <source file='@REPO@/vm/tools.iso'/>
       <target dev='hdc' bus='ide'/>
       <readonly/>
     </disk>
@@ -100,7 +100,7 @@ developing on a roomier one would quietly hide the moment it stops fitting.</des
          define` of this file failed silently for anyone who tried.) -->
     <disk type='file' device='floppy'>
       <driver name='qemu' type='raw'/>
-      <source file='/home/tibi/Dev/RetroAI/vm/xfer.img'/>
+      <source file='@REPO@/vm/xfer.img'/>
       <target dev='fda' bus='fdc'/>
     </disk>
 
@@ -150,7 +150,7 @@ developing on a roomier one would quietly hide the moment it stops fitting.</des
          PnP from deciding there is a serial mouse on the other end.
          append='on' so a stop/start does not discard the last run. -->
     <serial type='file'>
-      <source path='/home/tibi/Dev/RetroAI/vm/serial.log' append='on'/>
+      <source path='@REPO@/vm/serial.log' append='on'/>
       <target type='isa-serial' port='0'/>
     </serial>
     <!-- SPICE, not VNC. virt-manager's VNC widget does not take the pointer

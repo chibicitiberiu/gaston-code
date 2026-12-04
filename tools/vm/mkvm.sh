@@ -13,8 +13,8 @@ set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../vmlib.sh"
 HERE="$REPO"
 VM="$HERE/vm"
-LIB="${WIN98_LIB:-/mnt/zizo/Library/Software/Operating Systems/Windows/Windows 9x}"
-ISO="${WIN98_ISO:-$LIB/Win98SE_bootable.iso}"
+# Your own bootable Windows 98 SE CD image.
+ISO="${WIN98_ISO:?set WIN98_ISO to a bootable Windows 98 SE ISO}"
 
 DISK="$VM/win98.qcow2"
 RAW="$VM/win98.raw"

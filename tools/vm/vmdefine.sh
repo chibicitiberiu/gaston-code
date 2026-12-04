@@ -39,5 +39,10 @@ if grep -q "device='floppy'" "$XML"; then
             internal snapshots are unavailable -- use tools/vm/vmsnap.sh."
 fi
 
-virsh define "$XML"
+# vm/win98.xml names its files under @REPO@; the checkout's own path is
+# filled in here, so the file is the same in every clone.
+DEF="$(mktemp --suffix=.xml)"
+trap 'rm -f "$DEF"' EXIT
+sed "s|@REPO@|$REPO|g" "$XML" > "$DEF"
+virsh define "$DEF"
 virsh domblklist "$DOM" 2>/dev/null || true
