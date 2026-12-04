@@ -161,6 +161,11 @@ async def review(guest, tool_name: str, args: dict,
              prompts.text("review.action", action=action)]
     if preview_text:
         parts.append(prompts.text("review.touches", preview=preview_text))
+    mirror = str(getattr(guest, "work_dir", "") or "")
+    if tool_name == "Bash" and mirror:
+        parts.append(prompts.text(
+            "review.bridge", mirror=mirror,
+            folder=str(getattr(guest, "work_guest", "") or "")))
     try:
         text = await asyncio.wait_for(
             _ask("\n\n".join(parts), cli_path), REVIEW_S)

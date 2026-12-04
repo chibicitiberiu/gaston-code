@@ -179,3 +179,28 @@ def test_an_unsure_reviewer_in_the_gate_asks_the_person(monkeypatch):
 
     assert asyncio.run(go()) is False     # waiting on the person
     assert any(f.type == "PERMREQ" for f in sent)
+
+
+async def test_the_reviewer_is_told_the_bridge_holds_the_mirror(monkeypatch):
+    """Bash runs on the bridge. Told nothing about it, the reviewer called a
+    heredoc writing BUILD.BAT into the mirror "a build on a remote machine the
+    user never mentioned" and asked three times in one turn (VM log,
+    2026-12-04). It is the person's work folder, one hop away."""
+    from types import SimpleNamespace
+    seen = []
+
+    async def fake_ask(text, cli_path=None):
+        seen.append(text)
+        return "SAFE\nwrites the build script the person asked for"
+    monkeypatch.setattr(review, "_ask", fake_ask)
+    guest = SimpleNamespace(recent_prompts=["make a unit converter"],
+                            work_dir="/home/u/work/MAKEMEAS",
+                            work_guest="C:\\WORK\\MAKEMEAS")
+    ok, _ = await review.review(guest, "Bash",
+                                {"command": "cat > BUILD.BAT <<'EOF'"})
+    assert ok
+    assert "/home/u/work/MAKEMEAS" in seen[0]
+    assert "C:\\WORK\\MAKEMEAS" in seen[0]
+    seen.clear()
+    await review.review(guest, "mcp__machine__exec", {"command": "BUILD.BAT"})
+    assert "/home/u/work/MAKEMEAS" not in seen[0], "machine calls run there, not here"

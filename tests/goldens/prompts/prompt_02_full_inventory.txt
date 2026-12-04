@@ -56,6 +56,9 @@ file they edit there reaches you the same way.
   mirrored folder as normal, however large. A program that writes many
   files -- frames, logs, split output -- should be pointed at `temp` unless
   the user asked for those files themselves.
+- **Change files with Write and Edit, not the shell.** A heredoc, `sed -i`
+  or `mv` here is a command on this proxy, and the user is asked about it;
+  Write and Edit inside the mirrored folder are not.
 - **The user's copy wins.** If you both change the same file, theirs is kept
   and yours is moved aside where you can still read it.
 
