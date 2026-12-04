@@ -19,14 +19,15 @@ BUILD_DIRS = build tmp
 # default goal -- `make` printed the help and built nothing.
 .DEFAULT_GOAL := all
 
-.PHONY: all guest guest-checks check wine-smoke lint pylint-py test test-fast gates release clean help
+.PHONY: all guest guest-checks check wine-smoke lint pylint-py test test-fast test-py gates release clean help
 
 help:
 	@echo "all         build the Win98 guest binary"
 	@echo "check       static PE audit of the GUEST (imports, CMOV, frames, BSS)"
 	@echo "wine-smoke  run the shipping C under Wine -- code, never the platform"
 	@echo "test        python tests, all of them (~3 min)"
-	@echo "test-fast   python tests except the Wine suites (~15s) -- the inner loop"
+	@echo "test-fast   python tests except the Wine suites, after building the guest"
+	@echo "test-py     python tests except the Wine suites; needs no Open Watcom"
 	@echo "lint        ruff + mypy on the Python, and the guest RichEdit grep"
 	@echo "gates       run all verification gates together (check, test, lint)"
 	@echo "release     build all five release assets into build/release"
@@ -169,6 +170,11 @@ guest-gaston:
 	@$(MAKE) -C win gaston
 
 test-fast: guest-gaston
+	@$(PY) -m pytest tests/python -m "not guest" -q
+
+# The same tests with no build step, for a machine without Open Watcom. The
+# few that need a built guest binary skip.
+test-py:
 	@$(PY) -m pytest tests/python -m "not guest" -q
 
 # Run all verification gates together: static PE audit (imports, CMOV, frames,

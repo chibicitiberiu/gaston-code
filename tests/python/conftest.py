@@ -42,39 +42,26 @@ HERE = REPO
 #: Where `make -C win` puts its output. Overridable so a different BUILD works.
 BUILD = os.environ.get("BUILD", os.path.join(HERE, "build", "win"))
 
-#: The project uses Lutris's wine-ge build, not a system wine: a standalone
-#: Wine with full 32-bit support rather than Proton.
-WINE = os.environ.get(
-    "WINE",
-    os.path.expanduser(
-        "~/.local/share/lutris/runners/wine/wine-ge-8-26-x86_64/bin/wine"),
-)
-#: OUTSIDE THE WORKSPACE, deliberately, and this is not tidiness.
-#:
-#: A wine prefix contains `dosdevices/z: -> /`. Any recursive walk that follows
-#: symlinks therefore re-enters the repo through it, forever:
-#:
-#:     <prefix>/dosdevices/z:/home/tibi/Dev/RetroAI/<prefix>/dosdevices/z:/...
-#:
-#: With the prefix inside the workspace that loop is what pinned VS Code's
-#: extension host and cpptools at gigabytes -- cpptools walks
-#: ${workspaceFolder} recursively for its browse database and followed z:
-#: straight out into /. `.vscode/settings.json` carries excludes for it, but an
-#: exclude is per-tool whack-a-mole: ripgrep, file watchers, `find`, backup
-#: tools and every future extension each need their own, and one that has not
-#: heard of it walks the whole filesystem. Keeping 222MB of fake C: drive out
-#: of the tree fixes it once, for everything.
+#: A standalone Wine with full 32-bit support (not Proton). WINE overrides;
+#: otherwise Lutris's wine-ge build if it is installed, else `wine` on PATH.
+_LUTRIS_WINE = os.path.expanduser(
+    "~/.local/share/lutris/runners/wine/wine-ge-8-26-x86_64/bin/wine")
+WINE = os.environ.get("WINE") or (
+    _LUTRIS_WINE if os.path.exists(_LUTRIS_WINE)
+    else shutil.which("wine") or _LUTRIS_WINE)
+#: OUTSIDE THE WORKSPACE, deliberately. A wine prefix contains
+#: `dosdevices/z: -> /`, so any recursive walk that follows symlinks (an
+#: editor's indexer, ripgrep, a file watcher, a backup tool) re-enters the
+#: repo through it forever if the prefix lives inside it.
 #:
 #: XDG data rather than cache: losing it means re-initialising a prefix and
-#: re-running the Wine gate, which is minutes, not seconds. WINEPREFIX still
-#: overrides, so CI or a second checkout can point somewhere else.
-PREFIX = os.environ.get(
-    "WINEPREFIX",
-    os.path.join(
-        os.environ.get("XDG_DATA_HOME",
-                       os.path.expanduser("~/.local/share")),
-        "retroclaude", "wineprefix"),
-)
+#: re-running the Wine gate, which takes minutes. WINEPREFIX overrides. A
+#: prefix under the project's former name is reused if it exists.
+_DATA = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
+_OLD_PREFIX = os.path.join(_DATA, "retroclaude", "wineprefix")
+PREFIX = os.environ.get("WINEPREFIX") or (
+    _OLD_PREFIX if os.path.isdir(_OLD_PREFIX)
+    else os.path.join(_DATA, "gaston-code", "wineprefix"))
 
 #: The compiler that builds the guest. Its presence is what turns "the binary
 #: is missing" from an excuse into a bug.
