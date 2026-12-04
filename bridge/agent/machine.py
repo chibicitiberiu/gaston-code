@@ -464,6 +464,9 @@ def system_prompt(h: dict, workdir: str, sync_dir: str | None = None,
     # simply absent then, and the agent could only report "No such tool
     # available" and guess they "would need to come back" -- never naming
     # the setting that brings them back (VM test, tools U3).
-    if str((h or {}).get("automation", "")) == "0":
+    level = str((h or {}).get("automation", ""))
+    if level == "0":
         text += "\n\n" + prompts.text("machine.screen.off").strip()
+    elif level == "1":
+        text += "\n\n" + prompts.text("machine.screen.look_only").strip()
     return text

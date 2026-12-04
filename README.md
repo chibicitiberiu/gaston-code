@@ -77,8 +77,9 @@ ask.
 | `sync_status` | Reports which files did not reach the Windows 98 machine, and why. |
 | `sync_resolve` | Clears a sync conflict after the user has finished with the file. |
 
-**Screen** (offered only when Configure > Let it use this screen is on,
-which is off by default)
+**Screen.** Configure > Let it see the screen offers `ui`, `shot`, `ocr`
+and `get_clipboard`; Configure > Let it control the desktop adds `input`
+and `set_clipboard`. Both are off on a new install.
 
 | Tool | What it does |
 |---|---|

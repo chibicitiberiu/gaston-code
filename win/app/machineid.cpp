@@ -26,7 +26,7 @@ const char *MachineId::id() const
  * trailing space is a second machine. Refusing here means the only ids that
  * ever travel are ones this code minted.
  */
-static bool wellFormed(const char *s)
+bool MachineId::valid(const char *s)
 {
     unsigned i;
 
@@ -46,6 +46,36 @@ static bool wellFormed(const char *s)
     return true;
 }
 
+/* One line of ASCII and a newline. Logged on failure. */
+static bool writeFile(const char *path, const char *text)
+{
+    bool wrote;
+    {
+        File f(fopen(path, "w"));
+        if (!f.valid())
+        {
+            rc_log("machine id: cannot write %s (%lu)", path,
+                   (unsigned long)GetLastError());
+            return false;
+        }
+        wrote = fputs(text, f.get()) >= 0 && fputc('\n', f.get()) != EOF
+                && fflush(f.get()) == 0;
+    }
+    if (!wrote)
+        rc_log("machine id: %s could not be written", path);
+    return wrote;
+}
+
+bool MachineId::save(const char *exeDir, const char *id)
+{
+    Path path;
+    path.join(exeDir, "machine.id");
+    if (!path.ok() || !valid(id) || !writeFile(path.str(), id))
+        return false;
+    rc_log("machine id: set to %s in Options", id);
+    return true;
+}
+
 bool MachineId::read(const char *path)
 {
     char line[64];
@@ -58,11 +88,11 @@ bool MachineId::read(const char *path)
         return false;
     /* Trailing CR, LF or spaces. The file is meant to be editable on the
      * guest and EDIT.COM writes CRLF, so a hand-copied id would otherwise
-     * fail wellFormed() for a reason nobody could see. */
+     * fail valid() for a reason nobody could see. */
     end = line + strlen(line);
     while (end > line && (unsigned char)end[-1] <= ' ')
         *--end = '\0';
-    if (!wellFormed(line))
+    if (!valid(line))
         return false;
     return m_id.set(line) != 0;
 }
@@ -71,7 +101,6 @@ bool MachineId::mint(const char *path)
 {
     GUID g;
     char text[64];
-    bool wrote;
 
     /* CoCreateGuid, not GetTickCount and a hash of the machine name. OLE32
      * is already linked and already initialised (app/oleservice.cpp), it is
@@ -92,22 +121,8 @@ bool MachineId::mint(const char *path)
             (unsigned)g.Data4[4], (unsigned)g.Data4[5],
             (unsigned)g.Data4[6], (unsigned)g.Data4[7]);
 
-    {
-        File f(fopen(path, "w"));
-        if (!f.valid())
-        {
-            rc_log("machine id: cannot write %s (%lu)", path,
-                   (unsigned long)GetLastError());
-            return false;
-        }
-        wrote = fputs(text, f.get()) >= 0 && fputc('\n', f.get()) != EOF
-                && fflush(f.get()) == 0;
-    }
-    if (!wrote)
-    {
-        rc_log("machine id: %s could not be written", path);
+    if (!writeFile(path, text))
         return false;
-    }
 
     /* ONLY NOW. An id that was minted but not persisted is worse than no id
      * at all: it would be a different id on every launch, so the chat list

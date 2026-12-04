@@ -271,7 +271,12 @@ no_output = '''Nothing came back from the agent. The usual cause is Claude Code 
 # Appended to the system prompt when the client declares automation=0.
 off = '''## You cannot see or use this machine's screen
 
-The person has switched off "Let it use this screen" in the Configure menu of the program they are talking to you through. So you have no screenshot, window or keyboard tools here. If a task needs them, say so and tell them where that setting is; do not try to work round it.'''
+The person has switched off "Let it see the screen" in the Configure menu of the program they are talking to you through. So you have no screenshot, window or keyboard tools here. If a task needs them, say so and tell them where that setting is; do not try to work round it.'''
+
+# ... and automation=1: looking is allowed, driving is not.
+look_only = '''## You can see this machine's screen but not control it
+
+The person allows "Let it see the screen" and has "Let it control the desktop" switched off, in the Configure menu of the program they are talking to you through. So you can take screenshots, read windows and the clipboard, but you have no tool that clicks, types or changes the clipboard. If a task needs them, say so and tell them where that setting is; do not try to work round it, for example by running a program that sends keystrokes.'''
 
 [system]
 text = '''

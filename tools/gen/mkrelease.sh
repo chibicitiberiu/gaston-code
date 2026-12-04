@@ -181,10 +181,13 @@ secret=change-me
 ; 1 scrolls the transcript as output arrives;
 ; 0 leaves it where you put it.
 autoscroll=1
-; 1 lets the agent see and use this screen: take
-; screenshots, read windows, click and type. Off
-; until you turn it on, here or in Options >
+; screen=1 lets the agent look at this screen:
+; screenshots, window text, the clipboard.
+; automation=1 also lets it click and type, and
+; implies screen=1. Both off until you turn them
+; on, here, in the Configure menu or in Options >
 ; Permissions.
+screen=0
 automation=0
 
 [sync]

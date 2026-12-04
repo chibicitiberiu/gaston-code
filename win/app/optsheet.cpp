@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "app/optsheet.h"
+#include "app/machineid.h"
 #include "core/dialogpage.h"
 #include "core/dlgtemplate.h"
 #include "core/log.h"
@@ -71,6 +72,8 @@ protected:
 #define ID_HOST   300
 #define ID_PORT   301
 #define ID_SECRET 302
+#define ID_MACHINE 303
+#define ID_CINTRO 304
 
 class Sheet
 {
@@ -133,7 +136,7 @@ bool Page::refuse(int id, const char *why)
 void ConnectionPage::build(DlgTemplate &t)
 {
     t.begin(RC_DLGT_PAGE, PAGE_W, PAGE_H, "Connection");
-    t.item(0, 7, 8, 216, 18, (WORD)-1, RC_DLGT_STATIC,
+    t.item(0, 7, 8, 216, 18, ID_CINTRO, RC_DLGT_STATIC,
            "The bridge this computer talks to. Changing any of these "
            "reconnects.");
     t.item(SS_RIGHT, 7, 34, 40, 10, (WORD)-1, RC_DLGT_STATIC, "&Host:");
@@ -147,6 +150,12 @@ void ConnectionPage::build(DlgTemplate &t)
            170, 12, ID_SECRET, RC_DLGT_EDIT, "");
     t.item(0, 51, 84, 170, 18, (WORD)-1, RC_DLGT_STATIC,
            "The secret is the one the bridge was started with.");
+    t.item(SS_RIGHT, 7, 110, 40, 10, (WORD)-1, RC_DLGT_STATIC, "&Machine:");
+    t.item(WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL | ES_LOWERCASE, 51, 108,
+           170, 12, ID_MACHINE, RC_DLGT_EDIT, "");
+    t.item(0, 51, 124, 170, 26, (WORD)-1, RC_DLGT_STATIC,
+           "The bridge files this computer's chats under this ID. To get a "
+           "reinstalled computer's chats back, enter its old ID.");
 }
 
 void ConnectionPage::load()
@@ -157,6 +166,12 @@ void ConnectionPage::load()
     rc_strf(port, sizeof port, "%ld", c.port);
     text(ID_PORT, port);
     text(ID_SECRET, c.secret);
+    text(ID_MACHINE, c.machineId);
+    if (configNeedsSetup(c))
+        text(ID_CINTRO, "Set the address and secret of the bridge this "
+                        "computer talks to. Until then it cannot connect.");
+    SendDlgItemMessageA(hwnd(), ID_MACHINE, EM_LIMITTEXT,
+                        sizeof c.machineId - 1, 0);
     SendDlgItemMessageA(hwnd(), ID_HOST, EM_LIMITTEXT, sizeof c.host - 1, 0);
     SendDlgItemMessageA(hwnd(), ID_PORT, EM_LIMITTEXT, 5, 0);
     SendDlgItemMessageA(hwnd(), ID_SECRET, EM_LIMITTEXT,
@@ -172,6 +187,11 @@ bool ConnectionPage::onKillActive()
     int p = atoi(port);
     if (p < 1 || p > 65535)
         return refuse(ID_PORT, "The port must be between 1 and 65535.");
+    char id[48];
+    getText(ID_MACHINE, id, sizeof id);
+    if (strcmp(id, m_sheet->work().machineId) != 0 && !MachineId::valid(id))
+        return refuse(ID_MACHINE, "A machine ID is 36 characters: 8-4-4-4-12 "
+                                  "hex digits with dashes.");
     return true;
 }
 
@@ -183,13 +203,15 @@ void ConnectionPage::store()
     getText(ID_PORT, port, sizeof port);
     c.port = atoi(port);
     getText(ID_SECRET, c.secret, sizeof c.secret);
+    getText(ID_MACHINE, c.machineId, sizeof c.machineId);
 }
 
 bool ConnectionPage::onCommand(WORD id, WORD code, HWND ctl)
 {
     (void)ctl;
     if (code == EN_CHANGE &&
-        (id == ID_HOST || id == ID_PORT || id == ID_SECRET)) {
+        (id == ID_HOST || id == ID_PORT || id == ID_SECRET ||
+         id == ID_MACHINE)) {
         changed();
         return true;
     }
@@ -1195,6 +1217,7 @@ bool MiscPage::onCommand(WORD id, WORD code, HWND ctl)
 #define ID_SUMMARY   404
 #define ID_AUTOMATE  405
 #define ID_TIMEOUT   406
+#define ID_SEE       407
 #define ID_CAT0      410            /* + category index, RC_CAT_NAMES order */
 
 /* The combo values, in the order the plan's UX review chose: what happens
@@ -1280,8 +1303,10 @@ void PermissionsPage::build(DlgTemplate &t)
         t.item(CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, PLACES[c].x,
                PLACES[c].y, c >= 7 ? 52 : 60, 70, (WORD)(ID_CAT0 + c),
                RC_DLGT_COMBOBOX, "");
-    t.item(BS_AUTOCHECKBOX | WS_TABSTOP, 7, 155, 150, 10, ID_AUTOMATE,
-           RC_DLGT_BUTTON, "Let it see and use this &screen (reconnects)");
+    t.item(BS_AUTOCHECKBOX | WS_TABSTOP, 7, 155, 64, 10, ID_SEE,
+           RC_DLGT_BUTTON, "See the s&creen");
+    t.item(BS_AUTOCHECKBOX | WS_TABSTOP, 72, 155, 84, 10, ID_AUTOMATE,
+           RC_DLGT_BUTTON, "Control the des&ktop");
     t.item(SS_RIGHT, 158, 156, 40, 8, (WORD)-1, RC_DLGT_STATIC,
            "Ask t&imeout:");
     t.item(WS_BORDER | WS_TABSTOP | ES_NUMBER, 200, 154, 22, 12, ID_TIMEOUT,
@@ -1349,6 +1374,7 @@ void PermissionsPage::load()
     fillModes();
     CheckDlgButton(hwnd(), ID_AUTOMATE, c.automation ? BST_CHECKED
                                                      : BST_UNCHECKED);
+    CheckDlgButton(hwnd(), ID_SEE, c.seeScreen ? BST_CHECKED : BST_UNCHECKED);
     if (c.deadlineMin) {
         rc_strf(num, sizeof num, "%ld", c.deadlineMin);
         text(ID_TIMEOUT, num);
@@ -1402,10 +1428,13 @@ void PermissionsPage::summary()
 void PermissionsPage::updateEnabled()
 {
     bool locked = isPreset(m_sel) && RC_PRESETS[m_sel].locked;
-    bool screen = IsDlgButtonChecked(hwnd(), ID_AUTOMATE) == BST_CHECKED;
+    bool see = IsDlgButtonChecked(hwnd(), ID_SEE) == BST_CHECKED;
+    bool drive = IsDlgButtonChecked(hwnd(), ID_AUTOMATE) == BST_CHECKED;
     for (int cat = 0; cat < RC_CATS; cat++) {
         bool on = !locked;
-        if (strncmp(RC_CAT_NAMES[cat], "screen_", 7) == 0 && !screen)
+        if (strcmp(RC_CAT_NAMES[cat], "screen_see") == 0 && !see)
+            on = false;
+        if (strcmp(RC_CAT_NAMES[cat], "screen_drive") == 0 && !drive)
             on = false;
         EnableWindow(GetDlgItem(hwnd(), ID_CAT0 + cat), on);
     }
@@ -1496,7 +1525,13 @@ bool PermissionsPage::onCommand(WORD id, WORD code, HWND ctl)
         return true;
     }
     if (id == ID_DELMODE && code == BN_CLICKED) { deleteMode(); return true; }
-    if (id == ID_AUTOMATE && code == BN_CLICKED) {
+    if ((id == ID_AUTOMATE || id == ID_SEE) && code == BN_CLICKED) {
+        /* Control implies looking: ticking it ticks See, and clearing See
+         * clears it. */
+        if (IsDlgButtonChecked(hwnd(), id) == (id == ID_SEE ? BST_UNCHECKED
+                                                            : BST_CHECKED))
+            CheckDlgButton(hwnd(), id == ID_SEE ? ID_AUTOMATE : ID_SEE,
+                           id == ID_SEE ? BST_UNCHECKED : BST_CHECKED);
         updateEnabled();
         changed();
         return true;
@@ -1531,6 +1566,8 @@ void PermissionsPage::store()
     char num[16];
     ClientConfig &c = m_sheet->work();
     c.automation = IsDlgButtonChecked(hwnd(), ID_AUTOMATE) == BST_CHECKED;
+    c.seeScreen = c.automation ||
+                  IsDlgButtonChecked(hwnd(), ID_SEE) == BST_CHECKED;
     getText(ID_TIMEOUT, num, sizeof num);
     c.deadlineMin = num[0] ? atoi(num) : 0;
 }

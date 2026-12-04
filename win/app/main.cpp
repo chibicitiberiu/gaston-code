@@ -262,15 +262,15 @@ bool ClientApp::initializeServices()
      * what sends the id. A failure in here is not a failure to start: the
      * client runs without an identity and says so in the log. */
     m_machine.load(m_exeDir);
-    rc_net_set_machine(&m_net, m_machine.id());
+    rc_strcpy(m_config.machineId, sizeof m_config.machineId, m_machine.id());
+    rc_net_set_machine(&m_net, m_config.machineId);
 
     /* WHETHER THE AGENT MAY DRIVE THIS SCREEN, from the INI and declared at
      * the handshake rather than assumed (BACKLOG.md 19). Set before the
      * connection service exists, so the very first HELLO carries it -- the
      * bridge builds the tool list from it, and a capability that arrived
      * after the handshake would arrive after the session it has to shape. */
-    rc_net_set_automation(&m_net, m_config.automation ? RC_AUTOMATION_STEPS
-                                                      : RC_AUTOMATION_NONE);
+    rc_net_set_automation(&m_net, configAutomationLevel(m_config));
 
     /* THE CLIENT'S SETTINGS, declared at every handshake (bridge/prefs.py).
      * An empty body is a real answer -- "every default" -- and still makes

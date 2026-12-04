@@ -55,6 +55,16 @@ struct ClientConfig
      * defaulting it off there would remove five tools from every install
      * that upgrades, with no error anywhere to say why. */
     bool automation;
+    /* May the agent LOOK at this screen -- screenshots, the window tree,
+     * OCR, the clipboard's text -- without driving it? `[ui] screen`. The
+     * HELLO level is RC_AUTOMATION_SCREEN for this alone, STEPS when
+     * `automation` (control) is on too, which implies it. An ini without
+     * the key takes `automation`'s value, so an upgrade keeps what it had. */
+    bool seeScreen;
+    /* NOT IN THE INI: machine.id beside the exe (app/machineid.h). Carried
+     * here so Options > Connection can show it and change it -- to restore
+     * a reinstalled machine's chats, for one. Empty when there is none. */
+    char machineId[40];
     /* Raise the "Gaston is controlling the desktop" strip while a step list
      * runs. On by default, and off is for a machine nobody watches and for
      * the test harness -- see UiConfig::indicator in remote/config.h, which
@@ -100,6 +110,13 @@ struct ClientConfig
  * carries. That address connects to nothing on purpose; this lets a failure
  * to connect say WHY, instead of retrying it in silence forever. */
 bool configHostIsExample(const ClientConfig &cfg);
+
+/* The host is the example or the secret is the shipped placeholder: the
+ * client opens Options > Connection once at startup to ask for both. */
+bool configNeedsSetup(const ClientConfig &cfg);
+
+/* The RC_AUTOMATION_* level HELLO declares for this configuration. */
+int configAutomationLevel(const ClientConfig &cfg);
 
 class ConfigStore
 {

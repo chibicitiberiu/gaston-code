@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "core/log.h"
+#include "net/caps.h"
 
 static const char DEFAULT_HOST[] = "192.168.1.2";
 static const long DEFAULT_PORT = 7890;
@@ -11,6 +12,17 @@ static const char DEFAULT_SECRET[] = "dev-secret";
 bool configHostIsExample(const ClientConfig &cfg)
 {
     return strcmp(cfg.host, DEFAULT_HOST) == 0;
+}
+
+bool configNeedsSetup(const ClientConfig &cfg)
+{
+    return configHostIsExample(cfg) || strcmp(cfg.secret, "change-me") == 0;
+}
+
+int configAutomationLevel(const ClientConfig &cfg)
+{
+    return cfg.automation ? RC_AUTOMATION_STEPS
+         : cfg.seeScreen  ? RC_AUTOMATION_SCREEN : RC_AUTOMATION_NONE;
 }
 /* Where a conversation's own folder goes -- C:\WORK\LISTFILE and so on.
  * Empty still disables sync, and an INI that already names a root keeps it:
@@ -24,7 +36,7 @@ static const char *const BRIDGE_KEYS[] = { "host", "port", "secret" };
 /* font_size is RETIRED, not unknown: older clients wrote it and INIs on real
  * machines still carry it. Accepted and ignored, so an old INI still loads. */
 static const char *const UI_KEYS[] = { "autoscroll", "font_size",
-                                      "automation", "indicator" };
+                                      "automation", "indicator", "screen" };
 static const char *const SYNC_KEYS[] = { "root", "off_root" };
 static const char *const GENERAL_KEYS[] = { "model", "effort", "mode",
                                            "page" };
@@ -40,12 +52,14 @@ static const char *const EXISTING_NAMES[] = { "ask", "keep", "replace",
                                              "merge" };
 
 ClientConfig::ClientConfig()
-    : port(0), autoscroll(true), automation(true), indicator(true),
+    : port(0), autoscroll(true), automation(true), seeScreen(true),
+      indicator(true),
       pageSize(RC_PAGE_NORMAL),
       sweepMin(0), maxFileKb(0), existing(RC_EXISTING_ASK), deadlineMin(0),
       modeCount(0), cmdLog(false)
 {
     host[0] = secret[0] = syncRoot[0] = syncRootOff[0] = '\0';
+    machineId[0] = '\0';
     defaultModel[0] = defaultEffort[0] = defaultMode[0] = '\0';
     logDir[0] = '\0';
 }
@@ -124,6 +138,7 @@ bool ConfigStore::load(ClientConfig *cfg)
     cfg->autoscroll = true;
     /* Set below, once it is known whether the file exists. See config.h. */
     cfg->automation = false;
+    cfg->seeScreen = false;
     cfg->indicator = true;
     cfg->defaultModel[0] = cfg->defaultEffort[0] = cfg->defaultMode[0] = 0;
     cfg->pageSize = RC_PAGE_NORMAL;
@@ -146,7 +161,7 @@ bool ConfigStore::load(ClientConfig *cfg)
     cfg->automation = existed;
     bool good =
         m_ini.checkKeys("bridge", BRIDGE_KEYS, 3) &&
-        m_ini.checkKeys("ui", UI_KEYS, 4) &&
+        m_ini.checkKeys("ui", UI_KEYS, 5) &&
         m_ini.checkKeys("sync", SYNC_KEYS, 2) &&
         m_ini.getString("bridge", "host", DEFAULT_HOST, cfg->host,
                         sizeof cfg->host) &&
@@ -155,6 +170,7 @@ bool ConfigStore::load(ClientConfig *cfg)
                         sizeof cfg->secret) &&
         m_ini.getBool("ui", "autoscroll", true, &cfg->autoscroll) &&
         m_ini.getBool("ui", "automation", existed, &cfg->automation) &&
+        m_ini.getBool("ui", "screen", cfg->automation, &cfg->seeScreen) &&
         m_ini.getBool("ui", "indicator", true, &cfg->indicator) &&
         m_ini.getString("sync", "root", DEFAULT_SYNC_ROOT, cfg->syncRoot,
                         sizeof cfg->syncRoot) &&
@@ -168,9 +184,11 @@ bool ConfigStore::load(ClientConfig *cfg)
         return false;
     }
 
-    rc_log("config: bridge=%s:%ld autoscroll=%d automation=%d "
+    if (cfg->automation)
+        cfg->seeScreen = true;      /* control implies looking */
+    rc_log("config: bridge=%s:%ld autoscroll=%d automation=%d screen=%d "
            "sync_root='%s'", cfg->host, cfg->port, cfg->autoscroll ? 1 : 0,
-           cfg->automation ? 1 : 0, cfg->syncRoot);
+           cfg->automation ? 1 : 0, cfg->seeScreen ? 1 : 0, cfg->syncRoot);
 
     if (!existed)
         save(*cfg);
@@ -314,6 +332,7 @@ bool ConfigStore::save(const ClientConfig &cfg)
     ok = m_ini.setString("bridge", "secret", cfg.secret) && ok;
     ok = m_ini.setBool("ui", "autoscroll", cfg.autoscroll) && ok;
     ok = m_ini.setBool("ui", "automation", cfg.automation) && ok;
+    ok = m_ini.setBool("ui", "screen", cfg.seeScreen) && ok;
     ok = m_ini.setBool("ui", "indicator", cfg.indicator) && ok;
     ok = m_ini.setString("sync", "root", cfg.syncRoot) && ok;
     ok = m_ini.setString("sync", "off_root", cfg.syncRootOff) && ok;

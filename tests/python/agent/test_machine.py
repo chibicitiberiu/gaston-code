@@ -1103,10 +1103,15 @@ def test_the_turn_continue_starts_is_where_the_confirmation_is_said():
 
 
 def test_screen_control_off_is_explained_to_the_agent():
-    """With "Let it use this screen" off the screen tools are just absent,
-    and the agent could only say they "would need to come back" -- never
-    which setting brings them back (VM test, tools U3)."""
+    """With screen access off the screen tools are just absent, and the
+    agent could only say they "would need to come back" -- never which
+    setting brings them back (VM test, tools U3). Looking without control
+    is the middle level, and names the other switch."""
     off = system_prompt({**HELLO, "automation": "0"}, "/work")
+    look = system_prompt({**HELLO, "automation": "1"}, "/work")
     on = system_prompt({**HELLO, "automation": "2"}, "/work")
-    assert "Let it use this screen" in off and "Configure" in off
-    assert "Let it use this screen" not in on
+    assert "Let it see the screen" in off and "Configure" in off
+    assert "Let it control the desktop" in look
+    assert "can see this machine's screen" in look
+    assert "Let it see the screen" not in on
+    assert "Let it control the desktop" not in on

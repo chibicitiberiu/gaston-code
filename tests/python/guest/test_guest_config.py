@@ -67,6 +67,7 @@ def test_screen_control_is_a_setting_and_defaults_to_on(tmp_path):
     out = _run(str(tmp_path))
     assert "ok   automation" in out.stdout, out.stdout
     assert "ok   automation-off" in out.stdout, out.stdout
+    assert "ok   screen-only" in out.stdout, out.stdout
 
 
 def test_the_driving_indicator_is_a_setting_and_defaults_to_on(tmp_path):

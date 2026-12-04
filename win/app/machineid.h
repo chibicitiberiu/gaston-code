@@ -63,6 +63,14 @@ public:
     /* The id, or "" if there is none. 36 characters, 8-4-4-4-12 hex. */
     const char *id() const;
 
+    /* Is `s` an id this file would accept: 36 characters of lowercase hex
+     * with dashes in the usual four places. */
+    static bool valid(const char *s);
+
+    /* Write `id` (already valid) to `<exeDir>\machine.id`. Options >
+     * Connection uses it to change the id, e.g. to restore one. */
+    static bool save(const char *exeDir, const char *id);
+
 private:
     MachineId(const MachineId &);
     MachineId &operator=(const MachineId &);

@@ -26,6 +26,7 @@
 #include "net/net.h"
 #include <ole2.h>
 #include "app/htmlview.h"
+#include "app/machineid.h"
 #include "app/bar.h"
 #include "app/chatlist.h"
 #include "sync/syncrpc.h"
@@ -208,7 +209,8 @@ void MainWindow::buildMenu(HWND hwnd)
 
     AppendMenuA(cfg, MF_STRING, IDM_OPTIONS, "&Options...");
     AppendMenuA(cfg, MF_STRING, IDM_PERMS, "&What can run without asking...");
-    AppendMenuA(cfg, MF_STRING, IDM_SCREEN, "Let it &use this screen");
+    AppendMenuA(cfg, MF_STRING, IDM_SEE, "Let it &see the screen");
+    AppendMenuA(cfg, MF_STRING, IDM_SCREEN, "Let it &control the desktop");
     AppendMenuA(cfg, MF_SEPARATOR, 0, NULL);
     AppendMenuA(cfg, MF_STRING, IDM_CLRCACHE, "C&lear cached history...");
 
@@ -1542,9 +1544,13 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
          * then claim a capability that is not in force, which is exactly
          * BACKLOG 18's defect: a client showing a mode the bridge refused.
          * m_net->automation is what the refusal path itself consults. */
-        CheckMenuItem((HMENU)wp, IDM_SCREEN,
+        CheckMenuItem((HMENU)wp, IDM_SEE,
                       MF_BYCOMMAND |
                       ((m_net && m_net->automation != RC_AUTOMATION_NONE)
+                       ? MF_CHECKED : MF_UNCHECKED));
+        CheckMenuItem((HMENU)wp, IDM_SCREEN,
+                      MF_BYCOMMAND |
+                      ((m_net && m_net->automation == RC_AUTOMATION_STEPS)
                        ? MF_CHECKED : MF_UNCHECKED));
         break;
 
@@ -1969,6 +1975,7 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
                            RC_OPT_CONNECTION);
             return 0;
 
+        case IDM_SEE:
         case IDM_SCREEN: {
             /* BACKLOG 19's other half: the setting exists in Options >
              * Permissions and there was no quick way to reach it, which is
@@ -1993,9 +2000,16 @@ LRESULT MainWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
              * a tool that is offered and always refused is worse than one
              * that is not offered. */
             ClientConfig next = *m_cfg;
-            next.automation = !next.automation;
-            if (!next.automation)
-                rc_net_set_automation(m_net, RC_AUTOMATION_NONE);
+            if (LOWORD(wp) == IDM_SEE) {
+                next.seeScreen = !next.seeScreen;
+                if (!next.seeScreen) next.automation = false;
+            } else {
+                next.automation = !next.automation;
+                if (next.automation) next.seeScreen = true;
+            }
+            /* Any step DOWN applies now (see above); up waits. */
+            if (configAutomationLevel(next) < configAutomationLevel(*m_cfg))
+                rc_net_set_automation(m_net, configAutomationLevel(next));
             optionsApply(next, false);
             return 0;
         }
@@ -2217,6 +2231,12 @@ bool MainWindow::start()
      * menus. */
     ShowWindow(Window::hwnd(), m_show);
     UpdateWindow(Window::hwnd());
+    /* FIRST-RUN SETUP. The example host or the shipped placeholder secret
+     * connects to nothing, so ask for both once, at startup: Options opens
+     * on the Connection page, which says why. Posted, so it opens over a
+     * painted window; once per launch, never from the reconnect timer. */
+    if (configNeedsSetup(*m_cfg))
+        PostMessageA(Window::hwnd(), WM_COMMAND, IDM_OPTIONS, 0);
     return true;
 }
 
@@ -2320,8 +2340,8 @@ void MainWindow::beforeStart()
     /* What the next HELLO declares, applied while no thread is reading it.
      * The automation setting also gates the guest's own refusal, live; the
      * work root is what a conversation's folder is made under. */
-    rc_net_set_automation(m_net, m_cfg->automation ? RC_AUTOMATION_STEPS
-                                                   : RC_AUTOMATION_NONE);
+    rc_net_set_automation(m_net, configAutomationLevel(*m_cfg));
+    rc_net_set_machine(m_net, m_cfg->machineId);
     rc_syncrpc_set_home(m_cfg->syncRoot);
     if (m_cfg->syncRoot[0] &&
         GetFileAttributesA(m_cfg->syncRoot) == 0xFFFFFFFF &&
@@ -2341,13 +2361,24 @@ void MainWindow::optionsApply(const ClientConfig &next, bool force)
                      next.port != m_cfg->port ||
                      strcmp(next.secret, m_cfg->secret) != 0 ||
                      next.automation != m_cfg->automation ||
+                     next.seeScreen != m_cfg->seeScreen ||
+                     strcmp(next.machineId, m_cfg->machineId) != 0 ||
                      strcmp(next.syncRoot, m_cfg->syncRoot) != 0;
 
     /* The command log takes effect at once; gaston.log's own folder only
      * at the next start (it is open now). */
     rc_cmdlog_configure(next.logDir[0] ? next.logDir : m_exeDir, next.cmdLog);
     bool scrolled = next.autoscroll != m_cfg->autoscroll;
+    /* The machine id is a file of its own, not the INI. Written before
+     * the reconnect so the next HELLO carries it; a failed write keeps the
+     * old one rather than reporting an id nothing persisted. */
+    char oldId[sizeof m_cfg->machineId];
+    rc_strcpy(oldId, sizeof oldId, m_cfg->machineId);
+    bool idFailed = strcmp(next.machineId, oldId) != 0 &&
+                    !MachineId::save(m_exeDir, next.machineId);
     *m_cfg = next;
+    if (idFailed)
+        rc_strcpy(m_cfg->machineId, sizeof m_cfg->machineId, oldId);
     if (scrolled) {
         /* Both halves, as at start-up: the view's behaviour and the page
          * bar's toggle, so the two never disagree about it. */

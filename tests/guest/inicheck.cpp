@@ -85,6 +85,7 @@ int main(int argc, char **argv)
         rc_strcpy(out.secret, sizeof out.secret, "not-dev-secret");
         out.autoscroll = false;
         out.automation = false;
+        out.seeScreen = true;
         out.indicator = false;
         rc_strcpy(out.syncRoot, sizeof out.syncRoot, "C:\\WORK\\SUB");
         rc_strcpy(out.defaultModel, sizeof out.defaultModel, "haiku");
@@ -124,6 +125,7 @@ int main(int argc, char **argv)
         eqS("secret", in.secret, out.secret);
         eqL("autoscroll", in.autoscroll ? 1 : 0, out.autoscroll ? 1 : 0);
         eqL("automation", in.automation ? 1 : 0, out.automation ? 1 : 0);
+        eqL("screen", in.seeScreen ? 1 : 0, out.seeScreen ? 1 : 0);
         eqL("indicator", in.indicator ? 1 : 0, out.indicator ? 1 : 0);
         eqS("sync_root", in.syncRoot, out.syncRoot);
         eqS("model", in.defaultModel, out.defaultModel);
@@ -183,7 +185,8 @@ int main(int argc, char **argv)
               /* OFF when there was no file at all: a new install turns
                * it on deliberately (VM test Q8). See config.h. */
               !cfg.automation &&
-              strcmp(cfg.syncRoot, "C:\\Gaston") == 0, cfg.host);
+              !cfg.seeScreen &&
+              strcmp(cfg.syncRoot, "C:\\WORK") == 0, cfg.host);
         truth("first-save", GetFileAttributesA(path.str()) != 0xFFFFFFFF,
               "written on first run");
         DeleteFileA(path.str());
@@ -223,8 +226,8 @@ int main(int argc, char **argv)
         ClientConfig cfg;
         ConfigStore store(dir);
         bool loaded = store.load(&cfg);
-        truth("automation-upgrade-keeps-on", loaded && cfg.automation,
-              store.error());
+        truth("automation-upgrade-keeps-on",
+              loaded && cfg.automation && cfg.seeScreen, store.error());
     }
     {
         /* The setting is read, and `off` is a value somebody can actually
@@ -233,7 +236,17 @@ int main(int argc, char **argv)
         ClientConfig cfg;
         ConfigStore store(dir);
         bool loaded = store.load(&cfg);
-        truth("automation-off", loaded && !cfg.automation, store.error());
+        truth("automation-off", loaded && !cfg.automation && !cfg.seeScreen,
+              store.error());
+    }
+    {
+        /* Looking without driving: the read-only level. */
+        writeFile(path.str(), "[ui]\r\nautomation=0\r\nscreen=1\r\n");
+        ClientConfig cfg;
+        ConfigStore store(dir);
+        bool loaded = store.load(&cfg);
+        truth("screen-only", loaded && !cfg.automation && cfg.seeScreen &&
+              configAutomationLevel(cfg) == 1, store.error());
     }
     {
         /* The driving indicator's own switch, and it defaults ON: a person

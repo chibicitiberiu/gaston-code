@@ -230,7 +230,19 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 #           max(virtual, raw), so they were absorbed by the padding that
 #           stage 4's raise already paid for: _BSS's base did not move.
 #           The feared page slide did not happen, on either program.
-COMMITTED_CAP ?= 513273
+#
+# 513,273 -> 518,409 on 2026-12-04, for 0.4.5's three client settings.
+# Measured 514,313; the cap is that plus one page, as above. Against
+# 512,777 (the commit before):
+#
+#   +1,024  looking at the screen split from controlling it: a second
+#           switch in the Configure menu and on Options > Permissions, the
+#           `[ui] screen` key, and the level arithmetic. Two 512-byte AUTO
+#           blocks.
+#     +512  the machine id on Options > Connection (show, validate, write
+#           machine.id) and the first-run prompt that opens Connection when
+#           the host or secret is still the shipped example.
+COMMITTED_CAP ?= 518409
 
 # wsock32 rather than ws2_32: we use the Winsock 1.1 API surface, and
 # wsock32.dll is present on every target from Win95 onward (on Win98 it is a
