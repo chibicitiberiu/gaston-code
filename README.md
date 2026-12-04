@@ -120,7 +120,7 @@ they only touch the work folder.
 | Windows Script Host (CScript) | VBScript, JScript | `C:\WINDOWS\COMMAND\CSCRIPT.EXE` and others | Yes (WSH 5.0) |
 | DJGPP | C/C++ (32-bit DOS) | `DJGPP`, `C:\DJGPP` | No |
 | Turbo C / Turbo C++ | C/C++ (16-bit DOS) | `C:\TC`, `C:\TURBOC` | No |
-| Borland C++ | C/C++ (DOS, Win16) | `C:\BORLANDC`, `C:\BC5`, `C:\BC45` | No |
+| Borland C++ | C/C++ (DOS, Win16; Win32 from 4.5) | `C:\BC5`, `C:\BC45`, `C:\BORLANDC` | Yes (5.x) |
 | Turbo Pascal | Pascal | `C:\TP` | No |
 | MASM | x86 assembler | `C:\MASM`, `C:\MASM611` | No |
 | TASM | x86 assembler | `C:\TASM` | No |
