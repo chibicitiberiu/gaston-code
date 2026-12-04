@@ -1,0 +1,80 @@
+# CI for every push and pull request.
+#
+# Two jobs:
+#   python  lint and the Python tests, with no Open Watcom (make test-py);
+#   guest   the Windows 98 build with the pinned Open Watcom: the static
+#           audit of the binaries (make check: image budgets, imports, stack
+#           frames, CMOV) and the Python tests against the built client.
+#
+# The Wine suite (make wine-smoke) and the Windows 98 VM are not run here.
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned: the image budgets in win/Makefile are measured with this build.
+  # Keep it equal to release.yml's.
+  OW_TAG: 2026-10-01-Build
+  WATCOM: /opt/watcom
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      # The Agent SDK from source, as users install it: its platform wheels
+      # carry their own Claude Code, which the bridge must not depend on.
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+        env:
+          PIP_NO_BINARY: claude-agent-sdk
+      - run: make lint
+      - run: make test-py
+
+  guest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Open Watcom
+        id: ow-cache
+        uses: actions/cache@v6
+        with:
+          path: /opt/watcom
+          key: openwatcom-${{ env.OW_TAG }}
+
+      - name: Install Open Watcom
+        if: steps.ow-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/ow.tar.xz \
+            "https://github.com/open-watcom/open-watcom-v2/releases/download/${OW_TAG}/ow-snapshot.tar.xz"
+          sudo mkdir -p "$WATCOM"
+          sudo tar -xf /tmp/ow.tar.xz -C "$WATCOM"
+          # wcc386 with no input prints its banner and exits 1; check the
+          # banner, not the exit status.
+          VER=$("$WATCOM/binl64/wcc386" 2>&1 | sed -n '2p' || true)
+          echo "$VER"
+          case "$VER" in
+            *Version*) ;;
+            *) echo "::error::wcc386 did not run: $VER"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+        env:
+          PIP_NO_BINARY: claude-agent-sdk
+      - run: make check
+      - run: make test-fast
