@@ -175,6 +175,13 @@ class Bridge:
             self.options.remember_settings(g)
             await self.options.send_options(g)
 
+        self.sync = SyncService(
+            config=self.config,
+            connection=self.connection,
+            workspace=self.workspace,
+            presentation=self.presentation,
+            spawn=self._spawn,
+        )
         self.permissions = PermissionService(
             connection=self.connection,
             presentation=self.presentation,
@@ -182,13 +189,7 @@ class Bridge:
             spawn=self._spawn,
             guest_fs=self.guest_fs,
             on_mode=mode_changed,
-        )
-        self.sync = SyncService(
-            config=self.config,
-            connection=self.connection,
-            workspace=self.workspace,
-            presentation=self.presentation,
-            spawn=self._spawn,
+            sync=self.sync,
         )
         self.attachment = AttachmentService(
             connection=self.connection,

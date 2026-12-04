@@ -82,8 +82,11 @@ class PermissionService:
         spawn: Any = None,
         guest_fs: Any = None,
         on_mode: Any = None,
+        sync: Any = None,
     ) -> None:
         self.connection = connection
+        #: Flushed before the classifier reads the machine. See `_fetch`.
+        self.sync = sync
         #: `async (guest) -> None` when the desk changes a chat's mode.
         self.on_mode = on_mode
         #: For the bar's preview of what a delete, copy or move touches.
@@ -156,6 +159,22 @@ class PermissionService:
         treats as doubt, never as a pass."""
         if self.guest_fs is None:
             return None
+        # PUSH FIRST, THEN LOOK. The agent writes on this side and the
+        # mirror reaches the machine at the next pass, which for an exec is
+        # the flush in `_pre_exec` -- AFTER this judgement. Reading the
+        # machine before it meant a script edited here was judged on its
+        # previous contents and then ran as edited: a BUILD.BAT that gained
+        # a `brcc32` line ran unchecked in Auto, and a new one was not found
+        # in the folder at all, so it asked (VM log, 2026-12-04). The pass
+        # here leaves the exec's own flush with nothing to move.
+        if self.sync is not None:
+            try:
+                await self.sync.ensure_sync_flush(
+                    guest, why=f"permission check: {kind} {path[:32]}")
+            except Exception as exc:
+                log.info("classifier could not sync before %s %s: %s",
+                         kind, path, exc)
+                return None
         try:
             if kind == "ls":
                 listing = await self.guest_fs.ls(guest, path)

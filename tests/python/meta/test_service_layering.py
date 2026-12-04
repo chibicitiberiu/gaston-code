@@ -24,8 +24,12 @@ SERVICE_LAYERS = {
     "WorkspaceService": 3,
     "OptionsService": 3,
     "GuestExecService": 4,
-    "PermissionService": 4,
     "SyncService": 4,
+    # Above SyncService since 2026-12-04: the classifier flushes the mirror
+    # before it reads a script off the machine, or it judges the last copy
+    # pushed rather than the one about to run (services/permission.py
+    # `_fetch`). Only TurnRunner and SessionCoordinator depend on it.
+    "PermissionService": 5,
     "AttachmentService": 5,
     "SessionService": 6,
     "TurnRunner": 7,

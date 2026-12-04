@@ -124,3 +124,38 @@ def test_the_desk_refuses_a_path_tool_into_a_foreign_folder(tmp_path):
     # own directory, not the bridge process's
     assert d._refuse_foreign("Grep", {"pattern": "x", "path": "THEIRS"})
     assert d._refuse_foreign("Read", {"file_path": str(tmp_path / "MINE/a")}) is None
+
+
+async def test_the_classifier_sees_the_machine_after_the_push(mock_conn,
+                                                              mock_guest):
+    """A script edited on this side reaches the machine at the exec's own
+    flush, which runs after the judgement. Read before it, a BUILD.BAT that
+    gained a `brcc32` line was judged on its old lines and ran as edited,
+    unchecked (VM log, 2026-12-04). So the fetch pushes first."""
+    order = []
+    sync = MagicMock()
+    sync.ensure_sync_flush = AsyncMock(
+        side_effect=lambda *a, **k: order.append("flush"))
+    fs = MagicMock()
+    got = MagicMock(truncated=False, data=b"brcc32 X.RC\r\n")
+
+    async def get(*a, **k):
+        order.append("get")
+        return got
+    fs.get = get
+    svc = PermissionService(connection=mock_conn, guest_fs=fs, sync=sync)
+    data = await svc._fetch(mock_guest, "get", "C:\\WORK\\X\\BUILD.BAT")
+    assert data == b"brcc32 X.RC\r\n"
+    assert order == ["flush", "get"]
+
+
+async def test_a_failed_push_is_doubt_not_a_stale_read(mock_conn, mock_guest):
+    """If the push fails, what the machine holds may not be what will run.
+    None is doubt to the classifier, which asks -- never a pass."""
+    sync = MagicMock()
+    sync.ensure_sync_flush = AsyncMock(side_effect=RuntimeError("link down"))
+    fs = MagicMock()
+    fs.get = AsyncMock()
+    svc = PermissionService(connection=mock_conn, guest_fs=fs, sync=sync)
+    assert await svc._fetch(mock_guest, "get", "C:\\WORK\\X\\B.BAT") is None
+    fs.get.assert_not_called()
