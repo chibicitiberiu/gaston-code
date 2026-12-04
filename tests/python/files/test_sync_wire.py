@@ -2632,3 +2632,30 @@ async def test_a_pull_over_the_largest_cap_is_refused_before_the_get(tmp_path):
     assert len(user) == 1 and "900 KB" in user[0]
     assert "from the machine" in agent[0]
 
+
+
+async def test_a_capped_file_is_reported_once_across_passes(harness, tmp_path):
+    """VM test B1: the end of a pass dropped the "already said" mark of every
+    path that was not a REPORT decision, and a file held back by the Largest
+    cap is a PULL (or PUSH), so its notice went out again on every pass. Two
+    full passes, one notice."""
+    from bridge.files.reporter import Reporter
+
+    reader, writer = await harness.connect()
+    await _recv(harness, reader, "OPTIONSEND")
+    big = b"x" * (300 * 1024)
+    seen = []
+    for _ in range(2):
+        p = a_pass(harness, tmp_path)
+        p.max_file = 256 * 1024
+        p.reporter = Reporter(p.base, p.state)
+        task = asyncio.create_task(p.run())
+        await fake_scan(harness, reader, writer, {"big.bin": big})
+        await asyncio.wait_for(task, 10)
+        seen.append([n for n in p.base.pending_notice if "big.bin" in n])
+        p.base.pending_notice = []
+        p.base.save(p.state)
+    assert len(seen[0]) == 1, seen
+    assert seen[1] == [], "said again on the second pass"
+    assert not os.path.exists(os.path.join(p.root, "big.bin"))
+    await harness.close(writer)

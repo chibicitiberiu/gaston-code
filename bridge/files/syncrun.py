@@ -329,6 +329,12 @@ class Pass:
         cap = getattr(self, "max_file", MAX_FILE)
         if size <= cap:
             return False
+        # Held this pass, so the end of the pass keeps its "already said"
+        # mark: a capped file is a PUSH or PULL decision, not a REPORT, and
+        # without this the notice was repeated on every pass (VM test B1).
+        if not hasattr(self, "_capped"):
+            self._capped: set[str] = set()
+        self._capped.add(rel)
         self.reports.append(
             f"skipped {rel}: {size} bytes exceeds the {cap} cap; "
             f"one file must not hold the wire")
@@ -999,8 +1005,9 @@ class Pass:
 
         # A path that resolved is no longer "already reported": if it diverges
         # again later, that is new and must be said again.
-        live = {d.key for d in decisions
-                if d.act in (S.Act.REPORT, S.Act.SKIP)} | standing
+        live = ({d.key for d in decisions
+                 if d.act in (S.Act.REPORT, S.Act.SKIP)} | standing
+                | getattr(self, "_capped", set()))
         for key in [k for k in self.base.reported if k not in live]:
             del self.base.reported[key]
 
