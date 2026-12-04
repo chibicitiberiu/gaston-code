@@ -458,10 +458,10 @@ say where.
 
 ## Open work
 
-Open work is tracked in
-[GitHub issues](https://github.com/chibicitiberiu/gaston-code/issues). Pick
-one, say on the issue that you are taking it, and ask there if the scope is
-unclear.
+[docs/OPEN-WORK.md](docs/OPEN-WORK.md) lists what is known and not done,
+with what fixing each item would take. To take one, open or comment on a
+[GitHub issue](https://github.com/chibicitiberiu/gaston-code/issues) for it
+first, and ask there if the scope is unclear.
 
 ## Reporting a bug
 

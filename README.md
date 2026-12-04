@@ -386,6 +386,7 @@ author.
 | [docs/UIAUTOMATION.md](docs/UIAUTOMATION.md) | The screen tools: window tree, selectors, input steps, screenshots. |
 | [docs/REMOTE.md](docs/REMOTE.md) | gremote: the server, its protocol and the Python client. |
 | [docs/FORKED.md](docs/FORKED.md) | Code taken from other projects. |
+| [docs/OPEN-WORK.md](docs/OPEN-WORK.md) | Known problems and planned work. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Building, testing, the design rules, and how to send a change. |
 | [SECURITY.md](SECURITY.md) | What the secret protects, what not to expose, how to report a vulnerability. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
