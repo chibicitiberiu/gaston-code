@@ -1,7 +1,7 @@
 r"""Which categories a call lands in -- the table the execution modes stand on.
 
-Each row is a case the plan's reviews raised (docs/PERMISSIONS.md): the red
-team's bypasses, the workflow simulation's needless prompts, and the reads
+Each row is a case docs/PERMISSIONS.md describes: known ways round the
+categories, prompts that should not appear in ordinary work, and reads
 that must stay reads. A row that moves is a behaviour change somebody has to
 look at, which is the point of writing them down.
 
@@ -151,7 +151,7 @@ def test_without_a_work_folder_every_program_is_else():
 
 def test_a_client_that_declared_nothing_still_has_the_shell_safety_net():
     """An old client sends no lists. `format` is still system: the shell
-    profile's always_ask is the fallback the plan keeps."""
+    profile's always_ask is the fallback."""
     c = ctx(lists=K.Lists())
     assert cats(run("exec", {"command": "format c:"}, c)) == {"run_sys"}
     assert cats(run("exec", {"command": "copy a C:\\WINDOWS\\X"}, c)) == {

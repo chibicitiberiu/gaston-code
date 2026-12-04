@@ -102,9 +102,8 @@ public:
      *
      * An int and not a bool: SCREEN means "read the screen but do not drive
      * it", so a bool would let a step list type into a box configured not to
-     * be typed into. The client never emits that middle value -- it sends
-     * STEPS or NONE -- but gremote's `[ui] automation` is an integer off a
-     * config file, so this is the first caller that can. */
+     * be typed into. The client sends it for "see the screen" without
+     * "control the desktop", gremote for `[ui] automation=1`. */
     virtual int automationLevel() const = 0;
 
     virtual const UiLimits &limits() const = 0;

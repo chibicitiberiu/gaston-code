@@ -835,9 +835,9 @@ void rc_ui_run(UiLink &link, UiContext *ctx, rc_frame *f)
     if (link.automationLevel() < RC_AUTOMATION_STEPS)
     {
         /* SCREEN is read-only: a box that may be photographed and
-         * enumerated but not typed into. The client never declares that
-         * middle value -- it sends STEPS or NONE -- so this refusal is
-         * reachable for the first time through gremote's [ui] section. */
+         * enumerated but not typed into. The client declares it when "Let
+         * it see the screen" is on and "Let it control the desktop" is
+         * off; gremote when its [ui] automation is 1. */
         link.end("automation_off", NULL, NULL, 0);
         return;
     }

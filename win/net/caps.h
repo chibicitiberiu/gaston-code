@@ -74,8 +74,9 @@ extern "C" {
  * NONE is the restrictive reading and so it is 0, which also means a client
  * that never sets the field (the check harnesses in tests/guest, which have
  * no screen to drive) declares the safe thing by construction. */
-#define RC_AUTOMATION_NONE   0  /* no screen: the five ui tools do not exist */
-#define RC_AUTOMATION_SCREEN 1  /* read the screen, click, type, shoot, focus */
+#define RC_AUTOMATION_NONE   0  /* no screen: no screen tools are offered */
+#define RC_AUTOMATION_SCREEN 1  /* read only: the tree, screenshots, clipboard
+                                 * reads; no input, no clipboard writes */
 /* SCREEN plus UIRUN: a list of steps in one request, run on the guest with
  * held-key release, the focus check and its own timeouts. A client that
  * declares it is offered the `input` tool in place of click/keys/focus. */
