@@ -31,8 +31,12 @@ const Builtin PROTECT[] = {
     { "{BOOT}\\COMMAND.COM",    "the boot command interpreter" },
     { "{BOOT}\\*.SYS",          "start-up system files" },
     /* This program and its settings: gaston.ini holds these very lists,
-     * and a mode that let the agent edit it could edit its own leash. */
-    { "{GASTON}\\**",           "Gaston itself and its settings" },
+     * and a mode that let the agent edit it could edit its own leash.
+     * The files directly in the program's folder, not below it: the
+     * default work folder is WORK inside it, and the agent's own files
+     * must not read as a protected place. `*` stays within one component,
+     * so this also covers the WORK folder entry itself. */
+    { "{GASTON}\\*",            "Gaston itself and its settings" },
 };
 
 const Builtin DANGER[] = {

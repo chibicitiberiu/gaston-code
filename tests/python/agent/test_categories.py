@@ -260,3 +260,18 @@ def test_the_clipboard_says_it_is_the_clipboard():
 def test_a_write_outside_names_the_one_folder_a_grant_may_cover(path, folder):
     v = run("put_file", {"path": path, "content": "x"})
     assert [(h.cat, h.subject) for h in v.hits] == [("files_else", folder)]
+
+
+def test_the_program_folder_protects_its_files_not_the_work_folder_inside():
+    """The client protects `{GASTON}\\*` -- the files directly in its own
+    folder -- and its default work folder is WORK inside that folder. A
+    file the agent writes there is ordinary work; the client's ini, and the
+    WORK folder entry itself, stay protected."""
+    work = "C:\\GASTON\\WORK\\HELLO"
+    c = ctx(work_root=work, lists=K.Lists(protect=("C:\\GASTON\\*",),
+                                          trust=TRUST),
+            resolve=lambda p: paths.on_guest(p, work))
+    assert cats(run("put_file", {"path": "hello.txt"}, c)) == {"files_work"}
+    assert "files_sys" in cats(run("put_file",
+                                   {"path": "C:\\GASTON\\gaston.ini"}, c))
+    assert "files_sys" in cats(run("rmdir", {"path": "C:\\GASTON\\WORK"}, c))
