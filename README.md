@@ -39,6 +39,207 @@ $0.11.*
 It wrote `TEMPCONV.VBS` instead, tested both conversion directions by driving
 the script's dialogs from the keyboard, and listed what it had not tested.*
 
+## Getting started
+
+You need two machines on the same network:
+
+- **the Windows 98 machine** (Windows 95 OSR2 or later, 32 MB of RAM,
+  TCP/IP), where you type and where the agent works;
+- **a modern machine** (Linux, macOS or Windows) with Python 3.11 or newer,
+  which runs the bridge and Claude Code.
+
+[Minimum requirements](#minimum-requirements) has the details, and
+[docs/GUIDE.md](docs/GUIDE.md) is the same setup with more explanation and
+troubleshooting. Everything below comes from the
+[releases page](https://github.com/chibicitiberiu/gaston-code/releases).
+
+### 1. Install Claude Code on the modern machine
+
+If you already use Claude Code, check that `claude -v` says 2.0.0 or newer
+and skip this step. Otherwise:
+
+```sh
+curl -fsSL https://claude.ai/install.sh | bash     # Linux, macOS
+```
+
+On Windows, in PowerShell: `irm https://claude.ai/install.ps1 | iex`.
+
+Then run `claude` once and sign in. The bridge uses this copy and your
+account.
+
+### 2. Install the bridge
+
+Download `gaston_code_bridge-<version>-py3-none-any.whl`, then:
+
+```sh
+export PIP_NO_BINARY=claude-agent-sdk
+pipx install gaston_code_bridge-<version>-py3-none-any.whl
+```
+
+On Windows use `set` instead of `export`. With `uv` instead of `pipx`:
+`UV_NO_BINARY_PACKAGE=claude-agent-sdk uv tool install <the .whl>`.
+
+`PIP_NO_BINARY` makes pip build the Agent SDK from source. The SDK's
+prebuilt wheels carry their own 219 MB copy of Claude Code, which the SDK
+would use instead of yours.
+
+### 3. Run the bridge
+
+```sh
+export GASTON_SECRET=pick-something-long-and-random
+gaston-bridge --host 192.168.1.10 --cwd ~/gaston-work
+```
+
+- `--host` is the modern machine's own address on the network the Windows
+  98 machine is on. Without it the bridge listens on 127.0.0.1 only and the
+  Windows 98 machine cannot reach it.
+- `GASTON_SECRET` is the shared secret. The client must use the same value.
+  The bridge refuses to listen on the network without one. Put the `export`
+  in your shell profile so it survives a new terminal.
+- `--cwd` is the folder the conversations work in. It is mirrored to the
+  Windows 98 machine, so use a small folder of its own, not a large
+  repository.
+
+It prints the Claude Code it found and `listening on ('192.168.1.10',
+7890)`. Leave it running.
+
+### 4. Install the client on the Windows 98 machine
+
+Download `gaston-<version>-win98.zip` and **unpack it on the modern
+machine** (Windows 98 has no zip support). Copy the folder to the Windows 98
+machine by network share, CD or floppy, then copy its contents into
+`C:\GASTON`:
+
+```
+MD C:\GASTON
+COPY *.* C:\GASTON
+```
+
+Keep the long file names (`tools_detect.ini`, `view.css`). If a CD or
+floppy shortened them, rename them back.
+
+Run `C:\GASTON\GASTON.EXE`. The first time, Options opens on the
+Connection page: set **Host** to the modern machine's address (the
+`--host` above), leave **Port** at 7890, set **Secret** to the value of
+`GASTON_SECRET`, and press OK. The window says **Connected to bridge**.
+
+### 5. First conversation
+
+Type a request and press Send, for example "what version of DOS is this?"
+or "write a hello world in QBasic and run it". The agent runs commands on
+the Windows 98 machine.
+
+When it wants to change something, a bar asks you to Allow or Deny. The
+mode menu at the bottom of the window sets how often you are asked; start
+with **Ask first**. To let the agent see the screen or control the
+desktop, turn those on in the **Configure** menu; both are off by default.
+
+### Downloads
+
+| File | What it is |
+|---|---|
+| `gaston_code_bridge-<ver>-py3-none-any.whl` | The bridge, for Linux, macOS or Windows. |
+| `gaston-<ver>-win98.zip` | The client, for the Windows 98 machine. |
+| `gaston-code-<ver>-guide.zip` | The setup guide as HTML that opens in Internet Explorer 5 on the Windows 98 machine. |
+| `gremote-<ver>-win98.zip` | Optional. The gremote server, below. |
+| `gremote_client-<ver>-py3-none-any.whl` | Optional. The Python client for gremote. |
+
+## gremote: remote control for the Windows 98 machine (optional)
+
+gremote is a separate server for the Windows 98 machine. Gaston Code does
+not need it. It lets a program on the modern machine run commands there,
+copy files both ways, take screenshots, read the window tree, and send
+keystrokes and clicks. Use it to control a Windows 98 machine in another
+room, from a script or from an agent such as Claude Code running on the
+modern machine.
+
+**Security.** gremote opens TCP port 7401. Anyone who can reach it with
+the secret can run programs, read any file and type at the desktop. The
+secret travels unencrypted. Use it on a trusted network, and restrict it
+to the one machine that should connect.
+
+### Install the server on the Windows 98 machine
+
+1. Unpack `gremote-<version>-win98.zip` on the modern machine, copy the
+   folder across, and copy its contents into `C:\GREMOTE`. `GUPDATE.EXE`
+   must stay beside `GREMOTE.EXE`.
+2. Edit `C:\GREMOTE\gremote.ini`:
+   - `secret=` something long and random. gremote refuses to start while
+     it is `change-me`.
+   - `allow=` the modern machine's address, for example
+     `allow=192.168.1.10`. Empty means any machine on the network.
+   - `[ui] automation=` `2` allows screenshots, keystrokes and clicks,
+     `1` screenshots only, `0` neither.
+3. Run `C:\GREMOTE\GREMOTE.EXE`. `GREMOTE.LOG` beside it should say
+   `listen: on 0.0.0.0:7401`, and an icon appears in the notification
+   area. Right-click it to see who is connected or to quit.
+4. To start it at every boot, before anyone logs on, run
+   `REGEDIT /S C:\GREMOTE\GREMOTE.REG`. If you installed somewhere other
+   than `C:\GREMOTE`, edit the path in `GREMOTE.REG` first.
+
+There is no remote shutdown: only the tray icon's Exit or a reboot stops
+it.
+
+### Install the client on the modern machine
+
+The client is a Python library. It needs the bridge's wheel from the same
+release beside it, so install both into one virtual environment:
+
+```sh
+python3 -m venv ~/gremote-env
+export PIP_NO_BINARY=claude-agent-sdk
+~/gremote-env/bin/pip install gremote_client-<version>-py3-none-any.whl \
+    gaston_code_bridge-<version>-py3-none-any.whl
+```
+
+### Use it
+
+```python
+import os
+from gremote import Remote
+
+with Remote("192.168.1.50", secret=os.environ["GREMOTE_SECRET"]) as r:
+    print(r.hello["os"])
+    res = r.exec(r"C:\WINDOWS\COMMAND.COM /C DIR C:\ ")
+    print(res.output.decode("cp1252", "replace"))
+    r.put(r"C:\TEMP\HELLO.TXT", b"hi\r\n")
+    data = r.get(r"C:\AUTOEXEC.BAT")
+    open("screen.png", "wb").write(r.png())
+    for sel in r.tree().selectors:   # one per window and control
+        print(sel)
+```
+
+`192.168.1.50` is the Windows 98 machine. Other calls: `ls`, `launch`,
+`ps`, `kill`, `mkdir`, `rm`, `mv`, `drives`, `sysinfo`, `clipboard`, and
+`run` for a list of input steps (focus, click, type, keys). A command run
+through `COMMAND.COM` always reports exit code 0; run a program directly
+to get its real exit code. [docs/REMOTE.md](docs/REMOTE.md) describes the
+protocol and every operation.
+
+### Let an agent on the modern machine use it
+
+An agent with a shell, such as Claude Code, can drive the Windows 98
+machine through this library. Give it a small script and tell it about
+it, for example in your project's `CLAUDE.md`:
+
+```python
+# w98.py -- run a DOS command on the Windows 98 machine
+import os, sys
+from gremote import Remote
+
+with Remote("192.168.1.50", secret=os.environ["GREMOTE_SECRET"]) as r:
+    res = r.exec(r"C:\WINDOWS\COMMAND.COM /C " + " ".join(sys.argv[1:]),
+                 timeout=60)
+    sys.stdout.write(res.output.decode("cp1252", "replace"))
+```
+
+```markdown
+A Windows 98 machine is reachable through gremote. Run DOS commands
+on it with `~/gremote-env/bin/python w98.py <command>`. For files,
+screenshots and input, write Python against `gremote.Remote` (see
+docs/REMOTE.md in gaston-code).
+```
+
 ## Tools
 
 The agent works on the Windows 98 machine through these tools. Whether a
@@ -157,32 +358,6 @@ about them in advance.
 - Claude Code 2.0.0 or newer, installed and signed in. The bridge refuses
   to start without it.
 - `pipx` or `uv`.
-
-[docs/GUIDE.md](docs/GUIDE.md) has the full setup.
-
-## Download
-
-Releases are on the
-[releases page](https://github.com/chibicitiberiu/gaston-code/releases).
-
-| File | What it is |
-|---|---|
-| `gaston-code-<ver>-guide.zip` | The setup guide, as HTML that opens in Internet Explorer 5 on the Windows 98 machine. Start here. |
-| `gaston-<ver>-win98.zip` | The client, for the Windows 98 machine. |
-| `gremote-<ver>-win98.zip` | Optional. A server that lets another computer control the Windows 98 machine remotely. Separate because it opens a network port. |
-| `gaston_code_bridge-<ver>-py3-none-any.whl` | The bridge, for Linux, macOS or Windows. |
-| `gremote_client-<ver>-py3-none-any.whl` | Optional. The Python client for the gremote server. |
-
-Install Claude Code and sign in first. Then install the bridge:
-
-```sh
-export PIP_NO_BINARY=claude-agent-sdk
-pipx install gaston_code_bridge-<ver>-py3-none-any.whl
-```
-
-`PIP_NO_BINARY` makes pip build the Agent SDK from source. The SDK's
-prebuilt wheels include their own copy of Claude Code (219 MB of the 220 MB
-download), and the SDK uses that copy instead of yours.
 
 ## Status
 

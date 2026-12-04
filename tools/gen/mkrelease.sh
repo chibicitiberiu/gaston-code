@@ -340,7 +340,7 @@ call_timeout_ms=2000
 script_ms=600000
 step_ms=120000
 
-; [power]
+; [machine]
 ; prevent_sleep=1 asks Windows to refuse standby while gremote is up, so a
 ; machine in another room does not suspend mid-session. Off by default,
 ; because turning it on changes how the hardware behaves.
