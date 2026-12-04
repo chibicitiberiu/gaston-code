@@ -208,7 +208,8 @@ Both are off on a new install. In the **Configure** menu:
 - **Let it control the desktop** also lets it click, type and change the
   clipboard. Turning it on turns on seeing as well.
 
-The same two switches are at the bottom of Options > Permissions.
+The same two switches are at the bottom of Options > Permissions, as
+**Screen: view** and **Screen: control**.
 While the agent is controlling the desktop, a strip at the top of the
 screen says so; Ctrl+Alt+Shift+F12 stops it.
 

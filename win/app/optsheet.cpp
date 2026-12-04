@@ -162,12 +162,16 @@ void ConnectionPage::load()
 {
     char port[16];
     const ClientConfig &c = m_sheet->work();
-    text(ID_HOST, c.host);
+    /* While setup is needed, the example host and the built-in secret are
+     * not shown: filled in, they read as working settings (VM test v045
+     * U2). Empty boxes say what is missing. */
+    bool setup = configNeedsSetup(c);
+    text(ID_HOST, setup && configHostIsExample(c) ? "" : c.host);
     rc_strf(port, sizeof port, "%ld", c.port);
     text(ID_PORT, port);
-    text(ID_SECRET, c.secret);
+    text(ID_SECRET, setup ? "" : c.secret);
     text(ID_MACHINE, c.machineId);
-    if (configNeedsSetup(c))
+    if (setup)
         text(ID_CINTRO, "Set the address and secret of the bridge this "
                         "computer talks to. Until then it cannot connect.");
     SendDlgItemMessageA(hwnd(), ID_MACHINE, EM_LIMITTEXT,
@@ -180,10 +184,14 @@ void ConnectionPage::load()
 
 bool ConnectionPage::onKillActive()
 {
-    char host[64], port[16];
+    char host[64], port[16], secret[8];
     getText(ID_HOST, host, sizeof host);
     getText(ID_PORT, port, sizeof port);
+    getText(ID_SECRET, secret, sizeof secret);
     if (!host[0]) return refuse(ID_HOST, "Enter a host name or IP address.");
+    if (!secret[0])
+        return refuse(ID_SECRET, "Enter the secret the bridge was started "
+                                 "with (GASTON_SECRET).");
     int p = atoi(port);
     if (p < 1 || p > 65535)
         return refuse(ID_PORT, "The port must be between 1 and 65535.");
@@ -1305,10 +1313,13 @@ void PermissionsPage::build(DlgTemplate &t)
         t.item(CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, PLACES[c].x,
                PLACES[c].y, c >= 7 ? 52 : 60, 70, (WORD)(ID_CAT0 + c),
                RC_DLGT_COMBOBOX, "");
+    /* The two switches the Configure menu calls "Let it see the screen"
+     * and "Let it control the desktop"; worded apart from the "See the
+     * screen" row above, which is how much to ask, not whether at all. */
     t.item(BS_AUTOCHECKBOX | WS_TABSTOP, 7, 155, 64, 10, ID_SEE,
-           RC_DLGT_BUTTON, "See the s&creen");
+           RC_DLGT_BUTTON, "Screen: vie&w");
     t.item(BS_AUTOCHECKBOX | WS_TABSTOP, 72, 155, 84, 10, ID_AUTOMATE,
-           RC_DLGT_BUTTON, "Control the des&ktop");
+           RC_DLGT_BUTTON, "Screen: &control");
     t.item(SS_RIGHT, 158, 156, 40, 8, (WORD)-1, RC_DLGT_STATIC,
            "Ask t&imeout:");
     t.item(WS_BORDER | WS_TABSTOP | ES_NUMBER, 200, 154, 22, 12, ID_TIMEOUT,
