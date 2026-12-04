@@ -139,11 +139,12 @@ step or it waits -- whatever the API technically exposes. Written after a
 session that locked itself out twice in one evening, each time with a warning
 already in front of it:
 
-- **A flag that exists is not permission.** `win/exec/process.cpp` refuses to
-  kill `EXPLORER.EXE` and logs `refused without force`. `kill(force=True)`
-  gets past it, takes gremote down with the shell, and leaves the box
-  reachable by ping and by nothing else (BACKLOG 40). A guard with a note
-  attached is an argument, not a gate.
+- **A flag that exists is not permission.** `win/exec/process.cpp` used to
+  refuse to kill `EXPLORER.EXE` only without `force`. `kill(force=True)`
+  got past it, took gremote down with the shell, and left the box
+  reachable by ping and by nothing else (BACKLOG 40). Explorer is now on
+  the always-refused list. A guard with a note attached is an argument,
+  not a gate.
 - **Read the guest's log for damage, not just for results.** The first
   hidden-window MSAA walk logged `thread: the ui lane did not stop within
   5000ms` -- the guest saying it had abandoned a thread it could not stop.
