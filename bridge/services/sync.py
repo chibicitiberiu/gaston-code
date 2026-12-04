@@ -328,15 +328,13 @@ class SyncService:
                 g.guest_sync_root = p.guest_root
                 g.last_sync_reports = list(got.get("reports", []))
 
-                log.info(
-                    "sync (%s): %s",
-                    why,
-                    {
-                        k: v
-                        for k, v in got.items()
-                        if k not in ("reports", "notices")
-                    },
-                )
+                # ONLY WHAT MOVED, at INFO. A pass runs every half minute and
+                # at every exec, and an idle one printed all eleven counters
+                # as zeros -- two thirds of a session's log (2026-12-04).
+                moved = {k: v for k, v in got.items()
+                         if k not in ("reports", "notices") and v}
+                log.log(logging.INFO if moved else logging.DEBUG,
+                        "sync (%s): %s", why, moved or "nothing to do")
                 for line in got.get("new_reports", []):
                     log.warning("sync: %s", line)
                 delivered = []
