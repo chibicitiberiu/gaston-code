@@ -135,7 +135,8 @@ what was wrong with each.
 Download `gaston-0.4.4-win98.zip` and **unpack it on the modern
 machine** -- Windows 98 cannot open a zip by itself. Carry the folder
 across however suits you: a network share, a CD, a floppy. Then, on the
-Windows 98 machine, from that folder:
+Windows 98 machine, copy it into a folder of its own. Any folder works;
+this guide uses `C:\GASTON`:
 
 ```
 MD C:\GASTON
@@ -190,8 +191,10 @@ Allow or Deny. The mode menu at the bottom of the window changes how
 often you are asked. **Ask first** is where to start: anything that
 changes something on the machine asks you, and reading files does not.
 
-Each conversation gets a folder on the machine, and its contents are
-mirrored to the bridge host. What is left out of that mirror is listed in
+Each conversation gets a folder on the machine, inside the `WORK`
+folder beside `GASTON.EXE` unless Options > Files names another, and its
+contents are mirrored to the bridge host. What is left out of that mirror
+is listed in
 `.gastonignore`, a file in that same folder. The folder button at the
 bottom right of the window -- it shows the folder's path -- has **Edit
 ignore list**, which opens it in Notepad. Any `.gitignore` you put there is read as well.

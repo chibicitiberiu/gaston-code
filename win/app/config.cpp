@@ -24,13 +24,13 @@ int configAutomationLevel(const ClientConfig &cfg)
     return cfg.automation ? RC_AUTOMATION_STEPS
          : cfg.seeScreen  ? RC_AUTOMATION_SCREEN : RC_AUTOMATION_NONE;
 }
-/* Where a conversation's own folder goes -- C:\WORK\LISTFILE and so on.
- * Empty still disables sync, and an INI that already names a root keeps it:
- * the default only applies to a machine that has never had one. The shipped
- * ini and the guide say C:\WORK too; this was C:\Gaston, which is the
- * install folder, so a machine with no ini mirrored the client's own exe,
- * ini and log. */
-static const char DEFAULT_SYNC_ROOT[] = "C:\\WORK";
+void configDefaultRoot(const char *exeDir, char *out, unsigned cap)
+{
+    Path p;
+    p.join(exeDir, "WORK");
+    if (!p.ok() || !rc_strcpy(out, cap, p.str()))
+        out[0] = '\0';
+}
 
 static const char *const BRIDGE_KEYS[] = { "host", "port", "secret" };
 /* font_size is RETIRED, not unknown: older clients wrote it and INIs on real
@@ -117,6 +117,7 @@ static const char *iniPath(Path &out, const char *exeDir)
 ConfigStore::ConfigStore(const char *exeDir)
     : m_ini(iniPath(m_path, exeDir))
 {
+    configDefaultRoot(exeDir, m_root, sizeof m_root);
 }
 
 const char *ConfigStore::error() const
@@ -134,7 +135,7 @@ bool ConfigStore::load(ClientConfig *cfg)
     rc_strcpy(cfg->host, sizeof cfg->host, DEFAULT_HOST);
     cfg->port = DEFAULT_PORT;
     rc_strcpy(cfg->secret, sizeof cfg->secret, DEFAULT_SECRET);
-    rc_strcpy(cfg->syncRoot, sizeof cfg->syncRoot, DEFAULT_SYNC_ROOT);
+    rc_strcpy(cfg->syncRoot, sizeof cfg->syncRoot, m_root);
     cfg->autoscroll = true;
     /* Set below, once it is known whether the file exists. See config.h. */
     cfg->automation = false;
@@ -172,7 +173,7 @@ bool ConfigStore::load(ClientConfig *cfg)
         m_ini.getBool("ui", "automation", existed, &cfg->automation) &&
         m_ini.getBool("ui", "screen", cfg->automation, &cfg->seeScreen) &&
         m_ini.getBool("ui", "indicator", true, &cfg->indicator) &&
-        m_ini.getString("sync", "root", DEFAULT_SYNC_ROOT, cfg->syncRoot,
+        m_ini.getString("sync", "root", m_root, cfg->syncRoot,
                         sizeof cfg->syncRoot) &&
         m_ini.getString("sync", "off_root", "", cfg->syncRootOff,
                         sizeof cfg->syncRootOff);

@@ -22,6 +22,16 @@
 #include "app/config.h"
 #include "app/workcopy.h"
 
+/* The default work folder is WORK beside the program, derived, never a
+ * fixed drive and folder. */
+static bool defaultRootIsBeside(const char *root, const char *exeDir)
+{
+    char want[128];
+    configDefaultRoot(exeDir, want, sizeof want);
+    return want[0] && strcmp(root, want) == 0 &&
+           strncmp(root, exeDir, strlen(exeDir)) == 0;
+}
+
 static int fails = 0;
 
 static void eqS(const char *what, const char *got, const char *want)
@@ -185,8 +195,8 @@ int main(int argc, char **argv)
               /* OFF when there was no file at all: a new install turns
                * it on deliberately (VM test Q8). See config.h. */
               !cfg.automation &&
-              !cfg.seeScreen &&
-              strcmp(cfg.syncRoot, "C:\\WORK") == 0, cfg.host);
+              !cfg.seeScreen && defaultRootIsBeside(cfg.syncRoot, dir),
+              cfg.syncRoot);
         truth("first-save", GetFileAttributesA(path.str()) != 0xFFFFFFFF,
               "written on first run");
         DeleteFileA(path.str());

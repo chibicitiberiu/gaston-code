@@ -147,6 +147,14 @@ private:
 
     Path m_path;     /* must stay above m_ini: initialised first */
     IniFile m_ini;
+    /* The default work folder: WORK beside the program. */
+    char m_root[128];
 };
+
+/* The default work folder for a client in `exeDir`: `<exeDir>\WORK`, or ""
+ * (sharing off) when that does not fit in ClientConfig::syncRoot. Derived,
+ * not a fixed drive and folder: the program may be installed anywhere, and
+ * a subfolder keeps its own exe, ini and log out of the mirror. */
+void configDefaultRoot(const char *exeDir, char *out, unsigned cap);
 
 #endif
