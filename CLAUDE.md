@@ -76,7 +76,7 @@ header per capability (`acp`, `case`, `eol`, `illegal`, `maxpath`, ...), each a
 small integer enum with room to grow. Do not pack them into bit fields to save
 bytes; twenty bytes once per connection buys the ability to add an option
 without a flag day. The bridge refuses an unknown value rather than guessing
-(`bridge/caps.py`, `win/caps.h`).
+(`bridge/files/caps.py`, `win/net/caps.h`).
 
 **New C++ runs under App's lifecycle, not file statics.** An exe derives
 from `App` (`core/app.h`) and fills its hooks: `initialize`, `parseArgs`,
