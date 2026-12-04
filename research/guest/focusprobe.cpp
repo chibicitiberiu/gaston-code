@@ -1,7 +1,7 @@
 /* focusprobe -- can a BACKGROUND process raise another process's window on 98?
  *
- * Not a check. It measures the one thing BACKLOG 16's fix depends on, and
- * that no amount of Wine can answer: Wine's window manager is the host's, and
+ * Not a check. It measures the one thing the click-raises-window fix depends
+ * on, and that no amount of Wine can answer: Wine's window manager is the host's, and
  * it grants foreground changes that Windows 98 may refuse.
  *
  * The situation being reproduced is the client's, exactly. The client is not
@@ -184,9 +184,9 @@ int main(void)
      * test -- which means a probe that hangs part-way returns ZERO BYTES and
      * says nothing about where it stopped.
      *
-     * Measured on the Pentium 200, 2026-10-23: it does hang, hitting
+     * Measured on the Pentium 200: it does hang, hitting
      * gremote's 120s max_timeout_ms with exit 1 and no output at all. A probe
-     * whose failure mode is silence cannot answer BACKLOG 9.
+     * whose failure mode is silence cannot answer the foreground-lock question.
      *
      * THIS LINE DID NOT FIX THAT, and saying so is the point of writing it
      * down. Unbuffered, over the same lane, the second run produced zero
@@ -317,7 +317,7 @@ int main(void)
         "SetForegroundWindow -- what click should do");
 
     /* And now the shipped code, not the raw API. This is the line that says
-     * whether BACKLOG 16 is actually closed: clickWindow used to refuse a
+     * whether the fix is real: clickWindow used to refuse a
      * covered window outright, and should now raise it and go ahead. */
     SetForegroundWindow(fg);
     Sleep(600);

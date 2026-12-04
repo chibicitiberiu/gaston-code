@@ -2,11 +2,10 @@
 #
 #     . "$(dirname "${BASH_SOURCE[0]}")/../vmlib.sh"
 #
-# Same job as tools/toolkit.py and for the same reason. Six scripts computed
-# the repo root with `cd "$(dirname "${BASH_SOURCE[0]}")/.."`, counting one
-# level, and five of them also carried their own copy of the domain name --
-# three with no environment override at all, so pointing the tools at a
-# second VM meant editing three files.
+# Same job as tools/toolkit.py and for the same reason: the repo root and
+# the libvirt domain name are computed in one place, with an environment
+# override for the domain, so a script does not count directory levels or
+# carry its own copy of either.
 #
 # REPO is found by walking up for the markers rather than by counting, so a
 # script can move between tools/vm/ and tools/gen/ without silently resolving

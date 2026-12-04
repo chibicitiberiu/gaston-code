@@ -4,9 +4,8 @@
 # WHY A PACKAGE OF ITS OWN. gremote is a client/server pair separate from
 # the bridge and on a different port: GREMOTE.EXE listens on 7401 and this
 # package connects to it, where the bridge listens on 7890 and GASTON.EXE
-# connects to that. 0.4.0 shipped the server with no released client at
-# all, so somebody who downloaded gremote-<ver>-win98.zip had nothing to
-# drive it with but a git clone (BACKLOG 45).
+# connects to that. A gremote-<ver>-win98.zip is of no use without a client
+# to drive it, so the client ships with it.
 #
 # THE NAME SAYS WHICH HALF IT IS. The distribution is `gremote-client`;
 # the import stays `gremote`. Those differing is ordinary -- pillow/PIL,
@@ -21,7 +20,7 @@
 # caps table. None reaches claude-agent-sdk, and Pillow is lazy inside
 # Remote.png(). The honest expression of that today is a dependency on
 # gaston-code-bridge; splitting those twelve into a shared distribution is
-# the right answer and a real refactor (BACKLOG 45).
+# the better answer and a real refactor.
 #
 # STAGED INTO A TEMP DIRECTORY, because two distributions cannot share one
 # directory's pyproject.toml and `..` in package-dir is not something

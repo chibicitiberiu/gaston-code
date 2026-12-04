@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a CD image carrying the Gaston Code binaries and the Phase 0 test
+# Build a CD image carrying the Gaston Code binaries and the probe and test
 # programs into the guest.
 #
 # A CD rather than a floppy because the binaries already exceed 1.44MB, and
@@ -35,7 +35,7 @@ want() {                                # skip, but out loud
 # 8.3 names throughout: the guest may see this via a driver that does not
 # surface long filenames, and a truncated name is a confusing failure.
 want "$HERE/build/win/probe.exe" "PROBE.EXE"
-# stripprobe (ROADMAP stage 4b): the four things the driving indicator
+# stripprobe: the four things the driving indicator
 # guesses at, every one of them about what the 9x window manager does with
 # a topmost window belonging to somebody else. Wine answers none of them.
 want "$HERE/build/win/stripprobe.exe" "STRIPPRB.EXE"
@@ -77,7 +77,7 @@ want "$HERE/build/win/gremote.exe" "GREMOTE.EXE"
 # of its own: `COPY /Y D:\*.EXE` below takes it.
 want "$HERE/build/win/gupdate.exe" "GUPDATE.EXE"
 # The automation library's own checks, and the wire record's. These carry
-# everything Phase 6 added, and three of their answers are known to differ
+# the desktop-automation code, and three of their answers are known to differ
 # under Wine: its oleacc has no Win32 class proxies, it never emits
 # EVENT_OBJECT_DESTROY for a hidden popup, and it honours
 # WINEVENT_SKIPOWNPROCESS in name only. So these two are exactly the
@@ -182,7 +182,7 @@ need "$HERE/win/tools_detect.ini" "TOOLSDET.INI"
 # whitespace differently from the bridge and one message rendered two ways.
 #
 # That argument was right while the bridge was authoritative and it stops
-# applying the moment the client is. After stage 3 C4 the bridge has no
+# applying the moment the client is. Now the bridge has no
 # stylesheet to generate from, so the three files below ARE the appearance:
 # the client composes view.htm at boot from view.css, and renders every
 # block through view.tpl.
@@ -205,7 +205,7 @@ need "$HERE/win/resources/export.css" "EXPORT.CSS"
 need "$HERE/win/resources/view.tpl" "VIEW.TPL"
 sed -i 's/$/\r/' "$STAGE/VIEW.CSS" "$STAGE/EXPORT.CSS" "$STAGE/VIEW.TPL"
 
-# PROBE SCAFFOLDING (Phase 6 gate 0.13c) -- delete with the probe section.
+# PROBE SCAFFOLDING for `probe msaa` -- delete with the probe section.
 #
 # A page with one of everything MSAA might expose through MSHTML: headings,
 # body text, links, an edit, checked and unchecked boxes, radios, a select,
@@ -230,20 +230,19 @@ REM HOOKDLL.DLL is NOT an .EXE and so was not copied by the line above --
 REM for as long as this file has existed. win/ui/inject.cpp loads it BY NAME
 REM from beside the exe, so on every machine installed from this CD the
 REM in-process tier answered `no_dll` and there was nothing on disk to say
-REM why. Found 2026-10-10 by a probe that could not run gate 0.15d on a guest
-REM that had been installed properly. mkw98kit.sh has refused to build a kit
+REM why. mkw98kit.sh has refused to build a kit
 REM without this DLL since the day it was written, with the reason spelled
 REM out -- an inert hook looks exactly like "injection does not work on this
 REM machine", which is the wrong conclusion -- and the ISO never had the
 REM matching line.
 IF EXIST D:\HOOKDLL.DLL COPY /Y D:\HOOKDLL.DLL C:\GASTON > NUL
 REM gaston.ini is an 8.3 name, so the CD's GASTON.INI IS the file the app
-REM opens. Before the rename the app read retroclaude.ini, and a plain copy of
+REM opens. The app used to read retroclaude.ini, and a plain copy of
 REM the CD's RETROCL.INI once left it on compiled-in defaults with an empty
 REM sync root and no error anywhere -- the long names below are that lesson.
 REM /Y is inert here -- under COMMAND.COM /c, COPY overwrites silently -- and
 REM is kept for whoever types the line by hand, where it stops the
-REM "Overwrite (Yes/No/All)?" prompt. Measured on the guest 2026-09-27: the
+REM "Overwrite (Yes/No/All)?" prompt. Measured on the guest: the
 REM destination's form (directory, named file, *.*) makes no difference to
 REM overwriting. A copy that seems to keep an old file right after a CD swap
 REM is Win98 still reading the previous disc: re-copy and check contents.
@@ -292,7 +291,7 @@ ECHO Copied to C:\GASTON.
 ECHO.
 ECHO To start GREMOTE at every boot, before anyone logs on:
 ECHO     REGEDIT /S C:\GASTON\GREMOTE.REG
-ECHO Deliberately not automatic: it opens a port on this machine.  Run PROBE to start the Phase 0 experiments.
+ECHO Deliberately not automatic: it opens a port on this machine.  Run PROBE to start the probe experiments.
 BAT
 sed -i 's/$/\r/' "$STAGE/SETUP.BAT"
 
@@ -302,12 +301,12 @@ Gaston Code test payload
 
 SETUP.BAT     copies everything to C:\GASTON and cd's there.
 
-STRIPPRB.EXE  stage 4b: HTTRANSPARENT across a process boundary, the gap
+STRIPPRB.EXE  HTTRANSPARENT across a process boundary, the gap
               between hiding a window and the pixels under it being right,
               RegisterHotKey for Ctrl+Alt+Shift+F12, and whether
               SW_SHOWNOACTIVATE really keeps a topmost popup out of the
               foreground. Writes STRIPPRB.TXT beside itself.
-PROBE.EXE     the Phase 0 experiments: W-suffix imports, threads under -bm,
+PROBE.EXE     the probe experiments: W-suffix imports, threads under -bm,
               16-bit EXEC capture, BI_RLE8, deflate throughput. Writes
               PROBE.LOG beside itself. "No PROBE.LOG" is itself the result:
               it means the image died at load.
@@ -333,9 +332,7 @@ TOOLSDET.INI  what to look for when reporting which tools this machine has.
 
 VIEW.CSS      how the transcript looks: colours, spacing, type. Installed
 VIEW.TPL      as view.css and view.tpl. Edit either, restart the client,
-              see the change -- no rebuild. Until stage 3 both lived inside
-              the program and arrived over the wire, which meant you could
-              not change how the client looks by changing the client.
+              see the change -- no rebuild.
               EXPORT.CSS is the handful of extra rules a saved transcript
               needs and the live view has no use for.
 

@@ -1,13 +1,8 @@
 """What the scripts in tools/ all needed and each worked out for itself.
 
 Every tool here has to find the repo root, because it imports `bridge` or
-reads `win/` or writes `vm/`. Nine of them computed it by hand and in three
-different spellings -- `os.path.dirname` chained twice, the same chained
-three times, and `__import__("os").path.dirname(...)` inline. All nine
-counted directory levels, so all nine broke the moment these scripts moved
-one directory deeper, which is exactly what happened.
-
-So it is found rather than counted. Walk up until a directory looks like
+reads `win/` or writes `vm/`. Counting directory levels by hand breaks the
+moment a script moves, so it is found rather than counted. Walk up until a directory looks like
 this repo; the answer does not change when a script moves, and a tool run
 from a copied checkout finds ITS root rather than the one that was true when
 somebody wrote the constant.

@@ -1,7 +1,7 @@
 # gaston.exe -- the single Win98 guest binary.
 #
 # One executable, one TCP connection, three threads (UI / reader / RPC worker).
-# See ../docs/PLAN.md.
+# See ../docs/ARCHITECTURE.md.
 
 TOP     := $(CURDIR)/..
 WATCOM  ?= /usr/bin/watcom
@@ -10,7 +10,7 @@ OWBIN    = $(WATCOM)/binl64
 # Every generated file goes here and nothing generated goes anywhere else.
 # Source directories stay readable: `ls win/` used to show fourteen .o files,
 # six .exe files, a .map, a stray .err and an orphaned transcript.o whose
-# source had been deleted months earlier. One gitignored tree also means
+# source had been deleted. One gitignored tree also means
 # `rm -rf build` is a complete clean with nothing left behind.
 BUILD   ?= $(TOP)/build/win
 
@@ -34,8 +34,7 @@ export WLINK_LNK = $(OWBIN)/wlink.lnk
 # WINVER pinned at 0x0400: raising it silently changes sizeof(NONCLIENTMETRICS)
 #      and breaks SPI_GETNONCLIENTMETRICS on the guest.
 # _WIN32_IE left at its 0x0400 default so TBSTYLE_* stays available.
-# -xs: exceptions ON, for the STL (vector, string, wstring), by decision on
-# 2026-09-25 after measuring the cost: +27 KB committed at load for the
+# -xs: exceptions ON, for the STL (vector, string, wstring). Measured cost: +27 KB committed at load for the
 # switch alone, about +40 KB with the containers in use. The fixed MAX_*
 # tables and hand-rolled string building were costing more than that in
 # code and in memory held at worst case. Open Watcom's STL does not compile
@@ -62,8 +61,8 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 # libcore's App and IniFile (docs/REMOTE.md C0): measured +6,144 over
 # 398,808 with both linked. 405,000 -> 408,000 the same day: the estimate
 # left out ClientConfig, the message filters and the three services in
-# main.cpp; C4 measured 407,528. The memory pass (BACKLOG.md 2, -os alone
-# is -32 KB) comes after the refactor, by decision. 408,000 -> 412,000 at
+# main.cpp; C4 measured 407,528. The memory pass (-os alone is -32 KB)
+# came after the refactor, by decision. 408,000 -> 412,000 at
 # C5b (408,060 measured): headroom for the rest of C5, where each module's
 # callbacks become an interface with a vtable. The memory pass tightens it
 # again. 412,000 -> 450,000 when exceptions went on for the STL (by
@@ -74,7 +73,7 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 # container type instantiates its own code, roughly 5-10 KB per module.
 # Raise it only with a measured reason.
 #
-# 470,000 -> 474,096 on 2026-10-01, by the user's decision, and the reason is
+# 470,000 -> 474,096 on 2026-10-01, by decision, and the reason is
 # alignment rather than code. At 470,000 the client was not 2,263 bytes from
 # the cap in any useful sense -- it was TWO BYTES from a 4,096-byte cliff.
 # DGROUP's data chain ended at 0x469ffe and _BSS is page-aligned at
@@ -108,8 +107,7 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 #
 # 478,192 -> 502,768 (six pages) on 2026-10-02, ONCE for a whole feature set
 # rather than a page at a time: the `input` step list, its key/layout and
-# target resolution, and the fs mutation ops (docs/PROGRESS.md, "One input
-# tool"). Its first commit -- the `~=` glob and the ambiguity candidates --
+# target resolution, and the fs mutation ops. Its first commit -- the `~=` glob and the ambiguity candidates --
 # already crossed the old line by 1,321 bytes. This is the "hit twice more"
 # the paragraph above warns about, so the runtime number is measured this
 # time and not just this one: free physical memory with the client up,
@@ -129,18 +127,18 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 # 515,056 -> 585,728, 2026-10-04, ONCE for the Options feature set --
 # per-client settings and the PREFS frame, the property sheet and its six
 # pages, the Lists inspector, the protected/dangerous/trusted lists and the
-# command log (docs/OPTIONS-PLAN.md) -- measured at 580,649 with one page of
+# command log -- measured at 580,649 with one page of
 # room. Trimmed first: a std::vector<std::string> in config.h, included by
 # half the program, cost 25KB and is a TextList (core/textlist.h). The
 # runtime number was measured for the whole set: idle, the client holds
 # 36KB more than before it (research/measurements/workingset-vm-20261004.txt,
 # research/probes/wsprobe.py).
 # 585,728 -> 482,345 on 2026-10-11, and this is the FIRST REDUCTION in the
-# ladder above. Stage 2 took 104,448 bytes out of the image without removing
+# ladder above. A size pass took 104,448 bytes out of the image without removing
 # a feature: 31,744 of uuid.lib GUIDs that one reference pulled whole, ~45,000
 # of miniz's ZIP implementation and the C runtime stdio it dragged with it,
 # 6,656 of long-double formatting for four (double) casts, and 20,992 from
-# answering BACKLOG 2's flag question. Measured 478,249; the cap is that plus
+# the choice of optimisation flag (-os). Measured 478,249; the cap is that plus
 # one 4,096-byte page.
 #
 # THIS REVERSES THE POLICY ARGUED ABOVE, deliberately and once. "The page is
@@ -150,13 +148,13 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 # longer see the thing it exists for. A feature that needs a page should ask
 # for it and say why, which is what every line above this one did.
 #
-# It also settles the +4,096 that BACKLOG 19 and ROADMAP stage 4 recorded as
-# deferred "to you explicitly": that entry's own second option was "free 126
-# bytes of CONST or DATA anywhere in gaston.exe", and this freed 31,520 of
-# CONST-class data alone. The raise is not refused, it is unnecessary.
-# 482,345 -> 498,425 on 2026-10-12, for stage 3: the markup moves to the
+# It also makes a deferred +4,096 request unnecessary: its alternative was
+# to free 126 bytes of CONST or DATA, and this freed 31,520 of CONST-class
+# data alone.
+# 482,345 -> 498,425 on 2026-10-12, for the markup moving to the
 # client. Measured 494,329; the cap is that plus one 4,096-byte page, which
-# is the shape every line above uses and the policy stage 2 settled on --
+# is the shape every line above uses and the policy the reduction above
+# settled --
 # a feature that needs a page asks for it and says why.
 #
 # This is what it bought, attributed with mapsize.py against the build one
@@ -184,8 +182,8 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 # markup templates are FILES beside the exe, not image. Had they been
 # compiled in, this raise would have been four pages rather than four.
 #
-# 498,425 -> 506,617 on 2026-10-13, for stage 4: `kill` stops stranding a
-# DOS VM (BACKLOG 17). Measured 502,521; the cap is that plus one page, as
+# 498,425 -> 506,617 on 2026-10-13, for `kill` no longer stranding a
+# DOS VM. Measured 502,521; the cap is that plus one page, as
 # above.
 #
 # THIS ONE IS MOSTLY ALIGNMENT, AND SAYING SO IS THE POINT. Attributed
@@ -207,16 +205,13 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 # bought has room in it. The frugal alternative was to shave 184 bytes of
 # log strings to stay under the boundary, which is a false economy -- it
 # makes the diagnostics worse to dodge an alignment artefact, and the next
-# commit buys the page anyway. The rest of stage 4 spends what is left
-# rather than asking again.
+# commit buys the page anyway.
 #
-# 506,617 -> 513,273 on 2026-10-14, for stage 4b: the "agent is driving"
+# 506,617 -> 513,273 on 2026-10-14, for the "agent is driving"
 # indicator (automation/indicator.cpp, a thread, a topmost window, a
-# hotkey). Measured 509,177; the cap is that plus one page, as above. This
-# raise was taken BEFORE the feature was wired to anything, because the
-# plan's first question was whether it fits at all -- the class is linked
-# and owned here, and nothing raises it yet. Attributed against 504,057,
-# from the link map:
+# hotkey). Measured 509,177; the cap is that plus one page, as above. The
+# raise was taken before the feature was wired to anything, to learn
+# whether it fits at all. Attributed against 504,057, from the link map:
 #
 #   +4,608  AUTO: the window procedure, the paint, the placement
 #           arithmetic, the thread body and the hide handshake. Nine
@@ -228,7 +223,7 @@ LFLAGS = system nt_win option quiet, osversion=4.0
 #       +0  DGROUP, AND THIS IS THE ONE THAT MATTERED. The strings and the
 #           vtables added 1,536 bytes of file, and the charged figure is
 #           max(virtual, raw), so they were absorbed by the padding that
-#           stage 4's raise already paid for: _BSS's base did not move.
+#           the previous raise already paid for: _BSS's base did not move.
 #           The feared page slide did not happen, on either program.
 #
 # 513,273 -> 518,409 on 2026-12-04, for 0.4.5's three client settings.
@@ -284,14 +279,14 @@ LIBCORE = $(LIBDIR)/libcore.lib
 WIRE_SRCS = wire/frame.cpp wire/connection.cpp wire/listener.cpp
 LIBWIRE = $(LIBDIR)/libwire.lib
 
-# libexec (docs/REMOTE.md step 3, docs/libexec-plan.md): running commands
+# libexec (docs/REMOTE.md): running commands
 # and managing processes. libcore only; it knows nothing of the wire, and
 # mapping requests to jobs is the exe's job. Listed BEFORE libcore wherever
 # both are linked.
 EXEC_SRCS = exec/cpuid.cpp exec/execjob.cpp exec/process.cpp exec/system.cpp
 LIBEXEC = $(LIBDIR)/libexec.lib
 
-# libfs (docs/REMOTE.md step 5a, docs/libfs-plan.md): paths, stat, the walk,
+# libfs (docs/REMOTE.md): paths, stat, the walk,
 # the temp/verify/rename write and the chunked transfer primitive. libcore
 # only; it knows nothing of the wire, and turning a listing into frames is the
 # exe's job. Listed BEFORE libcore wherever both are linked.
@@ -303,16 +298,15 @@ FS_SRCS = fs/path.cpp fs/file.cpp fs/dir.cpp fs/list.cpp fs/reader.cpp \
           fs/writer.cpp fs/xfer.cpp fs/freespace.cpp fs/drives.cpp fs/ops.cpp fs/tree.cpp
 LIBFS = $(LIBDIR)/libfs.lib
 
-# libview (docs/stage3-plan.md): records to markup. libcore only -- it knows
+# libview: records to markup. libcore only -- it knows
 # nothing of the wire, and which frame carried a record is the exe's job.
 # Listed BEFORE libcore wherever both are linked.
 #
-# NOT in OBJS until stage 3 C2. CHECK_OWNED derives from CLIENT_SRCS, so
-# until the client links it, libview's growth is invisible to check-gaston
-# and arrives in one measured step rather than a byte at a time.
+# CHECK_OWNED derives from CLIENT_SRCS, so libview's growth only shows in
+# check-gaston once the client links it.
 #
 # Two translation units and not four: -xs costs about 2,144 bytes per TU
-# (docs/PROGRESS.md:4012-4018), so the substituter lives beside the record
+# (measured), so the substituter lives beside the record
 # parser rather than in a file of its own.
 VIEW_SRCS = view/render.cpp view/templates.cpp
 LIBVIEW = $(LIBDIR)/libview.lib
@@ -346,20 +340,15 @@ CLIENT_SRCS = app/main.cpp app/mainwindow.cpp app/bar.cpp app/chatlist.cpp app/x
 # libautomation before libwire before libexec before libcore: the first four
 # call into libcore, and wlink resolves in the order the libraries are named.
 #
-# $(LIBVIEW) joins here at stage 3 C2 and not before. CHECK_OWNED derives
-# from CLIENT_SRCS, so until the client links it the renderer's growth was
-# invisible to check-gaston -- which is what let it arrive in ONE measured
-# step at C0 rather than a byte at a time across four commits.
 OBJS = $(call objs,$(CLIENT_SRCS)) $(LIBAUTOMATION) $(LIBWIRE) $(LIBEXEC) \
        $(LIBFS) $(LIBVIEW) $(LIBCORE)
 
 .PHONY: gremote gupdate fscheck rendercheck execcheck execprobe keyprobe focusprobe uicheck autocheck hookdll msgids synccheck inicheck idcheck inifilecheck appcheck windowcheck wirecheck cppcheck framecheck all clean check check-sources run netcheck rpccheck probe htmlspike capscheck workcheck toolcheck
 
 # Without this, make's default goal is the FIRST target in the file, which is
-# htmlspike -- a Phase 0 spike. `make -C win` therefore printed "Nothing to be
-# done for 'htmlspike'" and exited 0 while building nothing, which reads
-# exactly like a successful no-op build of the real thing. Same class of trap
-# as the stale check binaries described above `all`.
+# htmlspike, a research probe: `make -C win` would print "Nothing to be done"
+# and exit 0 while building nothing, which reads like a successful no-op
+# build of the real thing.
 .DEFAULT_GOAL := all
 
 # Spike: a minimal MSHTML host in plain C. Answers whether the transcript can
@@ -372,7 +361,7 @@ $(BUILD)/htmlspike.exe: $(HTMLSPIKE_OBJS)
 	@echo "built $@"
 	@objdump -p $@ | grep -i 'DLL Name'
 
-# Phase 0 guest experiments. Console subsystem so it can be run from a DOS box
+# Guest check programs. Console subsystem so it can be run from a DOS box
 # and its output read without a GUI.
 SYNCCHECK_OBJS = $(call objs,tests/guest/synccheck.cpp sync/manifest.cpp sync/putpath.cpp sync/scanner.cpp sync/verify.cpp \
                  $(MINIZ)) $(LIBFS) $(LIBCORE)
@@ -396,7 +385,7 @@ $(BUILD)/inicheck.exe: $(INICHECK_OBJS)
 # read back on every launch after that. Under Wine because the file half is
 # real I/O and the mint half is OLE32 -- and because a client that silently
 # re-mints on every launch is indistinguishable from one that works until the
-# chat list comes up empty. See BACKLOG.md 21.
+# chat list comes up empty.
 IDCHECK_OBJS = $(call objs,tests/guest/idcheck.cpp app/machineid.cpp) $(LIBCORE)
 idcheck: $(BUILD)/idcheck.exe
 $(BUILD)/idcheck.exe: $(IDCHECK_OBJS)
@@ -435,8 +424,7 @@ $(BUILD)/execprobe.exe: $(EXECPROBE_OBJS)
 	  $(LINKIN)
 	@echo "built $@"
 
-# Not a check either: answers the one question BACKLOG 16's fix rests on --
-# whether a BACKGROUND process can raise another process's window on 9x.
+# Not a check either: answers whether a BACKGROUND process can raise another process's window on 9x.
 # Wine cannot answer it, because Wine's foreground rules are the host window
 # manager's. Prints to the console; the box it runs on has no serial port.
 # keyprobe: how 98 produces a character on a non-US layout -- VkKeyScanEx on
@@ -450,7 +438,8 @@ $(BUILD)/keyprobe.exe: $(KEYPROBE_OBJS)
 	  $(LINKIN)
 	@echo "built $@"
 
-# stripprobe: the four things stage 4b's indicator guesses at, none of
+# stripprobe: the four things the "agent is driving" indicator guesses at,
+# none of
 # which Wine can answer because all four are about what the 9x window
 # manager does with a topmost window belonging to somebody else --
 # HTTRANSPARENT across a process boundary, the gap between a hide and the
@@ -473,8 +462,8 @@ $(BUILD)/focusprobe.exe: $(FOCUSPROBE_OBJS)
 	  $(LINKIN)
 	@echo "built $@"
 
-# libfs under Wine (docs/libfs-plan.md). Its own check target as well as its
-# own binary: fs/list.o and, later, fs/drives.o are gremote-only and the
+# libfs under Wine. Its own check target as well as its
+# own binary: fs/list.o and fs/drives.o are gremote-only and the
 # client never links them, so without a gate here the CMOV and stack-frame
 # checks never see that code at all.
 FSCHECK_OBJS = $(call objs,tests/guest/fscheck.cpp) $(LIBFS) $(LIBCORE)
@@ -522,7 +511,7 @@ $(BUILD)/wirecheck.exe: $(WIRECHECK_OBJS)
 	  $(LINKIN)
 	@echo "built $@"
 
-# gremote.exe (docs/REMOTE.md step 4, docs/gremote-plan.md): the Win98 box
+# gremote.exe (docs/REMOTE.md): the Win98 box
 # driven from Linux, built from the same libraries the client links. It
 # LISTENS, which is the reverse of the client, so libwire's server half
 # (Listener, Connection::adopt, the idle timeout) gets its first real user
@@ -880,8 +869,7 @@ $(OBJ)/app/htmlview.o: CFLAGS += -wcd=146 -wcd=602
 # the ones that must not.
 $(OBJ)/tests/guest/cppcheck.o: CFLAGS += -wcd=146 -wcd=602
 
-# THE DEFAULT IS -os AND -ot IS THE EXCEPTION, which is the inversion of how
-# this file read until 2026-10-11 and the answer to BACKLOG.md 2. It used to
+# THE DEFAULT IS -os AND -ot IS THE EXCEPTION. This file used to
 # default to -otexan with six directories overridden to -os, each override
 # measured and argued for separately: app/ (UI code, 458,249 -> 438,793 with
 # the chat list and option menus on the STL), most of fs/ (refusals and
@@ -927,11 +915,11 @@ $(OBJ)/tests/guest/cppcheck.o: CFLAGS += -wcd=146 -wcd=602
 # builds measured 10-11 ms at level 1. probe.c:479 says as much about its own
 # sample. The round trip through gremote is the instrument that works.
 #
-# HOT_OPT IS A KNOB BECAUSE STAGE 5 HAS TO BUILD THE OTHER ARM.
+# HOT_OPT IS A KNOB SO THE OTHER ARM CAN BE BUILT.
 #
 # The numbers above are from the QEMU guest, which is TCG on a modern host --
 # so the 23% is a statement about a Ryzen, and the machine the trade is FOR is
-# a 200MHz Pentium with 32MB. docs/stage5-plan.md measures HEAD against -os
+# a 200MHz Pentium with 32MB. the comparison to make is HEAD against -os
 # everywhere on the real box, A/B/A, through research/probes/flagsprobe.py.
 #
 # BUILD= already gives each arm its own object tree, but the flags were not
@@ -1040,19 +1028,15 @@ $(BUILD)/gaston.exe: $(OBJS) $(BUILD)/gaston.res | msgids
 # so a GUID table or the padding between two library functions decodes as
 # whatever its bytes happen to spell. Adding a function slides the data after
 # it and the number changes. Resources do NOT move it -- `.rsrc` is READONLY
-# DATA and objdump never walks it, which BACKLOG.md 10 predicted wrongly and
-# was measured when gaston.res landed.
+# DATA and objdump never walks it (measured when gaston.res landed).
 #
 # So the gate locates each hit instead (tools/check/cmovcheck.py): the linker map
 # says which module a symbol came from, and only a hit inside an object file
 # THIS BUILD COMPILED is something `-5` governs. They are printed every run
 # rather than summed into a number nobody can check -- which is the point,
 # because the list moves for reasons that have nothing to do with the flag.
-# This used to read "the current seven are one inside uuid.lib's
-# _GUID_FONTBOLD and six in clib3r.lib's __DefaultExceptionHandler_ padding".
-# Then stage 2 stopped linking uuid.lib's 31,744 bytes of unused GUIDs and the
-# data after it slid: as of 2026-10-11 gaston has no hits at all and gremote
-# has one, in miniz.o's tdefl_compressor_alloc_ data. Read the printed list,
+# Today gaston has no hits and gremote has one, in miniz.o's
+# tdefl_compressor_alloc_ data. Read the printed list,
 # not a count, and expect it to change whenever the image does.
 PYTHON ?= python3
 
@@ -1117,9 +1101,8 @@ check: check-sources check-gaston check-gremote check-gupdate \
 # THE REASON THIS NUMBER WAS KEPT TIGHT STILL HOLDS, and raising it does not
 # retire it: gremote runs BESIDE the client being measured, so its footprint
 # is inside every number this project has ever taken of the client on real
-# hardware, and those numbers were taken with a 250KB gremote. The user's
-# call was "just raise it, we'll have a separate round of optimizations" --
-# that round is BACKLOG 29, which lists what to look at and in what order.
+# hardware, and those numbers were taken with a 250KB gremote. The raise
+# was taken first, with a size-reduction pass to follow.
 #
 # Worth knowing what this number is and is not. It is the sum of the PE
 # image's sections: the memory Windows commits when it loads the file, on a
@@ -1129,13 +1112,12 @@ check: check-sources check-gaston check-gremote check-gupdate \
 # footprint is inside every number this project has ever taken of the client
 # on real hardware.
 check-gremote: CHECK_OWNED = $(GREMOTE_OBJS)
-# 372,000 -> 263,593 on 2026-10-11, the first reduction here too, and the
-# answer to BACKLOG 29 -- the entry opened at the moment of the raise so the
-# number would not be mistaken for an endorsement of it. gremote measured
-# 365,497 before the stage and 259,497 after, 29% off, none of it from the ui
-# lane the entry was written about. Cap is measured plus one page.
+# 372,000 -> 263,593 on 2026-10-11, the first reduction here too: the
+# size-reduction pass the raise above was waiting on. gremote measured
+# 365,497 before it and 259,497 after, 29% off, none of it from the ui
+# lane. Cap is measured plus one page.
 #
-# 263,593 -> 270,249 on 2026-10-14, for stage 4b's indicator. Measured
+# 263,593 -> 270,249 on 2026-10-14, for the "agent is driving" indicator. Measured
 # 266,153; cap is that plus one page. Attributed against 260,521:
 #
 #   +4,608  AUTO, the same nine blocks as the client's -- it is the same
@@ -1147,10 +1129,10 @@ check-gremote: CHECK_OWNED = $(GREMOTE_OBJS)
 #     +512  .reloc.
 #       +0  DGROUP: absorbed by padding, as on the client.
 #
-# BACKLOG 29 is the entry that argues this number down rather than up, and
-# it is answered here rather than quietly: this is the first raise since
-# the 29% reduction, it is 2.5%, and it buys the only thing on that box
-# that tells the person in front of it what is happening to their desktop.
+# The aim is to argue this number down rather than up. This is the first
+# raise since the 29% reduction, it is 2.5%, and it buys the only thing on
+# that box that tells the person in front of it what is happening to their
+# desktop.
 check-gremote: CHECK_CAP   = 270249
 # gupdate's budget. It links libcore and nothing else, and it runs for a
 # few seconds beside a gremote that is on its way out -- so this is a cap on
@@ -1175,14 +1157,14 @@ check-fscheck: CHECK_CAP   = 200000
 # spending against: libview plus libcore plus the C runtime. What it is
 # really for is the OTHER four gates in check-% -- imports, CMOV, static
 # constructors and stack frames -- which is the only way the renderer's own
-# code is audited before C2 links it into the client.
+# code is audited apart from the client.
 check-rendercheck: CHECK_CAP = 200000
 check-autocheck: CHECK_OWNED = $(AUTOCHECK_OBJS)
 # 200,000 -> 212,000 (2026-10-02): the step runner's cases link the runner
 # and libautomation's new input primitives -- 203,633 measured. A test
 # harness that never ships; the cap is here so it notices growth, not to
 # hold it to the client's budget.
-# 212,000 -> 220,000 (2026-10-10): `--health`, the epilogue BACKLOG 15 asks
+# 212,000 -> 220,000 (2026-10-10): `--health`, the epilogue that asks
 # for -- a window, a keystroke read back through the control, and a write.
 # 211,816 measured, which left 184 bytes: under the cap, and a cap with 184
 # bytes behind it is a tripwire for whoever writes the next line rather than
@@ -1190,11 +1172,11 @@ check-autocheck: CHECK_OWNED = $(AUTOCHECK_OBJS)
 # fourth question, since the thing it is watching for is a jump, not a
 # kilobyte.
 # LEFT AT 220,000 while gaston's and gremote's came down, which is a
-# deliberate inconsistency. This was raised 212,000 -> 220,000 on 2026-10-10
+# deliberate inconsistency. It was raised 212,000 -> 220,000 on 2026-10-10
 # with a stated argument -- "a cap with 184 bytes behind it is a tripwire for
 # whoever writes the next line rather than a budget ... the thing it is
 # watching for is a jump, not a kilobyte" -- and reversing that one day later
-# would contradict it rather than answer it. Stage 2 took it to 166,248, so
+# would contradict it rather than answer it. The size pass took it to 166,248, so
 # the margin is now 54 KB of exactly the room that argument asked for.
 # check-fscheck (106,996 of 200,000) and check-gupdate (51,984 of 64,000) are
 # loose for the same reason and are also left: these three are test and helper
@@ -1228,9 +1210,8 @@ check-sources:
 	@# and the compilers here quietly drop the backslash rather than warn.
 	@# In a path format that is not a typo, it is a MISSING SEPARATOR:
 	@# "%s\%s" built <dir><name> with nothing between them, so a glob
-	@# matched no file and a sweep silently did nothing. Found on the guest,
-	@# 2026-10-13, after lint, test-fast, wine-smoke and two review rounds
-	@# had all passed it -- there is nothing to see unless the code runs on
+	@# matched no file and a sweep silently did nothing. Lint and the
+	@# Wine suites pass it; there is nothing to see unless the code runs on
 	@# a real path.
 	@#
 	@# It comes from writing C through a script: "\\" in the generator is
@@ -1252,17 +1233,15 @@ check-sources:
 check-%: $(BUILD)/%.exe
 	@echo "=== identity ==="; file $(BUILD)/$*.exe
 	@echo "=== imports (DLL allow-list, NT-only deny-list, W-suffix, PE 4.0) ==="
-	@# THIS STEP CAN FAIL, which the three shell pipelines it replaces could
-	@# not. They printed the DLL list, printed the W-suffix imports and
-	@# printed the OS/subsystem version -- all three exit 0 whatever they
-	@# find, so CLAUDE.md's "make check audits imports" was a human reading
-	@# scrollback, and under `make all` or in CI a regression went green.
+	@# This step can fail (a plain pipeline of grep and objdump exits 0
+	@# whatever it finds, so a regression would go green under `make all`
+	@# or in CI).
 	@#
-	@# The W-suffix grep also aimed at the wrong class. MoveFileExA is ANSI,
+	@# It checks more than the W suffix. MoveFileExA is ANSI,
 	@# has no W suffix, lives in KERNEL32 and does not exist on 9x --
 	@# win/fs/writer.h says in a comment that somebody will want to call it
-	@# to make the commit atomic. That edit used to pass every gate here and
-	@# then die at load on the guest with no log. See audit 01.29.
+	@# to make the commit atomic. Without this check such an edit passes
+	@# every other gate and dies at load on the guest with no log.
 	@$(PYTHON) $(TOP)/tools/check/imports.py $(BUILD)/$*.exe
 	@echo "=== CMOV (a Pentium MMX has none; 686+ only) ==="
 	@# Located, not counted -- see tools/check/cmovcheck.py for why the baseline

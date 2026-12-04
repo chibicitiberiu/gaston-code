@@ -4,23 +4,19 @@
 build/
 tmp/
 
-# Working notes: the stage plans, the audits, PROGRESS, BACKLOG and
-# ROADMAP. Kept on disk because CLAUDE.md works from them; not
-# published, because they are how the project got here rather than how
-# it works.
+# Private working notes. Not published.
 notes/
 
-# setuptools metadata, written beside pyproject.toml rather than in build/
-# because a PEP 517 backend puts it where the project is. The rule above is
-# still the rule; this is the safety net it asks for.
+# setuptools metadata, which a PEP 517 backend writes beside pyproject.toml.
 *.egg-info/
 
-# Wine prefix: 221MB, disposable, recreated by `make wine`.
-spike/.wineprefix/
+# Wine prefix: about 220MB, disposable. The test suite creates one under
+# $XDG_DATA_HOME (tests/python/conftest.py, PREFIX); this is for a prefix
+# made inside the checkout.
 .wineprefix/
 
 # Build output, wherever it escapes to. Open Watcom drops .err listings beside
-# the SOURCE unless -fr= says otherwise, which is how win/ collected two.
+# the SOURCE unless -fr= says otherwise.
 *.exe
 *.o
 *.obj
@@ -28,15 +24,12 @@ spike/.wineprefix/
 *.map
 *.err
 
-# Timestamped backups. Git is the backup -- every one of the 21 that
-# accumulated here had its source in history, including two whose source file
-# had been deleted entirely.
+# Timestamped backups. Git is the backup.
 *.bak.*
 *.bak[0-9].*
 *.pre-*
-# Taken before rebuilding a generated artefact -- vm/tools.iso and friends.
-# The ISO is itself generated and ignored, so its snapshot has no business
-# in history either.
+# Snapshots taken before rebuilding a generated artefact (vm/tools.iso and
+# friends); the artefact is ignored, so its snapshot is too.
 *.bak-*
 
 # Python
@@ -72,42 +65,37 @@ vm/watch/
 vm/tools-stage/
 vm/*.partial.*
 
-# NOT ignored, deliberately: win/gaston.ini is the template config, and
-# the guest's own runtime copy now lands beside its exe in build/win/, which
-# is ignored by the first rule in this file.
+# NOT ignored, deliberately: win/gaston.ini is the template config; the
+# guest's runtime copy lands beside its exe in build/win/, already ignored.
 
 # Running the client (or a check, under its own name) from the repo root drops
-# its log here. The binaries are right to log -- that is what they are for --
-# but the log is scratch, not source. /retroclaude.log is from before the
-# rename, and still sits in older checkouts.
+# its log here. The log is scratch, not source. /retroclaude.log is the
+# client's former name, still present in older checkouts.
 /gaston.log
 /retroclaude.log
 *.log
 # And the SHOUTED form. gitignore is case-sensitive on Linux, so `*.log`
-# never matched PROBE.LOG -- which is the 8.3 name the guest binaries write
-# and the name it lands under when one is run from the repo root under
-# Wine. It was swept into a commit by a `git add -A` before anybody noticed.
+# does not match PROBE.LOG, the 8.3 name the guest binaries write when run
+# from the repo root under Wine.
 *.LOG
 # The previous run, which rc_log_open renames the log to before it truncates
-# it (win/core/log.cpp). Same reasoning as the line above and the same two
-# spellings: the guest writes GREMOTE.PRV, a check run from the repo root
-# writes netcheck.prv.
+# it (win/core/log.cpp). Same two spellings: the guest writes GREMOTE.PRV, a
+# check run from the repo root writes netcheck.prv.
 *.prv
 *.PRV
 
-# Claude Code transcript dumps. Large, and they are a record of a
-# conversation rather than of this project.
+# Claude Code transcript dumps.
 /????-??-??-*-local-command-*.txt
 
-# rpccheck.c's busy-JOB marker. Deleted at both ends of the run it takes part
-# in; this is only for the crash that skips the second delete.
+# rpccheck.c's busy-JOB marker. Deleted at both ends of the run; this covers
+# a crash that skips the second delete.
 /rpccheck_marker.txt
 .claude/
 
 # Watcom ISO staging, like tools-stage: 90MB of unpacked third-party
 # toolchain that the script rebuilds from the installer in seconds.
 vm/*-stage/
-# A per-box gremote.ini: tools/gen/mktools-iso.sh:129 copies this over the
+# A per-box gremote.ini: tools/gen/mktools-iso.sh copies this over the
 # permissive heredoc default if it exists, which is how a real machine on a
 # real LAN gets its own secret and its own allow=. Ignored so that secret
 # never reaches the history. vm/gaston.ini IS tracked, and carries only the

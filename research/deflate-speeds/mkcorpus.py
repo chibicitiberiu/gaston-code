@@ -140,7 +140,7 @@ def main() -> int:
     # numbers with different CRCs beside them are two different experiments,
     # and nothing has to remember which documents moved in between.
     print(f"mkcorpus: crc32 {zlib.crc32(data) & 0xFFFFFFFF:08x}")
-    # MEASURED 2026-10-15: 234,481 bytes at 2.76:1, with the eleven sources
+    # MEASURED: 234,481 bytes at 2.76:1, with the eleven sources
     # above. That is higher than the 2.16:1 probe.c's comment cites, and the
     # reason is this project's prose: three of the eleven files are documents
     # that repeat their own vocabulary heavily. It is left at 2.76 rather than

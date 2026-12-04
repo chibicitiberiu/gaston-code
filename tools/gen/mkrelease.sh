@@ -100,10 +100,8 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
 
   # THE SIZE GATE IS PART OF THE RELEASE, not a separate opinion about it.
   # Every one of these six images has a committed-at-load budget measured on
-  # a 32 MB machine, and gaston's slack is under 1% (510,217 of 513,273 on
-  # 2026-10-24). A different Open Watcom build -- which CI will have, since
-  # no dated release matches this tree's local toolchain byte for byte --
-  # can cross that line, and a release that quietly shipped an image too big
+  # a 32 MB machine, and gaston's slack is under 1%. A different Open Watcom
+  # build can cross that line, and a release that quietly shipped an image too big
   # for the machine it is for would be the worst possible way to find out.
   #
   # `check` also runs the NT-only import audit. A single NT-only static

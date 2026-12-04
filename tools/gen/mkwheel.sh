@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
 # mkwheel.sh -- the bridge, as one wheel that runs anywhere.
 #
-# WHAT REPLACED WHAT. This used to be three scripts: a Linux AppImage, a
-# Windows zip carrying its own CPython, and a container image. All three
-# existed because claude-agent-sdk's platform wheels bundle Claude Code
-# itself -- 219 MB of the SDK's 220 -- so "install the bridge" meant moving
-# a quarter of a gigabyte and the only question was which container to move
-# it in.
-#
-# The SDK's sdist carries no binary. Installed from source it falls through
-# to the CLI the user already has, which makes the bridge 477 KB of pure
-# Python and makes one `py3-none-any` wheel cover Linux, macOS and Windows
-# -- more ground than the three artefacts covered between them, since macOS
-# never had one at all. The cost is a prerequisite, and docs/GUIDE.md is
-# where that is explained.
+# WHY ONE PURE-PYTHON WHEEL. claude-agent-sdk's platform wheels bundle
+# Claude Code itself -- 219 MB of the SDK's 220. The SDK's sdist carries no
+# binary: installed from source it falls through to the CLI the user already
+# has, which makes the bridge 477 KB of pure Python and lets one
+# `py3-none-any` wheel cover Linux, macOS and Windows. The cost is a
+# prerequisite, and docs/GUIDE.md is where that is explained.
 #
 # `python -m build` WITH NO `--wheel`, AND THAT IS THE WHOLE POINT OF THE
 # LINE. `--wheel` builds in place and does not clear `build/lib`, so a file

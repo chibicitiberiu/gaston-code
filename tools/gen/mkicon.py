@@ -193,11 +193,9 @@ def art16():
 #: 16x16 only -- the status bar asks for SM_CXSMICON and nothing else ever
 #: shows these.
 #:
-#: THE LIGHT USED TO BE TWO PIXELS, and this file said so approvingly: "Two
-#: pixels of LED, the only saturated colour in the glyph." On an LCD that
-#: reads. On the Pentium 200's CRT it does not -- reported from the keyboard
-#: 2026-10-23, "i really can't see its color on the CRT" -- and the reason is
-#: physical rather than a matter of taste. A shadow-mask CRT carries most of a
+#: THE LIGHT IS NOT TWO PIXELS. Two pixels of LED reads on an LCD but not on
+#: the Pentium 200's CRT, and the reason is physical rather than a matter of
+#: taste. A shadow-mask CRT carries most of a
 #: pixel of convergence error at 800x600 and its phosphors bloom into their
 #: neighbours, so two lit pixels ringed by white wash toward white. Hue is the
 #: first thing to go and the last thing to rely on.

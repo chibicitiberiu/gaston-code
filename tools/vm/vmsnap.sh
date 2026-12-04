@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # vmsnap.sh -- a known-good copy of the guest disk, and the way back to it.
 #
-# BACKLOG.md 15 asks for "a known-good rollback in the loop" before a run that
-# puts our code inside other programs. Until now that was eight hand-made
-# `cp` files in vm/ with no script behind them, which is a habit rather than a
-# mechanism: the one run nobody copied first is the one that needs it.
+# A known-good rollback belongs in the loop before a run that puts our code
+# inside other programs. A hand-made `cp` is a habit rather than a mechanism:
+# the one run nobody copied first is the one that needs it.
 #
 # A FILE COPY, NOT A LIBVIRT SNAPSHOT, and that is forced rather than chosen.
 # `virsh snapshot-create-as` wants every disk in a format that can hold one,

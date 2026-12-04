@@ -8,8 +8,7 @@ pytest-asyncio==1.4.0
 ruff==0.16.9
 
 # The release scripts. `build` is what tools/gen/mkwheel.sh calls and
-# `markdown` is what tools/gen/mkguide.py renders with -- both were in this
-# box's .venv and in neither lock, so a runner copying the install line
-# would have died on `No module named build`.
+# `markdown` is what tools/gen/mkguide.py renders with. Neither is a bridge
+# runtime dependency, so they are listed here and not in requirements.in.
 build==1.3.0
 markdown==3.10

@@ -3,11 +3,11 @@
 #
 # Reads QEMU's device model rather than anything inside the guest, so it keeps
 # working when the guest is wedged -- which is when it matters most. This is
-# the same mechanism the plan relies on for detecting a hung guest or a BSOD.
+# the same mechanism used for detecting a hung guest or a BSOD.
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../vmlib.sh"
-# Scratch goes under tmp/, which is gitignored wholesale. It used to land in
-# vm/, beside the disk images, which made "what in here matters" unanswerable.
+# Scratch goes under tmp/, which is gitignored wholesale, and not in vm/
+# beside the disk images.
 OUT="${OUT:-tmp/watch}"
 EVERY="${EVERY:-20}"
 N="${N:-900}"

@@ -9,14 +9,11 @@ include $(TOP)/make/ow.mk
 #   tmp/     scratch from the scripts that drive the VM -- screenshots, pids,
 #            OCR intermediates.
 #
-# Before this, all of it lived beside the source: `ls win/` showed fourteen
-# .o files, six .exe files, a .map, two stray .err listings and an orphaned
-# transcript.o whose source had been deleted. `rm -rf build tmp` is now a
-# complete clean with nothing left behind.
+# `rm -rf build tmp` is a complete clean with nothing left behind.
 BUILD_DIRS = build tmp
 
-# `help` is the first rule in this file, so without this it is also the
-# default goal -- `make` printed the help and built nothing.
+# `help` is the first rule in this file, so without this it would also be
+# the default goal.
 .DEFAULT_GOAL := all
 
 .PHONY: all guest guest-checks check wine-smoke lint pylint-py test test-fast test-py gates release clean help
@@ -38,13 +35,7 @@ all: guest
 guest:
 	@$(MAKE) -C win all
 
-# The audit that matters, against the binary that ships.
-#
-# This used to be `$(MAKE) -C spike check`, which audited spike/hello98.exe --
-# a Phase-0 hello-world kept as a toolchain reference. So the top-level gate
-# passed on a program with none of our code in it, and the real audit was only
-# ever reachable as `make -C win check`. The spike has been deleted; this is
-# what it was standing in front of.
+# The audit that matters, against the binaries that ship.
 check:
 	@$(MAKE) -C win check
 
@@ -53,7 +44,7 @@ check:
 # implementations of the classifier, the INI round-trip, the frame codec,
 # sync transfer handlers and caps enums still agree.
 #
-# Boundaries and verification scope (Audit 04.3 & 04.11):
+# Boundaries and verification scope:
 # - Code proof vs platform proof: Wine proves the C algorithmic logic and
 #   cross-language data agreements; it does NOT prove FAT32 filesystem
 #   semantics, MAX_PATH kernel clamping, or modal dialog behaviour on real
@@ -67,37 +58,22 @@ check:
 #
 # Wine proves the code and never the platform; the real gate is the guest.
 #
-# Selected by MARK, not by a list of filenames, because the list was wrong: it
-# named eight files and there were ten, so test_guest_workcopy.py and
-# test_tooldet_agreement.py were in no gate at all -- `make test` ran them
-# among two thousand others and nothing else did. A list maintained by hand
-# beside a directory that grows is the same silent gap the conftest docstring
-# was written about, one level up.
+# Selected by MARK, not by a list of filenames: a hand-kept list beside a
+# directory that grows silently leaves suites out of the gate.
 wine-smoke: guest-checks
 	@$(PY) -m pytest tests/python -m guest -q
 
 # The binaries that run the SHIPPING guest C under Wine. `make test` builds
-# them first, because the alternative is what happened during the audit: a
-# `make clean` left them missing, 72 cross-language checks skipped in silence,
-# and the run reported "2031 passed" as though nothing were wrong. Those
+# them first: after a `make clean` they would be missing, the cross-language
+# checks would skip in silence and the run would report all passed. Those
 # checks are the only thing proving the guest's classifier and the bridge's
-# still agree, and a disagreement there is permanent rather than noisy.
+# still agree.
 #
-# netcheck and probe joined this list once test_guest_net.py and
-# test_guest_probe.py existed to drive them (03.53) -- before that they built
-# clean and nothing ran them, which is the same silent gap this list exists
-# to close. capscheck joined once test_guest_caps.py existed to diff its
-# output against bridge/files/caps.py (03.12).
-# workcheck and toolcheck were missing here for the same reason they were
-# missing from wine-smoke. They built anyway, because `make -C win all` builds
-# everything -- so after a `make clean; make test` their two suites would hit
-# guest_exe's loud failure, which is the good outcome of a bad list.
-# rendercheck was missing for the whole of stage 3, which SHIPPED the renderer
-# this list is supposed to prove: it is in win/Makefile's `all` and has its own
-# target, so it built on any machine that had run `make -C win all` and the 69
-# tests in test_guest_render.py and test_render_equivalence.py passed every
-# time. After `make clean` they would all have failed at once. The list is
-# hand-maintained and that is the whole hazard; there is no gate on the gate.
+# Each check binary needs its own entry here, next to the pytest suite that
+# drives it (test_guest_net.py for netcheck, test_guest_caps.py for capscheck,
+# test_guest_render.py and test_render_equivalence.py for rendercheck, and so
+# on). The list is hand-maintained and nothing gates it, so add to it when a
+# new check binary gains a suite.
 guest-checks:
 	@$(MAKE) -C win gaston gremote gupdate synccheck inicheck idcheck inifilecheck appcheck windowcheck wirecheck execcheck uicheck cppcheck rpccheck framecheck netcheck autocheck \
 	                probe capscheck workcheck toolcheck fscheck rendercheck
@@ -109,15 +85,11 @@ guest-checks:
 # could regain a RichEdit control (an input box, a dialog) and the trap would
 # be live again the same day.
 #
-# Not in `help`, and not part of any gate. See docs/audit/ for the list of
-# checks that should exist instead.
+# Not in `help`, and not part of any gate.
 #
-# The extension list is load-bearing and was WRONG for half a day. The guest
-# became C++ on 2026-09-18 and this grep still said `--include='*.c'` only, so
-# the sentence above -- that the trap goes live again the same day a RichEdit
-# control comes back -- had quietly stopped being true for every file in the
-# tree. A check whose own comment overstates it is worse than no check. Any
-# grep-based gate added here must list *.cpp.
+# The extension list is load-bearing: the guest is C++, so a grep gate that
+# names only `*.c` silently skips most of the tree. Any grep-based gate added
+# here must list *.cpp.
 RE3_ONLY = EM_SETTEXTEX EM_GETTEXTEX EM_GETTEXTLENGTHEX \
            EM_SETTABSTOPS EM_SETMARGINS
 # --- Python: lint + types ---------------------------------------------------
@@ -160,11 +132,9 @@ test: guest-checks
 	  $(PY) -m pytest tests/python -q; \
 	else echo "test: no tests yet"; fi
 
-# The inner loop. Ten suites run the guest's C under Wine; they are 144 tests
-# of 2746 and ~156s of ~172s, so deselecting them turns a three-minute wait
-# into fifteen seconds. Not a gate -- `make test` is -- but the difference
-# between running the tests after every edit and running them after every
-# third one.
+# The inner loop. The suites that run the guest's C under Wine are a small
+# share of the tests and most of the time, so deselecting them turns a
+# three-minute wait into about fifteen seconds. Not a gate; `make test` is.
 # Ensures gaston.exe is present so test_import_gate.py runs in full on clean checkouts
 guest-gaston:
 	@$(MAKE) -C win gaston
@@ -186,11 +156,9 @@ gates: check test lint
 # THE FIVE ASSETS, IN ORDER, WITH ONE SUMS FILE OVER ALL OF THEM.
 #
 # They come from four scripts that write into one directory, and the
-# checksums have to cover everything or they are worse than nothing --
-# a SHA256SUMS listing four of five assets looks complete. mkrelease.sh
-# used to write one over `*.zip`, which after the wheel joined the release
-# would have hashed the guide and missed the wheel entirely, because .whl
-# is not *.zip. So no script writes it any more and this does, last.
+# checksums have to cover everything or they are worse than nothing: a
+# SHA256SUMS over `*.zip` would miss the wheels. So no script writes it and
+# this does, last.
 #
 # NOT REPRODUCIBLE, and that is recorded rather than implied: `zip -X`
 # drops extra fields but the central directory keeps the DOS date and
@@ -200,9 +168,8 @@ gates: check test lint
 # release, not that two people can produce it byte for byte.
 #
 # A FRESH build/release every time. None of the four scripts owns the
-# directory, so nothing cleared it: after 0.4.4 was built over 0.4.3 the
-# 0.4.3 files were still there, SHA256SUMS covered all ten, and the last
-# line still said "five assets". The previous set is moved aside under a
+# directory, so without this an older release's files would stay in it and be
+# hashed with the new ones. The previous set is moved aside under a
 # timestamp, never deleted; `make clean` takes them with the rest of build/.
 release:
 	@if [ -d build/release ]; then \

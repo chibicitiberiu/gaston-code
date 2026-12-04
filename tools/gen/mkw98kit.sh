@@ -17,7 +17,7 @@ STAGE="$HERE/build/w98kit"
 OUT="$HERE/build/gaston-w98-tests.zip"
 
 # Where the kit is written for carrying, if anywhere: a mounted USB volume,
-# e.g. --dest /run/media/$USER/USBSTICK. The zip is still built either way --
+# e.g. --dest /media/$USER/USBSTICK. The zip is still built either way --
 # it is the transport for a copy that travels as a file rather than on a disk.
 DEST="${GASTON_KIT_DEST:-}"
 while [ $# -gt 0 ]; do
@@ -31,12 +31,12 @@ done
 PROBE="$HERE/build/win/probe.exe"
 DLL="$HERE/build/win/HOOKDLL.DLL"
 AUTO="$HERE/build/win/autocheck.exe"
-# GREMOTE joins the kit (2026-10-10). The P200 has no CD, so the kit is
+# GREMOTE is in the kit. The P200 has no CD, so the kit is
 # hand-carried -- so the program that would let it be driven afterwards has to
 # be on the same trip, or the first visit is a build and the second is the
 # measurement.
 #
-# THE CHANNEL IS A USB STICK AS WELL AS A FLOPPY (2026-10-23). The box reads
+# THE CHANNEL IS A USB STICK AS WELL AS A FLOPPY. The box reads
 # one, which retires the 1.44MB ceiling as a hard limit: see --dest below. The
 # 8.3 names are still the rule and now earn their keep twice over -- a FAT32
 # volume written from Linux stores a pure uppercase 8.3 name as a short entry
@@ -45,7 +45,7 @@ AUTO="$HERE/build/win/autocheck.exe"
 # rather than being written again here: one heredoc for both kits, because
 # two copies of a config file drift and the drift is silent.
 GREMOTE="$HERE/build/win/gremote.exe"
-# GUPDATE joins the kit (2026-10-15, stage 5). Without it the box can be
+# GUPDATE is in the kit. Without it the box can be
 # reached but never UPDATED: win/remote/control.cpp refuses UPDATE unless the
 # updater sits beside the running image, and there is no remote QUIT to fall
 # back on (docs/REMOTE.md, "There is no remote QUIT"). So the first build that
@@ -54,7 +54,7 @@ GREMOTE="$HERE/build/win/gremote.exe"
 # bind bullet has no instrument without it either.
 GUPDATE="$HERE/build/win/gupdate.exe"
 # FOCUSPROBE answers REMOTE.md's SPI_SETFOREGROUNDLOCKTIMEOUT question, which
-# BACKLOG 9 keeps open until a real machine agrees. It prints to the console by
+# stays open until a real machine agrees. It prints to the console by
 # its own design, so it is run through a redirect and the file fetched back.
 FOCUSPROBE="$HERE/build/win/focusprobe.exe"
 # Built beside probe.exe by `make -C win probe`; see the copy below.
@@ -249,7 +249,7 @@ fi
 # at all, so the first file that pushed it over would have been found by
 # somebody standing at a DOS prompt with a disk that would not take it.
 #
-# WITH --dest THE CEILING IS THE DESTINATION'S (2026-10-23). The P200 reads a
+# WITH --dest THE CEILING IS THE DESTINATION'S. The P200 reads a
 # USB stick, which has four orders of magnitude more room than a floppy, and a
 # kit that is 60% of a floppy is 0.003% of the stick. So the floppy figure is
 # still printed -- it is the fallback channel and worth knowing -- but it only

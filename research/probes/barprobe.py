@@ -100,12 +100,12 @@ def main() -> int:
         return 2
     print(f"guest connected, mem_kb={hello.headers.get('mem_kb')}")
 
-    # No DOC: stage 3 C4 deleted the frame (see viewprobe).
+    # No DOC frame: the client composes its own document (see viewprobe).
     conn.sendall(PR.ready("barprobe", "none").encode())
     conn.sendall(Frame("OPTIONSEND", {}).encode())
     # RECORDS, not markup. The probe sent rendered HTML through the bridge's
-    # emitter until stage 3b deleted it; the client renders now, which is
-    # what the probe is there to look at.
+    # emitter; the client renders now, which is what the probe is there to look
+    # at.
     conn.sendall(PR.text_frame(
         "append", ENC_RAW,
         B.encode(H.notice("barprobe: driving the bar states"))).encode())

@@ -3,8 +3,8 @@ targets? Lists one control's items (UITREE acc=1) for each kind -- the desktop
 icons, an Explorer file list, its folder tree, its toolbars -- and moves the
 pointer to one item by name through `input`.
 
-    python3 -u research/probes/itemsprobe.py --host 10.0.0.45 --port 7893 \\
-        --remote 10.0.0.125:<secret>
+    python3 -u research/probes/itemsprobe.py --host 192.168.1.10 --port 7893 \\
+        --remote 192.168.1.50:<secret>
 
 Start it INSTEAD OF the bridge, then launch the client. It opens one
 Explorer window on C:\\GTEST -- not C:\\WINDOWS, which 98 shows as a

@@ -7,7 +7,7 @@ view has never been exercised on the Windows 98 box by anything but a live
 bridge with an API key -- which means the view is the one layer whose
 verification depended on a paid round trip and an agent being in a good mood.
 
-That mattered on 2026-09-18, when htmlview stopped being a handle plus
+That mattered when htmlview stopped being a handle plus
 nineteen free functions and became a class: a pimpl, ComPtr/Bstr guards over
 every COM reference, and a vtable built by a C++ front end that will not take
 the (void *) casts C accepted. All of that either works against MSHTML or does
@@ -97,7 +97,7 @@ def send_export(send, records):
 def replay_fence(send, conn, a) -> int:
     """Stream a long fenced block the way a real answer arrives.
 
-    The point is the LIVE path, which is where stage 3's cost lands: the
+    The point is the LIVE path, which is where the client-side rendering cost lands: the
     bridge re-sends the WHOLE open block on every flush (capped at
     HtmlStream.LIVE_CAP), so the guest re-renders and re-writes `#l` ten times
     a second for the length of an answer. Moving rendering onto a 1998 CPU
@@ -108,7 +108,7 @@ def replay_fence(send, conn, a) -> int:
     Everything goes through the REAL BlockStream and the REAL GuestLink:
     `_tail`'s elision, the fence's cross-feed state and the deflate
     decision. A hand-built corpus pushed through bare text_frame measures a
-    different shape than production, and before stage 3 C2 it also crashed
+    different shape than production, and an earlier version of it also crashed
     -- the sealing APPEND of a 60KB fence was 65,821 bytes of markup
     against a 65,536 cap, which is how that was found. A record of the same
     block is smaller, because the markup is no longer in it; what bounds it
@@ -136,7 +136,7 @@ def replay_fence(send, conn, a) -> int:
     # A PAGE THAT IS ALREADY LONG WHEN THE LIVE BLOCK STARTS.
     #
     # --replay-fence sizes the open block; it says nothing about what is
-    # ALREADY on the page under it, and that is what BACKLOG 31's repaint
+    # ALREADY on the page under it, and that is what the repaint
     # question is actually about: "client-side rendering would move repaint
     # work onto a 1998 CPU -- a repaint-budget question and therefore a P200
     # question". A live update re-renders the open block against a document
@@ -226,7 +226,7 @@ def replay_fence(send, conn, a) -> int:
           f"{time.time() - t0:.1f}s")
     print("\nNow read the guest's log for the `live:` line -- one per turn, "
           "with n, bytes, dom_us and render_us. render_us is 0 until the "
-          "renderer lands (stage 3 C2), which is the before number.")
+          "renderer runs, which is the before number.")
 
     conn.settimeout(a.hold)
     try:
@@ -254,7 +254,7 @@ def main() -> int:
                     help="seal KB of paragraphs onto the page BEFORE the live "
                          "fence starts, unpaced. --replay-fence sizes the open "
                          "block; this sizes what is already under it, which is "
-                         "what BACKLOG 31's repaint budget is about. Pair them "
+                         "what the repaint budget is about. Pair them "
                          "and vary this to see whether a live re-render gets "
                          "dearer as the page grows")
     ap.add_argument("--cadence", type=float, default=0.1, metavar="S",
@@ -295,7 +295,7 @@ def main() -> int:
     # anything appended before the document arrives and flushes on poll(), so
     # getting this order wrong would still LOOK right -- which is exactly the
     # kind of thing that should be exercised rather than reasoned about.
-    # No DOC: stage 3 C4 deleted the frame. The client composes its own
+    # No DOC frame. The client composes its own
     # document from win/resources/view.css before it connects, so there is
     # nothing for a bridge -- or a stub -- to send it.
     send(PR.ready("viewprobe", "none"))
@@ -304,9 +304,8 @@ def main() -> int:
     if a.replay_fence:
         return replay_fence(send, conn, a)
 
-    # One of each thing the view can be told, as RECORDS. Until stage 3 C2
-    # these were finished markup and the guest handed the bytes to MSHTML;
-    # now the guest renders them, which makes this probe the only thing
+    # One of each thing the view can be told, as RECORDS. The guest renders
+    # them from records, which makes this probe the only thing
     # that looks at the result with human eyes. The bridge's own tests
     # compare the two renderers to each other and cannot see a class that
     # is spelled right and styled wrong.
@@ -321,8 +320,8 @@ def main() -> int:
         ("tool result clipped", B.tool_result("x" * 3000)),
         # No link case: there is no [text](url) run. `_INLINE` has three
         # groups -- code, bold, em -- and the inline parser returns that
-        # substring unchanged. This read as a link test until 2026-10-12
-        # and was silently passing on the escaping instead.
+        # substring unchanged. This once read as a link test and was
+        # silently passing on the escaping instead.
         ("inline runs", B.para("**bold**, _em_, `code`, nested "
                                "**bold with `code` inside**, and "
                                "<escaping> & \"quotes\" to check")),

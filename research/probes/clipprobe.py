@@ -97,7 +97,7 @@ with Remote(P, SECRET, port=_a.port) as r:
     # 3. And a read sees what that program copied. NOT [Ctrl+A]: on Win98's
     #    Notepad it selects nothing, and copying an empty selection leaves
     #    the clipboard alone while reporting success -- which reads from here
-    #    exactly like a broken copy. Measured 2026-10-10.
+    #    exactly like a broken copy.
     typed = "copied by notepad itself"
     r.clipboard("--- marker ---")
     time.sleep(0.5)

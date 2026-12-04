@@ -3,8 +3,8 @@
 # WHAT THIS FILE IS AND IS NOT. Every piece of packaging logic lives in a
 # script that runs on a developer's machine -- tools/gen/mkrelease.sh,
 # mkwheel.sh, mkgremote.sh and mkguide.py, which `make release` runs in
-# order. This file
-# installs the toolchains, calls them, and publishes what they produced.
+# order. This file installs the toolchains, calls them, and publishes what
+# they produced.
 # When a release is wrong it is wrong in one of those scripts, where it can
 # be run again in four seconds instead of pushed and watched.
 #
@@ -17,38 +17,31 @@
 #
 # THE TWO WHEELS ARE THE TWO HOST HALVES OF TWO DIFFERENT PAIRS. The bridge
 # talks to GASTON.EXE on 7890; gremote-client talks to GREMOTE.EXE on 7401.
-# 0.4.0 shipped the second server with no client at all, which is BACKLOG 45.
 #
-# ONE WHEEL REPLACED THREE HOST ARTEFACTS -- an AppImage, a Windows zip and
-# a container image. All three existed because claude-agent-sdk's platform
-# wheels bundle Claude Code itself, so shipping the bridge meant shipping a
-# quarter of a gigabyte. Installed from the SDK's sdist it is 449 KB of
-# pure Python that runs the user's own CLI, and one py3-none-any wheel
-# covers Linux, macOS and Windows -- more ground than the three covered
-# between them, since macOS never had an artefact at all.
+# THE BRIDGE IS ONE PURE-PYTHON WHEEL. claude-agent-sdk's platform wheels
+# bundle Claude Code itself (a quarter of a gigabyte); installed from the
+# SDK's sdist the bridge is 449 KB and runs the user's own CLI, so one
+# py3-none-any wheel covers Linux, macOS and Windows.
 #
 # SHA256SUMS IS WRITTEN HERE AND NOWHERE ELSE. No build script writes one,
 # because each would cover only its own share and the merge would pick a
-# winner in silence. The one below covers all four.
+# winner in silence. The one below covers all five.
 name: release
 
 on:
   push:
     tags: ['v*']
   # So the whole thing can be exercised without cutting a release. Artefacts
-  # are uploaded, nothing is published, and no image is pushed.
+  # are uploaded and nothing is published.
   workflow_dispatch:
 
 permissions:
   contents: write          # the release job creates a GitHub release
 
 env:
-  # Open Watcom publishes a dated build monthly. Pinned, because the six
-  # image budgets in win/Makefile are measured numbers and the compiler is
-  # what produces them. Verified 2026-10-24: this build gives byte-identical
-  # images to the development toolchain (a 2026-09-14 CI build) -- gaston
-  # 495,616, gremote 262,656, gupdate 48,128, and all six committed-at-load
-  # figures unchanged.
+  # Open Watcom publishes a dated build monthly. Pinned, because the image
+  # budgets in win/Makefile are measured numbers and the compiler is what
+  # produces them. Keep it equal to ci.yml's.
   OW_TAG: 2026-10-01-Build
   WATCOM: /opt/watcom
 
@@ -83,12 +76,8 @@ jobs:
           sudo mkdir -p "$WATCOM"
           sudo tar -xf /tmp/ow.tar.xz -C "$WATCOM"
           # ASSERT ON THE BANNER, NOT THE EXIT STATUS. wcc386 with no input
-          # file prints its version and exits 1, which is correct and is
-          # fatal under `set -euo pipefail` -- so this step failed on the
-          # first run of this workflow that ever happened, immediately
-          # after printing the line that proved the toolchain works. The
-          # step only runs on a cache miss and the cache had never been
-          # populated, so it would have failed on every run until this.
+          # file prints its version and exits 1, which is fatal under
+          # `set -euo pipefail`.
           VER=$("$WATCOM/binl64/wcc386" 2>&1 | sed -n '2p' || true)
           echo "$VER"
           case "$VER" in
@@ -103,9 +92,8 @@ jobs:
       # PIP_NO_BINARY, so the gates run against the shape users get. With
       # the SDK's platform wheel installed, `_find_bundled_cli()` wins on
       # every machine the code is tested on and the bring-your-own-CLI path
-      # is never once exercised by the people changing it -- which is
-      # exactly how the bundled CLI came to be documented backwards in four
-      # files. No runner has a `claude`, so the resolver's tests use fakes.
+      # is never exercised. No runner has a `claude`, so the resolver's
+      # tests use fakes.
       - name: Install the gates' dependencies
         run: pip install -r requirements-dev.txt
         env:
@@ -115,7 +103,7 @@ jobs:
       # runs. wine-smoke is deliberately not here: it is eight minutes and a
       # Wine prefix, and what it proves -- that the C agrees with the Python
       # about the codec, the INI round-trip and the caps enums -- is not a
-      # question a tag can change. It belongs in a CI workflow on push.
+      # question a tag can change.
       - run: make lint
       - run: make test-fast
 
@@ -214,7 +202,7 @@ jobs:
           if-no-files-found: error
 
   # ------------------------------------------------------------------------
-  # One release, four artefacts, one checksum file. Tags only: a manual run
+  # One release, five artefacts, one checksum file. Tags only: a manual run
   # has already uploaded everything as workflow artefacts, which is the
   # point of being able to run it manually.
   #
@@ -237,11 +225,8 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          # No build script writes one any more. mkrelease.sh used to, over
-          # `*.zip`, which after the wheel joined the release would have
-          # hashed the guide and silently MISSED the wheel -- .whl is not
-          # *.zip. A sums file covering three of four assets is worse than
-          # none, because it looks complete.
+          # No build script writes one: a sums file over `*.zip` would miss
+          # the wheels, and a partial sums file looks complete.
           rm -f SHA256SUMS
           sha256sum ./* | sed 's|\./||' | tee SHA256SUMS
           ls -la
@@ -253,11 +238,7 @@ jobs:
       # DRAFT AS WELL AS PRERELEASE, and draft is the one that matters.
       # `prerelease` publishes immediately with a label on it; `draft`
       # holds the release unlisted until somebody has read the asset list
-      # and the generated notes. For the first run of a workflow that has
-      # never executed -- make lint and make test-fast have never run on a
-      # runner, and the Open Watcom cache key has never been populated --
-      # that is the difference between a mistake you fix and a mistake
-      # people have already downloaded.
+      # and the generated notes.
       - uses: softprops/action-gh-release@v3
         with:
           files: dist/*
@@ -265,7 +246,7 @@ jobs:
           draft: true
           prerelease: true
           body: |
-            First alpha. Read the guide before anything else.
+            Alpha. Read the guide before anything else.
 
             ## Downloads
 
@@ -274,7 +255,7 @@ jobs:
 
             **On the Windows 98 machine**
             - `gaston-${{ needs.guest.outputs.version }}-win98.zip` — the GUI client. This is the one you want.
-            - `gremote-${{ needs.guest.outputs.version }}-win98.zip` — optional, and a separate decision: it opens a port that lets another machine drive this one.
+            - `gremote-${{ needs.guest.outputs.version }}-win98.zip` — optional, and a separate decision: it opens a port that lets another machine drive this one. Its tray menu has a "Start at boot" item.
 
             **On the modern machine**
             - `gaston_code_bridge-${{ needs.guest.outputs.version }}-py3-none-any.whl` — the bridge. Linux, macOS or Windows.

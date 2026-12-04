@@ -1,15 +1,12 @@
-# Tool configuration, and -- since the release build -- a package definition.
+# Tool configuration and the bridge's package definition.
 #
-# This file used to say "tool configuration only. The bridge is run from the
-# source tree and has no build step". That was true and is still how it is
-# developed: nothing below changes `make lint`, `make test-fast` or running
-# `python -m bridge.server` out of a checkout. What it adds is the ability to
-# INSTALL the bridge, which is now the whole host-side release: one
-# py3-none-any wheel, installed with pipx or `uv tool install`, with
-# `gaston-bridge` as the console script the user runs.
+# The bridge is developed from a source checkout (`python -m bridge.server`,
+# `make lint`, `make test-fast`) and released as one py3-none-any wheel,
+# installed with pipx or `uv tool install`, with `gaston-bridge` as the
+# console script the user runs.
 #
-# The guest side is not here and never will be: it is C++98 built by Open
-# Watcom, packaged by tools/gen/mkrelease.sh.
+# The guest side is not here: it is C++98 built by Open Watcom, packaged by
+# tools/gen/mkrelease.sh.
 
 [build-system]
 requires = ["setuptools>=77"]

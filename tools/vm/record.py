@@ -19,7 +19,7 @@ phone with its shutter matched to the monitor's refresh so the rolling
 bands go away. This exists because neither needs to be bought before a
 README can have a moving picture in it.
 
-    python3 tools/vm/record.py --host 10.0.0.158 --secret-file vm/gremote.ini \\
+    python3 tools/vm/record.py --host 192.168.1.50 --secret-file vm/gremote.ini \\
         --seconds 30 --crop 120,60,760,580 --out tmp/demo.gif
 """
 

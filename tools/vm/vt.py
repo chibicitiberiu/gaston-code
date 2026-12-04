@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """vt.py -- screenshots and settling for a scratch guest, over QMP.
 
-    vt.py shot NAME            screenshot to notes/vmtest/NAME.png
+    vt.py shot NAME            screenshot to tmp/vmtest/NAME.png
     vt.py settle [SECONDS]     wait until the screen stops changing
     vt.py send TEXT...         type TEXT (as qmp.py type), then settle
 
 Point it at an instance with QMP_SOCK (scratchvm.sh env N prints it).
 
 WHY SETTLE. A 32 MB guest under emulation queues input and applies it
-late -- measured on a scratch instance 2026-12-03: an Alt+C opened its
+late -- measured on a scratch instance: an Alt+C opened its
 menu forty seconds after it was sent. A fixed sleep either wastes minutes
 or reads the screen before the input has landed, and the second one looks
 exactly like a bug in the program under test. Settling means two
@@ -29,7 +29,7 @@ import toolkit                                              # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qmp                                                  # noqa: E402
 
-OUT = toolkit.repo_path("notes", "vmtest")
+OUT = toolkit.repo_path("tmp", "vmtest")
 
 
 def _grab(q) -> bytes:

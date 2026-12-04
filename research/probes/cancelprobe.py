@@ -1,6 +1,6 @@
 """Does UICANCEL actually stop a walk and a capture, and what did it save?
 
-BACKLOG 26 asked for a number before a cancel path was built: the desktop
+A number was wanted before a cancel path was built: the desktop
 worker is single-threaded, so an enumeration nobody wants is work the NEXT
 request queues behind. The ui lane's STOP needed the flag anyway (REMOTE.md
 step 6), so this measures what reaching the walk and the capture with it is
@@ -15,15 +15,15 @@ but it does take a full-screen screenshot.
 
 TWO MODES, AND THEY MEASURE TWO DIFFERENT PROCESSES. The default above is a
 bridge stub and the thing it measures is THE CLIENT's desktop worker, which
-is what BACKLOG 26 was written about. `--remote HOST:PORT:SECRET` instead
+is what the cancel question is about. `--remote HOST:PORT:SECRET` instead
 drives GREMOTE over its own lane, which has a desktop worker of its own with
 the same single-threaded shape -- so it answers the same question about the
-same mechanism in the other program, and needs no client installed. Stage 5
-uses the remote mode on the P200 because the client does not have to be there
+same mechanism in the other program, and needs no client installed. The
+remote mode suits the P200 because the client does not have to be there
 for it, and the file it writes says which process it measured. The numbers
 from the two modes are not interchangeable.
 
-    python3 -u research/probes/cancelprobe.py --remote 10.0.0.125:7401:secret
+    python3 -u research/probes/cancelprobe.py --remote 192.168.1.50:7401:secret
 """
 from __future__ import annotations
 
@@ -169,7 +169,7 @@ def remote_main(spec: str) -> int:
               "%d bytes arrived" % (out.get("status"), out.get("took", 0.0),
                                     len(got)))
 
-    print("\nthe figure BACKLOG 26 wants is step 3 against step 1: how long")
+    print("\nthe figure to read is step 3 against step 1: how long")
     print("the next request waits when the one before it was abandoned.")
     return 1 if fails else 0
 

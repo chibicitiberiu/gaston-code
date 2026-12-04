@@ -61,8 +61,8 @@ with Remote(P, SECRET, port=_a.port) as r:
         "explorer pid %x -> %d of %d" % (pid, len(tp.nodes), len(t.nodes)))
 
     # ...which on its own cannot tell a filter that worked from one that was
-    # IGNORED, and `scope=pid` was silently returning the whole desktop until
-    # 2026-10-03 (a 9x pid has the high bit set and no signed clamp carries
+    # IGNORED, and `scope=pid` was silently returning the whole desktop once
+    # (a 9x pid has the high bit set and no signed clamp carries
     # it). gremote's own pid is the discriminator: every walk excludes this
     # process, so a filter that is applied returns nothing and a filter that
     # is dropped returns everything. A node record carries no pid of its own

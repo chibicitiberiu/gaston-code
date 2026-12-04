@@ -301,7 +301,7 @@ void walking(void)
          * count is the only thing that lets the bridge say "your own window
          * is not here on purpose"; without it an agent asked to read the
          * client's own window gets a list it is absent from and hunts for
-         * it until someone stops the loop (the VM run of 2026-09-27). */
+         * it until someone stops the loop. */
         WalkOptions o;
         o.root = top;
         o.visibleOnly = false;
@@ -578,7 +578,7 @@ void resolving(void)
      * told only "nothing matches" reads it as the window being gone: in a live
      * session `HelloGuiClass[text="Hello Application"] > Button[text="Close"]`
      * came back that way while the window was on screen and only the button did
-     * not exist -- the program had no Close button at all (2026-10-02).
+     * not exist -- the program had no Close button at all.
      *
      * The leaf is tested against every node and the ancestors only once the
      * leaf matched, so a leaf that never matched leaves the ancestors untested
@@ -1285,9 +1285,9 @@ void inputRefusals(void)
      *
      * WHY THEY EXIST. `typeText` was characters only, while the tool calling
      * it advertised arrow keys -- which are not characters. An agent asked to
-     * clear a text box sent `[Delete][Delete][Delete][Delete]Tiberiu`, got
+     * clear a text box sent `[Delete][Delete][Delete][Delete]Alice`, got
      * `John[Delete][Delete][D` in the box, and was told "Typed 39 characters"
-     * (live session, 2026-10-02). */
+     * (live session). */
     {
         char bad[48];
 
@@ -1434,8 +1434,8 @@ void inputRefusals(void)
  *
  * It ran green under Wine and on the emulator because a Linux stack is
  * committed up front. Only the real machine has the guard page that makes
- * this a rule, and BACKLOG.md section 9 already carried the postmortem for
- * the same class of fault in sync.cpp: every job buffer heap-allocates. */
+ * this a rule, as for the same class of fault in sync.cpp: every job
+ * buffer heap-allocates. */
 class CollectSink : public ByteSink
 {
 public:
@@ -2126,7 +2126,7 @@ static int wedgeChild(int seconds)
 
 /* A focus step on a window whose thread is hung refuses, promptly. It used
  * to attach this thread's input to the hung one's and could stall with it:
- * gremote's ui lane then would not stop (VM test, sync B6). */
+ * gremote's ui lane then would not stop. */
 static void focusOnHung(void)
 {
     char self[MAX_PATH];
@@ -2211,7 +2211,7 @@ static int typeInto(const char *cls, const char *text)
     char bad[48];
 
     /* NO CLICK. That is the point of the mode: naming a child control has to
-     * be enough. It was not until 2026-10-02 -- `focus()` raised the root
+     * be enough. It was not always so: `focus()` raised the root
      * window and left the keyboard focus wherever it already was, so this
      * returned INPUT_OK into an empty box, and the one live session that hit it
      * only worked because it had clicked first. */
@@ -2268,13 +2268,13 @@ static int clickSel(const char *text)
 
 /* ---- --health: is this machine still alive? ------------------------------
  *
- * BACKLOG 15. The injection gates put our code inside programs that did not
- * ask for it, and one session in 2026-09 ended with the guest spinning at a
+ * The injection gates put our code inside programs that did not
+ * ask for it, and one session ended with the guest spinning at a
  * full vCPU, taking no input, hours after a battery that passed 158 of 158.
  * A run that cannot say whether the machine survived it is not finished,
  * however green its own output is.
  *
- * Three questions, which are the three BACKLOG 15 asks for: does a keystroke
+ * Three questions: does a keystroke
  * still change the screen, does a window still take the foreground, and does
  * a write still land. Nothing clever -- the failure being looked for is a
  * machine that has stopped doing ordinary things.

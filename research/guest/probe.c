@@ -1,8 +1,8 @@
-/* probe.exe -- the Phase 0 guest experiments, in one console program.
+/* probe.exe -- the first guest experiments, in one console program.
  *
  * Everything here is a question that cannot be answered from Linux, Wine, or
- * documentation. Each one either confirms a plan assumption or invalidates it,
- * and two of them can reshape Phase 3.
+ * documentation. Each one either confirms a design assumption or invalidates
+ * it.
  *
  * Writes PROBE.LOG beside itself as well as to stdout, because on this
  * platform "no log file was created" is itself the primary diagnostic: an
@@ -11,7 +11,7 @@
  *
  *   probe            run everything
  *   probe threads    run one section
- *   probe automation Phase 6's gates 0.12 and 0.13 (screen strips, oleacc)
+ *   probe automation the screen-strip and oleacc gates (0.12 and 0.13)
  *   probe power      has this box SetThreadExecutionState, and does a running
  *                    gremote refuse a suspend when one is put to it
  */
@@ -229,7 +229,7 @@ static void probe_threads(void)
 }
 
 /* ------------------------------------------------------------------- 0.9 */
-/* The one that can reshape Phase 3.
+/* The one that can reshape the exec design.
  *
  * retro-agent's exec.c was assumed to "handle" 16-bit console tools. It does
  * not: the PeekNamedPipe loop stops a hung child blocking the agent, but it
@@ -825,18 +825,16 @@ static void probe_watch(void)
 }
 
 /* ---------------------------------------------------------- 0.12 / 0.13 */
-/* Phase 6's screen-and-input gates. PLAN.md:1197 moved both out of Phase 3
- * with the screen tier, and neither has an answer yet.
+/* The screen-and-input gates.
  *
  * 0.12 exists because 0.10 answered a smaller question than it looks. It
  * proved GDI will RLE8 a WHOLE screen -- 307,200 bytes to 27,088 in 14ms,
  * 11.3:1 -- but a whole screen is exactly what there is no room for:
- * PROGRESS.md:709 measured 28 KB free after a turn against a 307 KB
+ * a box measured at 28 KB free after a turn against a 307 KB
  * full-frame 8bpp DIB. Capture has to go out in strips, so what matters is
  * whether GetDIBits emits a valid RLE8 stream for a RANGE of scanlines.
- * PLAN.md:1683 is blunt about why that is not a formality: "RLE8 is
- * row-oriented so it ought to, but 'ought to' is what 0.9 and 0.10 were
- * there to replace." Two arms below, because there are two ways to ask:
+ * That is not a formality: RLE8 is row-oriented so it ought to, but
+ * "ought to" is what 0.9 and 0.10 were there to replace. Two arms below, because there are two ways to ask:
  * startScan/numScans against a full-screen bitmap, and a whole small bitmap
  * that a strip was BitBlt'd into (what app/screenshot.cpp already does).
  *
@@ -845,10 +843,9 @@ static void probe_watch(void)
  * LoadLibrary. Never a static import: a missing DLL in the import table
  * kills the image before main() with no log written.
  *
- * The rest are REMOTE.md's "UI details decided now", every one of them
- * carrying "verify on the P200". The foreground lock matters most: PLAN.md
- * said 9x has none, and REMOTE.md:344 corrected that to "98 introduced it
- * alongside 2000". Only the machine can say which is true here.
+ * The rest are UI details that each need verifying on the P200. The
+ * foreground lock matters most: 9x was thought to have none, but 98 may have
+ * introduced it alongside 2000. Only the machine can say which is true.
  */
 /* All three sit behind `#if WINVER >= 0x0500` in Open Watcom's winuser.h,
  * and win/Makefile pins WINVER at 0x0400 on purpose (raising it changes
@@ -1046,8 +1043,7 @@ static void probe_automation(void)
         }
     }
 
-    /* The foreground lock. REMOTE.md:344 says 98 has one and PLAN.md said
-     * it does not; whichever is true, a background gremote that cannot take
+    /* The foreground lock. Whether or not 98 has one, a background gremote that cannot take
      * the foreground makes the taskbar button flash instead of typing. */
     /* Save and RESTORE. The first version of this set the timeout to 0 and
      * left it there; it is a registry value, so it survived a reboot and
@@ -1071,7 +1067,7 @@ static void probe_automation(void)
 
     /* Cross-process window text has to go through SendMessageTimeout, since
      * IsHungAppWindow is 2000+ and GetWindowText returns only a caption
-     * across a process boundary (PLAN.md:1636). */
+     * across a process boundary. */
     {
         HWND t = FindWindowA("Shell_TrayWnd", NULL);
         DWORD_PTR res = 0;
@@ -2295,8 +2291,8 @@ static void CALLBACK lat_proc(RC_HWINEVENTHOOK hook, DWORD ev, HWND h,
          * `ms` is dwmsEventTime: when the SYSTEM raised the event. Reading
          * GetTickCount() here instead measures when OUR message loop got
          * round to delivering it, which is a pump latency and includes
-         * however long this process was busy. PROGRESS.md 0.15c marks the
-         * old figures unusable for exactly that reason -- "the system's own
+         * however long this process was busy. The
+         * old figures were unusable for exactly that reason -- "the system's own
          * event timestamp is discarded and the clock is read inside the
          * callback" -- and `ms` was being voided one line above, so the
          * number it wanted was already on the stack.
@@ -4020,7 +4016,7 @@ int main(int argc, char **argv)
      * is the one difference in this list. They load a DLL into programs
      * that did not ask for it; they have killed Explorer once; and one
      * session ended with the guest spinning at a full vCPU hours after they
-     * had all passed, with causation never established (BACKLOG 15). The
+     * had all passed, with causation never established. The
      * no-argument path is what an operator types to "just run the probe",
      * and it should not be able to reach them by accident. TEST.BAT runs
      * them last, on their own, behind a prompt, with a health check after.

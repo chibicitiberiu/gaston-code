@@ -43,8 +43,7 @@ renders every transcript through on real 1998 hardware:
 
   * NO <pre> IN AN overflow:auto BOX. IE 5.0 sizes such a box to its
     content and then draws the horizontal scrollbar INSIDE that height, so
-    a code block becomes nothing but a scrollbar (view.css:61-69, measured
-    2026-10-03). view.css pays for this with a `height: expression(...)`
+    a code block becomes nothing but a scrollbar (view.css:61-69). view.css pays for this with a `height: expression(...)`
     hack. This file does not need to: every line in every fenced block in
     GUIDE.md is under 72 characters, and the check at the bottom keeps it
     that way. Short lines are a better fix than an expression.
@@ -110,7 +109,7 @@ TITLE = "Setting up Gaston Code"
 #: 640x480 IE5 window, and the <pre> note above says what that costs.
 MAX_CODE_COLS = 72
 
-#: MEASURED IN IE 5.0 ON THE P200, 2026-10-27: the screenshots are
+#: MEASURED IN IE 5.0 ON THE P200: the screenshots are
 #: 800x600 full-desktop captures, and a maximised IE5 window on an 800x600
 #: screen has about 780px of content width once the vertical scrollbar is
 #: taken out. So a natural-size image overflowed and put a horizontal

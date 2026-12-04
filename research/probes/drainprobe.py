@@ -3,9 +3,9 @@
 
 WHY. rpc.cpp's shutdown drain says anything still queued when the app closes
 is "answered, not silently dropped -- the bridge is holding a future for it".
-That was false for the whole of Phase 3: rc_net_stop cleared n->running before
+That was false once: rc_net_stop cleared n->running before
 calling rc_rpc_stop(), and rc_net_send bails on !n->running, so every ack the
-drain composed returned -1 and nothing reached the wire (finding 01.51).
+drain composed returned -1 and nothing reached the wire.
 
 The fix reorders rc_net_stop into three phases so the drain can still send.
 Reordering shutdown on Win9x is exactly where this project has twice produced

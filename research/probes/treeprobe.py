@@ -5,8 +5,8 @@ in THIS machine's Recycle Bin, does a folder move across drives come out
 whole, are the counts right. Works under C:\\GTEST\\TREE and, with `--other`,
 under a distinctive name on another drive, and removes both.
 
-    python3 -u research/probes/treeprobe.py --host 10.0.0.45 --port 7893 \\
-        --remote 10.0.0.125:<secret> --other D:
+    python3 -u research/probes/treeprobe.py --host 192.168.1.10 --port 7893 \\
+        --remote 192.168.1.50:<secret> --other D:
 
 Start it INSTEAD OF the bridge, then launch the client. `--other` should be a
 WRITABLE second drive; without one the cross-drive cases are skipped.

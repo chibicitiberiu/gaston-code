@@ -504,7 +504,7 @@ def main() -> int:
     # start (libvirt refuses floppy hotplug) and costs the guest's only way to
     # hand a file back when the network is what is being tested. Use
     # tools/vm/vmsnap.sh, which copies the qcow2 with the domain off -- that
-    # is what BACKLOG 15's "known-good rollback" means here.
+    # is the known-good rollback here.
     elif verb == "save":
         print(q.cmd("human-monitor-command",
                     **{"command-line": f"savevm {rest[0]}"}))

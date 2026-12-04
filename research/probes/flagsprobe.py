@@ -29,7 +29,7 @@ cannot tell a regression from a drift: a 98 box warms its disk cache, and a
 number that only gets measured once has no way to say which it was.
 
     .venv/bin/python research/probes/flagsprobe.py \\
-        --remote 10.0.0.125:7401:the-secret \\
+        --remote 192.168.1.50:7401:the-secret \\
         --arm head=build/win/gremote.exe \\
         --arm all-os=/tmp/allos/gremote.exe
 
@@ -37,8 +37,7 @@ Each arm is installed with gremote's own self_update, which needs GUPDATE.EXE
 beside the running image on the box (tools/gen/mkw98kit.sh puts it on the
 floppy). Every install is also one TIME_WAIT sample and one -verify sample --
 GREMOTE.LOG's bind-retry line and GUPDATE.LOG's survival time -- so run this
-with those logs fetched afterwards and BACKLOG 22's question answers itself
-alongside.
+with those logs fetched afterwards and both answers come out alongside.
 """
 from __future__ import annotations
 
@@ -59,8 +58,9 @@ toolkit.on_path()
 from gremote.client import Remote  # noqa: E402
 from gremote.ship import self_update  # noqa: E402
 
-#: What flags-vm-20261011.txt used. Kept exactly, so this run and that one are
-#: the same experiment on two machines rather than two experiments.
+#: What flags-vm-20261011.txt used. The size is kept exactly, so this run and
+#: that one are the same experiment on two machines; the bytes themselves are
+#: whatever SOURCES holds today.
 PAYLOAD_BYTES = 377_990
 
 #: Where the payload lives on the guest. C:\TEMP\GR is the only place a test
@@ -74,10 +74,10 @@ REMOTE_PAYLOAD = REMOTE_DIR + "\\PAYLOAD.BIN"
 #: saying so.
 SOURCES = [
     "docs/ARCHITECTURE.md",
-    "notes/PROGRESS.md",
+    "docs/PERMISSIONS.md",
     "docs/REMOTE.md",
     "docs/UIAUTOMATION.md",
-    "notes/BACKLOG.md",
+    "docs/FORKED.md",
     "research/guest/probe.c",
     "win/automation/input.cpp",
     "win/remote/server.cpp",
@@ -156,7 +156,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--remote", required=True,
                     metavar="HOST[:PORT]:SECRET",
-                    help="the box to drive, e.g. 10.0.0.125:7401:the-secret")
+                    help="the box to drive, e.g. 192.168.1.50:7401:the-secret")
     ap.add_argument("--arm", action="append", default=[], metavar="NAME=EXE",
                     help="a build to measure; repeat for each arm")
     ap.add_argument("--repeat", type=int, default=5,

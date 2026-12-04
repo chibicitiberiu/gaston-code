@@ -18,7 +18,7 @@ taken over the wire: asking gremote how much memory is free without gremote
 requires gremote not to be running. That one is a reading at the keyboard
 (`PROBE.EXE platform`), and `--baseline` folds it in here.
 
-WHAT THIS MEASURES ON A 32MB BOX, measured 2026-10-23 on the Pentium 200
+WHAT THIS MEASURES ON A 32MB BOX, measured on the Pentium 200
 (`research/measurements/memory-p200-20261023.txt`): gremote alone leaves
 1,616 KB of dwAvailPhys and launching the client takes it to 8. So the
 differentials below are readable WITHOUT the client and are noise WITH it --
@@ -27,8 +27,8 @@ still reports honestly either way, because it always takes a before/after
 pair and prints the sample count; what it cannot do is invent headroom that
 is not there. Read the before-column first and stop if it is near zero.
 
-WHAT mem_free_kb ACTUALLY IS. `dwAvailPhys`. `BACKLOG.md` §2 records this
-project being misled by that field before: it EXCLUDES the disk cache Win98
+WHAT mem_free_kb ACTUALLY IS. `dwAvailPhys`. This
+project has been misled by that field before: it EXCLUDES the disk cache Win98
 shrinks under pressure, so a small figure is not by itself evidence that
 anything is short, and the "28 KB free after a turn" scare was never an
 allocation failing. Read it as a relative quantity between two states of the
@@ -40,7 +40,7 @@ single-session (a second caller gets `busy` and a FIN), but `SYSINFO` is a
 control-lane op answered inline on the reader rather than behind the work,
 and `Remote` holds a send lock and dispatches replies to pending calls. So a
 walk can be in flight on the ui lane while this samples. Verified against the
-QEMU guest 2026-10-15: concurrent sysinfo during a tree walk and during a
+QEMU guest: concurrent sysinfo during a tree walk and during a
 full-screen capture, no busy, no error.
 
 A BEFORE/AFTER PAIR IS ALWAYS TAKEN, not just the series. On a fast emulated
@@ -49,7 +49,7 @@ interval -- so the series can legitimately contain a single point. The report
 says how many samples it got, so "one sample" is visible instead of being
 averaged into something that looks like a measurement.
 
-    .venv/bin/python research/probes/memprobe.py --remote 10.0.0.125:7401:secret \\
+    .venv/bin/python research/probes/memprobe.py --remote 192.168.1.50:7401:secret \\
         --baseline 20416 --load idle --load tree --load shot --load exec
 """
 from __future__ import annotations
@@ -198,14 +198,14 @@ def main() -> int:
         print(f"{name:<7}{before:>8}{lo:>8}{med:>8}{after:>8}{n:>4}  {detail}")
     print()
     print("All figures are free KB (dwAvailPhys), which excludes the disk")
-    print("cache Win98 shrinks under pressure -- BACKLOG 2. Read them against")
+    print("cache Win98 shrinks under pressure. Read them against")
     print("each other, not as headroom.")
     if any(n <= 1 for *_, n in rows):
         print()
         print("NOTE: a load with n<=1 finished inside one sample interval, so")
         print("its 'min' is the before-reading and says nothing about a peak.")
         print("That is expected on a fast host, and it DOES happen on a P200:")
-        print("measured 2026-10-23, a 28-node desktop walk on a quiet machine")
+        print("measured on the P200, a 28-node desktop walk on a quiet machine")
         print("finished inside one 0.2s interval. Read it as 'too quick to")
         print("sample', not as 'this box is fast'.")
     if a.baseline:

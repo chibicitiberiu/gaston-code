@@ -2,26 +2,18 @@
 
 | folder | what lives there |
 |---|---|
-| `vm/` | drive the guest from outside it — QMP, screenshots, the DOS box, shipping a build |
-| `gen/` | generate what ships — the icon, the spinner, the CD images and the kit |
+| `vm/` | drive the guest from outside it: QMP, screenshots, the DOS box, shipping a build |
+| `gen/` | generate what ships: the icon, the spinner, the CD images, the kit, the release assets |
 | `check/` | the static gates `make check` runs against the built PE |
 
-The host-side probes used to be a fifth folder here, `probe/`. They are
-`research/probes/` now: they measure the machine rather than build or gate
-anything, and `research/` is where the apparatus lives.
+The host-side probes that measure a real machine are in `research/probes/`,
+not here.
 
-Two shared modules, both about not counting directory levels by hand:
+Two shared modules, both about finding the repo root instead of counting
+directory levels by hand:
 
-- **`toolkit.py`** — `REPO`, `on_path()`, `repo_path()`, `DOMAIN`, `URI`.
-- **`vmlib.sh`** — the same for the shell scripts. Source it, don't run it.
-
-Both **find** the repo root by walking up for markers rather than counting
-`..` from `__file__`. Nine Python tools and six shell scripts each counted
-one level, in five different spellings, so all fifteen would have broken the
-day these files moved into folders — which is the day this was written. The
-probes moving out of `tools/` is that day happening again, and `toolkit.REPO`
-did not notice; only the one line each spells out to reach `toolkit` itself
-had to change.
+- **`toolkit.py`**: `REPO`, `on_path()`, `repo_path()`, `DOMAIN`, `URI`.
+- **`vmlib.sh`**: the same for the shell scripts. Source it, don't run it.
 
 ## The ones you actually run
 
@@ -32,34 +24,60 @@ had to change.
     tools/vm/vmshot.sh out.png       screenshot as PNG
 
 `qmp.py` is the interesting one. The guest's mouse is PS/2, so it is
-relative and every move is arithmetic — see the acceleration table in its
+relative and every move is arithmetic; see the acceleration table in its
 `_walk`, and `tests/python/tools/test_qmp_pointer.py`, which models the
 measured guest so the constants cannot rot unnoticed.
 
-## The probes, which live in `research/probes/`
+## Every script
 
-A probe stands in for `bridge/server.py`: it accepts the one guest and
-drives some corner of its code. Start one **instead of** the bridge, then
-launch the client on the guest.
+### `vm/`
 
-    research/probes/syncprobe.py   the sync state machine, 54 checks.
-                                   Load-bearing — cited from
-                                   bridge/files/manifest.py and from
-                                   tests/python/guest/test_guest_agreement.py
-    research/probes/viewprobe.py   renders one block of every kind, to be
-                                   looked at
-    research/probes/barprobe.py    the permission/halt bar state stack
-    research/probes/drainprobe.py  queues sync work, then watches shutdown
-                                   drain
+| script | what it does |
+|---|---|
+| `mkvm.sh` | build an unattended Windows 98 SE guest from your own ISO and product key (needs `WIN98_ISO`, `WIN98_KEY`) |
+| `vmdefine.sh` | redefine the libvirt guest from `vm/win98.xml`, checking the XML first |
+| `runvm.sh` | run the guest directly under QEMU: `install`, `run` |
+| `scratchvm.sh` | disposable guests (overlays on a base image), several at once, each with its own ports |
+| `vmship.sh` | rebuild `vm/tools.iso` and swap it into the guest's CD drive (ejects first, because re-inserting the same path is a no-op) |
+| `vmsnap.sh` | copy the guest disk to a known-good snapshot, and restore it |
+| `vmshot.sh` | screenshot the guest as PNG |
+| `watchvm.sh` | passive monitor: screenshot, read the screen by OCR, log changes; works when the guest is wedged |
+| `qmp.py` | QMP client: `shot`, `key`, `type`, `click`, `save`, `load` |
+| `dos.py` | type a command into the guest's MS-DOS Prompt, after checking focus |
+| `vt.py` | screenshots (to `tmp/vmtest/`) and wait-until-settled for a scratch guest, over QMP |
+| `record.py` | record a Windows 9x screen over gremote as an animated GIF |
 
-`probelib.py` holds the handshake all four share. Their receive loops differ
-and stay where they are.
+### `gen/`
 
-They are listed here because this is the file that has always listed them,
-and `toolkit.py` is the one thing they still reach back into `tools/` for.
+| script | what it does |
+|---|---|
+| `mkrelease.sh` | build the two guest zips (`gaston-<v>-win98.zip`, `gremote-<v>-win98.zip`); runs `make check` first |
+| `mkwheel.sh` | build the bridge wheel |
+| `mkgremote.sh` | build the `gremote-client` wheel |
+| `mkguide.py` | render `docs/GUIDE.md` into the guide zip |
+| `mktools-iso.sh` | build `vm/tools.iso`: the binaries plus the probe and test programs, for the VM |
+| `mkw98kit.sh` | build the zip (and optionally a USB or floppy copy with `--dest`) for a real Windows 98 machine |
+| `mkwatcom-iso.sh` | build `vm/watcom.iso`: an Open Watcom the guest itself can compile with |
+| `mkicon.py` | generate `win/resources/gaston.ico` |
+| `mkspin.py` | generate the transcript spinner, `win/resources/spin.gif` |
+| `w98kit/` | the fixed files that go into the kit (`README.TXT`, `TEST.BAT`, `UITEST.HTM`) |
+
+`make release` runs `mkrelease.sh`, `mkwheel.sh`, `mkgremote.sh` and
+`mkguide.py` in that order and writes one `SHA256SUMS` over the five assets.
+
+### `check/`
+
+| script | what it does |
+|---|---|
+| `imports.py` | the import gate: allowed DLLs, no NT-only symbols, no W-suffix imports, PE version 4.0 |
+| `cmovcheck.py` | fail if a CMOV lands in code we compiled (the target CPU has none) |
+| `stackframes.py` | report and gate on oversized stack frames |
+| `msgids.py` | fail if two private window messages share a number |
+| `mapsize.py` | where an exe's bytes went, per object module, from the wlink map (a tool for reading, not a gate) |
 
 ## Wired into the build
 
-Only `check/cmovcheck.py` and `check/stackframes.py`, from `win/Makefile`'s
-`check` target. `gen/mktools-iso.sh` is invoked by `vm/vmship.sh`. Nothing
-else runs from a Makefile — the rest are run by hand.
+`win/Makefile`'s `check` target runs everything in `check/` except `mapsize.py`.
+`gen/mktools-iso.sh` is invoked by `vm/vmship.sh`; `make release` runs the
+four release scripts. The `vm/` scripts and the rest of `gen/` are run by
+hand.

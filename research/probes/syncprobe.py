@@ -120,7 +120,7 @@ class Guest:
                     # Was `index()`, which raised "subsection not found" and
                     # took the whole run with it -- naming no row, so there
                     # was nothing to look at. Measured on the P200 against a
-                    # 549-file tree, 2026-10-23.
+                    # 549-file tree.
                     raise ValueError(
                         f"SYNCENT row has no length-prefixed name in its 7th "
                         f"field: {line[:200]!r} (fields: {[x[:40] for x in p]})")
@@ -464,11 +464,10 @@ def stage_recovery(g: Guest) -> None:
 
 
 def timed_scans(g: Guest, passes: int) -> None:
-    """Time N identical no-change SYNCSCANs. BACKLOG 2 and BACKLOG 4.
+    """Time N identical no-change SYNCSCANs.
 
-    BACKLOG 4 records that "the guest re-reads its whole tree on every pass"
-    and tells whoever reads it to "measure the real cost on the box before
-    building anything" -- the cache it would otherwise justify is refused
+    The guest re-reads its whole tree on every pass, and the cost should be
+    measured on the box before any cache is built -- a cache is refused
     because a per-path entry on a 32MB machine costs memory it does not have.
     One SYNCSCAN is exactly one of those whole-tree passes, so N of them with
     nothing changing in between is the measurement, and the spread across
@@ -510,8 +509,8 @@ def timed_scans(g: Guest, passes: int) -> None:
 def main() -> int:
     ap = probelib.arg_parser()
     ap.add_argument("--scans", type=int, default=0, metavar="N",
-                    help="time N identical no-change scans and exit "
-                         "(BACKLOG 2 and 4). The only mode that works "
+                    help="time N identical no-change scans and exit. "
+                         "The only mode that works "
                          "against hardware -- the rest needs QEMU")
     ap.add_argument("--stage-recovery", action="store_true",
                     help="put the guest tree into a post-crash state and exit")

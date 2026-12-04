@@ -1,15 +1,15 @@
 """Watch gremote's tray lines while somebody works the keyboard.
 
-notes/stage5-plan.md's K2 is a sitting at the machine: the icon is a
-judgement, the standby timer needs a real idle box, and Explorer has to be
-ended by hand -- BACKLOG 40 is what happened when that last one was tried
-over the wire instead. None of that is drivable. What IS drivable is the
-reading: every one of K2's answers lands in GREMOTE.LOG as a `tray:` line,
-and this tails them as they appear so the person at the keyboard does not
-have to fetch a log, and so nothing is missed between steps.
+The tray checks are a sitting at the machine: the icon is a judgement, the
+standby timer needs a real idle box, and Explorer has to be ended by hand
+(ending it over the wire takes gremote down with the shell). None of that is
+drivable. What IS drivable is the reading: every answer lands in GREMOTE.LOG
+as a `tray:` line, and this tails them as they appear so the person at the
+keyboard does not have to fetch a log, and so nothing is missed between
+steps.
 
 It also prints the notification area as a cropped image after every change,
-because the other half of K2 is "does the icon look like anything" and that
+because the other half is "does the icon look like anything" and that
 is a picture, not a line.
 
 WHAT TO DO AT THE KEYBOARD, and the line each step should produce:
@@ -44,7 +44,7 @@ WHAT TO DO AT THE KEYBOARD, and the line each step should produce:
      boot), so do it last.
 
     .venv/bin/python research/probes/trayprobe.py \\
-        --remote 10.0.0.158:7401:the-secret --minutes 45
+        --remote 192.168.1.51:7401:the-secret --minutes 45
 """
 from __future__ import annotations
 
@@ -180,7 +180,7 @@ def main() -> int:
             continue
 
     print("=" * 68)
-    print(f"{len(seen)} tray lines in the log at the end. The ones K2 wants:")
+    print(f"{len(seen)} tray lines in the log at the end. The ones the checklist wants:")
     for want in ("the taskbar appeared", "asks to suspend", "REFUSED",
                  "suspend was abandoned", "Prevent sleep ON",
                  "Prevent sleep OFF", "no notification area"):

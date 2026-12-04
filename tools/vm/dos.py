@@ -141,8 +141,7 @@ def find_console(im):
     it is a great deal safer than the taskbar: this point is INSIDE the
     window being looked for, so the worst a stale screenshot can do is click
     the desktop. The taskbar route has the Start button and the quick-launch
-    icons fifteen pixels away from where it starts (measured on this guest,
-    2026-09-26) and no way to tell what it hit.
+    icons fifteen pixels away from where it starts (measured on this guest) and no way to tell what it hit.
 
     A console is the only large solid-black region on a Win98 desktop: the
     wallpaper is teal, the client's transcript is white, and an icon's black

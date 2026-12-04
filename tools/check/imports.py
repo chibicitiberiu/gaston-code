@@ -11,8 +11,7 @@ not audit anything: the target ran
 
 which PRINTS the DLL list and PRINTS the W-suffix imports. Both pipelines exit
 0 whatever they find, so the gate was a human reading scrollback, and in CI or
-under `make all` a regression went green (audit 01.29, and 04.6/03.1 from the
-other reports in notes/audit-2).
+under `make all` a regression went green.
 
 Three assertions, in the order they matter:
 
@@ -83,7 +82,7 @@ NT_ONLY = {
     "GetFileAttributesExW": "NT-only",
     "TryEnterCriticalSection": "NT-only (9x exports it but it always fails)",
     "InitializeCriticalSectionAndSpinCount": "NT-only",
-    "ReadDirectoryChangesW": "NT-only -- PLAN.md R6 says so",
+    "ReadDirectoryChangesW": "NT-only",
     "CancelIo":           "NT-only",
     "GetLongPathNameA":   "NT-only",
     "GetLongPathNameW":   "NT-only",
@@ -109,8 +108,8 @@ WARN_ONLY = {"AttachThreadInput", "FlushInstructionCache"}
 
 # --- 3. W-suffix imports that are accepted ------------------------------
 #
-# The CRT startup calls both and discards the result; measured in
-# notes/audit/00-cpp-toolchain-measured.md and unchanged by the C++ migration.
+# The CRT startup calls both and discards the result (measured, and the same
+# in C and C++ builds).
 ALLOWED_W = {"GetCommandLineW", "GetModuleFileNameW"}
 
 

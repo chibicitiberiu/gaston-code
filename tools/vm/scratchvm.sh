@@ -49,7 +49,7 @@ running() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
 cmd_start() {
     inst "$1"
     local iso="${2:-$DIR/kit.iso}"
-    [ -f "$BASE" ] || die "no $BASE -- see notes/vmtest-coverage.md for how it is made"
+    [ -f "$BASE" ] || die "no $BASE -- it is a qcow2 overlay on a Windows 98 install (see the header of this script)"
     [ -f "$iso" ] || die "no CD image $iso"
     running && die "instance $N is already running (pid $(cat "$PIDF"))"
     mkdir -p "$I"

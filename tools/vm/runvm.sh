@@ -48,8 +48,7 @@ rm -f "$VM/qmp.sock"
 #                iobase=0x200 irq=0x3, hand-configured once, and the installed
 #                driver matches THAT. Booting the same disk through this script
 #                comes up to "Your network adapter NE2000 Compatible (0000) is
-#                not working properly" and has no network at all (measured
-#                2026-10-02). Use `virsh -c qemu:///session start
+#                not working properly" and has no network at all. Use `virsh -c qemu:///session start
 #                retroclaude-win98` for anything that needs the bridge; this
 #                script is for a guest that only needs a screen. Both open the
 #                same qcow2, so never run both.
