@@ -135,7 +135,7 @@ def test_the_jdk_note_names_the_1_1_absences_an_agent_reaches_for():
 
 
 def test_the_jdk_note_separates_the_two_kinds_of_failure():
-    """Both measured on the machine, 2026-10-01, and they differ -- which is
+    """Both measured on a real machine, and they differ -- which is
     worth more than blanket scepticism would have been.
 
     `javac` with no arguments prints its usage and exits 0; a real compile
@@ -162,7 +162,7 @@ def test_the_jdk_note_renders_root_and_version():
 
 
 def test_the_jdk_note_invokes_the_tools_by_full_path():
-    r"""Measured 2026-10-01 on the real machine: PATH is
+    r"""Measured on a real machine: PATH is
     `C:\WINDOWS;C:\WINDOWS\COMMAND` and nothing else, so the JDK is not on
     it and no variable points at it. A bare `javac hello.java` there is
     `Bad command or file name`, which names the program and not the
@@ -506,9 +506,7 @@ def test_every_variant_in_the_tree_says_where_it_was_measured():
 
 
 def test_the_shipped_profiles_declare_the_versions_they_were_measured_on():
-    """Succeeds test_no_shipped_profile_declares_a_version_yet, which held the
-    optionality contract while the Python side waited for a profile to use it.
-    jdk.toml and msvc.toml declared `for_version` on 2026-10-01.
+    """jdk.toml, msvc.toml and borlandc.toml declare `for_version`.
 
     That is what turns jdk.toml's own comment -- that this note is confidently
     wrong in front of a 1.2+ install -- from a reason to REFUSE TO DETECT such
@@ -520,7 +518,7 @@ def test_the_shipped_profiles_declare_the_versions_they_were_measured_on():
     inheriting provenance is the one thing this module exists to prevent."""
     claiming = {n: note.for_version for n, note in NOTES.items()
                 if note.for_version}
-    # borlandc.toml joined 2026-12-04, measured on Borland C++ 5 (bcc32 5.2).
+    # borlandc was measured on Borland C++ 5 (bcc32 5.2).
     assert claiming == {"borlandc": "5", "jdk": "1.1", "msvc": "6.0"}, claiming
     with_variants = sorted(n for n, note in NOTES.items() if note.variants)
     assert with_variants == [], with_variants
@@ -528,9 +526,8 @@ def test_the_shipped_profiles_declare_the_versions_they_were_measured_on():
 
 # --- the three tiers, explicit ----------------------------------------------
 #
-# THE ORDER IS THE USER'S, 2026-10-01: "same version, same minor version,
-# closest (lower first)". It was two outcomes before -- exact, or nearest --
-# and that collapsed two different events into one. A body measured on 1.1.3
+# The order is: same version, same minor version, closest (lower first).
+# Exact-or-nearest would collapse two different events into one. A body measured on 1.1.3
 # answering a 1.1.8 machine is a patch release apart; a 1.1 note answering a
 # 1.3 machine is the case `jdk.toml` refused to detect 1.2+ at all because
 # of. Giving the first the second's shouted banner is how an agent learns to
@@ -683,7 +680,7 @@ def test_exact_still_means_tier_one_for_every_caller_that_only_asks_that():
 
 
 def test_the_shipped_profiles_land_in_the_tiers_they_should():
-    """Against the real `for_version` values committed on 2026-10-01: jdk
+    """Against the real `for_version` values: jdk
     "1.1", msvc "6.0". The 1.1 line is claimed, so every 1.1.x is tier 1 and
     1.2 upwards is tier 3 -- there is no patch-level body to land in tier 2
     yet, and that is a fact about the tree rather than about the rule."""
@@ -710,8 +707,7 @@ def test_the_shipped_profiles_land_in_the_tiers_they_should():
 # Every other profile leaves `headline` out and falls back to `title`, which
 # is fine for a toolchain: the agent reads "Open Watcom C/C++ 1.9", knows a
 # note exists and fetches it when it decides to compile something. The shell
-# cannot work that way. Its note moved behind `mcp__machine__toolnote` on
-# 2026-10-01, and the first command is already running under the shell by the
+# cannot work that way. Its note is behind `mcp__machine__toolnote`, and the first command is already running under the shell by the
 # time the agent has any reason to ask about it -- on COMMAND.COM it is
 # running with `&` in it, writing the rest of the command line into a file and
 # exiting 0.

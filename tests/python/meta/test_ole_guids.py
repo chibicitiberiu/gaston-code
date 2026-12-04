@@ -3,8 +3,7 @@
 `win/app/htmlview.cpp` and `win/automation/calldeadline.cpp` define their own
 `RC_IID_*` constants rather than linking `uuid.lib`, because that library is a
 single object module and one reference to it pulls all 1,970 GUIDs -- 31,744
-bytes of committed image in four exes, measured 2026-10-11
-(`research/measurements/imagebytes-host-20261011.txt`).
+bytes of committed image in four exes.
 
 `tests/guest/cppcheck.cpp` proves that table right by `memcmp`-ing it against
 `uuid.lib`'s own copies at run time, which is the comparison that matters and

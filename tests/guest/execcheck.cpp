@@ -8,13 +8,10 @@
  * shell COMSPEC names -- cmd.exe under Wine, COMMAND.COM on 98 -- so the
  * same cases hold on both and nothing depends on a shell's own syntax. On
  * 98 the grandchild case is the REDIR32 regression test: a Win32 program
- * under COMMAND.COM, stopped, and nothing left behind (notes/BACKLOG.md 14).
+ * under COMMAND.COM, stopped, and nothing left behind.
  *
- * (Formerly: Wine has no COMMAND.COM, so the
- * commands that needed a shell named cmd.exe in the body and left `shell`
- * empty -- the same sidestep rpccheck uses. Which shell runs is not what
- * these cases are about; the guest behaviour of COMMAND.COM is measured by
- * execprobe on the VM instead (research/measurements/execprobe-vm-*).
+ * Which shell runs is not what these cases are about; the guest behaviour of
+ * COMMAND.COM is measured by execprobe on the VM instead.
  */
 #include <windows.h>
 #include <process.h>
@@ -102,8 +99,8 @@ static const char *dosCmd(char *out, unsigned cap, bool stays)
      * command cannot serve both.
      *
      * ONLY --ps-dos USES THIS NOW. Both verdict cases launch a WIN32 CONSOLE
- * program (`--tick`) instead, because that is what BACKLOG 17 is about: a
- * console program whose console is a VM. Launching COMMAND.COM was a
+ * program (`--tick`) instead, because the cases are about a console program
+ * whose console is a VM. Launching COMMAND.COM was a
  * detour -- it is a 16-bit DOS program, so `kill` denies it without force
  * by a different rule entirely, and the pid `launch` returns for one is
  * not usable (measured: kill came back DENIED because the pid was our
@@ -116,7 +113,7 @@ static const char *dosCmd(char *out, unsigned cap, bool stays)
      *
      * Otherwise a session that ENDS BY ITSELF, which is what the refusal
      * case needs: it must not force, so something has to finish. `dir /s`
-     * is a race it often loses (measured on the guest 2026-10-14: kill=4,
+     * is a race it often loses (on the guest: kill=4,
      * no_such_pid, kids=0 -- the process was gone before the first
      * descendant walk), and the case says VACUOUS when that happens rather
      * than passing quietly.
@@ -148,12 +145,11 @@ static const char *marker(char *out, unsigned cap, const char *name)
 /* A command that never ends by itself (a minute of ticks into NUL). */
 static char g_forever[MAX_PATH + 32];
 
-/* The guard that refuses rather than truncates. It once read
- * `n < 0 || n >= sizeof(cmd)` -- _snprintf's contract, not rc_strf's -- so
- * it never fired and a command over 1024 bytes was cut at byte 1023 and run:
- * `del c:\temp\*.tmp` cut short becomes `del c:\temp\*`. The bridge applies
- * no length cap of its own, so this is the only guard in the system. Nothing
- * is spawned: the refusal returns before CreateProcessA. (audit 01.3) */
+/* The guard that refuses rather than truncates. A command over 1024 bytes
+ * must be refused, not cut at byte 1023 and run: `del c:\temp\*.tmp` cut
+ * short becomes `del c:\temp\*`. The bridge applies no length cap of its own,
+ * so this is the only guard in the system. Nothing is spawned: the refusal
+ * returns before CreateProcessA. */
 static void tooLong()
 {
     static char big[4096];
@@ -439,13 +435,12 @@ public:
 /* ARE WE RUNNING INSIDE A DOS BOX? It decides whether the two DOS-session
  * cases can test anything at all.
  *
- * Measured on the guest, 2026-10-14: started from an MS-DOS Prompt, this
+ * Measured on the guest: started from an MS-DOS Prompt, this
  * program's parent IS a WINOA386.MOD, and a COMMAND.COM it launches REUSES
  * that VM rather than making one -- so no new VM appears as a child and
  * the cases see nothing. Started from Start > Run, the parent is Explorer
  * and a launched COMMAND.COM produces a WINOA386.MOD that IS our child,
- * which is what BACKLOG 17 describes and what the agent's `exec` does,
- * since it runs from the client and the client is a GUI process.
+ * which is what the agent's `exec` does, since it runs from the client and the client is a GUI process.
  *
  * So a run from a DOS prompt cannot answer the question, and saying so is
  * better than reporting a pass nobody can interpret. `--detached-to FILE`
@@ -514,7 +509,7 @@ static void processes()
          * is a descendant, the kill ends it within the wait, and the outer
          * one then ENDS BY ITSELF. It is not killed: on 98 the outer is a
          * console program, and killing one leaves its console's DOS VM
-         * half-dead (measured, notes/BACKLOG.md 17). Hidden, never
+         * half-dead. Hidden, never
          * inheriting anything of ours. */
         DWORD outer = 0, err = 0;
         char parentCmd[MAX_PATH + 32];
@@ -562,15 +557,14 @@ static void processes()
     {
         /* A DOS session: COMSPEC running something that takes a few seconds.
          * On 98 that is a WINOA386.MOD below us, and kill() without force
-         * must say dos_session -- killing it strands the VM (BACKLOG 17).
+         * must say dos_session -- killing it strands the VM.
          * It is never forced here; it ends by itself. Under Wine there is
          * no VM and the kill goes through as for any program.
          *
-         * IT USED TO LAUNCH THIS EXE WITH `--tick`, and that never produced
-         * a VM -- not under Wine, and NOT ON THE GUEST EITHER (measured
-         * 2026-10-14: `vm=0`). A hidden Win32 console program with its
-         * output redirected gets no console window, so the case named for
-         * a DOS session had never once seen one. COMSPEC does. */
+         * It does not launch this exe with `--tick`: a hidden Win32 console
+         * program with its output redirected gets no console window, so on
+         * the guest too `vm=0` and the case would never see a DOS session.
+         * COMSPEC does produce one. */
         DWORD pid = 0, err = 0;
         char cmd[MAX_PATH + 32];
         bool started = Processes::launch(self(cmd, sizeof cmd, "--tick NUL 8"),
@@ -618,13 +612,12 @@ static void processes()
         say("kill-refuses-a-dos-session", started && ok, detail);
     }
     {
-        /* AND WITH FORCE, THE VM GOES TOO -- BACKLOG 17's other half, and
-         * the half only a real guest can answer.
+        /* AND WITH FORCE, THE VM GOES TOO -- the half only a real guest can
+         * answer.
          *
-         * The case above proves the REFUSAL. Until 2026-10-13 `force` was
-         * simply a way to opt into the leak it describes: the program died
-         * and the WINOA386.MOD hosting its console stayed, one thread,
-         * until reboot. Processes::kill now takes the Win32 descendants
+         * The case above proves the REFUSAL. With `force`, a program that
+         * dies must not leave the WINOA386.MOD hosting its console behind
+         * (one thread, until reboot). Processes::kill takes the Win32 descendants
          * first and then reclaims a VM that was below the target once
          * nothing is above it.
          *
@@ -773,13 +766,13 @@ static int child(int argc, char **argv)
 {
     /* --ps: the process table with PARENT PIDS, which nothing else dumps.
      *
-     * Added 2026-10-14 to settle a question the checks could not: BACKLOG
-     * 17 says a console program's DOS VM is "a WINOA386.MOD listed as its
+     * It settles a question the checks cannot, because a check has to
+     * assert: a console program's DOS VM is "a WINOA386.MOD listed as its
      * child", and `Processes::kill` keys both its refusal and its reclaim
      * on finding one among the target's DESCENDANTS -- but on the guest
      * nothing we launch ever has any. Either the parent links do not hold
      * for a VM, or the VM is not where the premise says. One listing
-     * answers it, and no check can because a check has to assert. */
+     * answers it. */
     if (argc >= 2 && strcmp(argv[1], "--ps") == 0)
     {
         Processes ps;
@@ -814,7 +807,7 @@ static int child(int argc, char **argv)
         /* WRITTEN THROUGH A FILE*, NOT BY REDIRECTING STDOUT. Started from
          * Start > Run there is no usable console, `fileno(stdout)` is not a
          * real descriptor and dup2 fails -- which produced an empty file
-         * and no clue why, 2026-10-14. */
+         * and no clue why. */
         FILE *out = stdout;
         File owned(argc >= 3 ? fopen(argv[2], "w") : 0);
         if (argc >= 3)

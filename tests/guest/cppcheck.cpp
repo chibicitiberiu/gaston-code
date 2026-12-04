@@ -232,7 +232,7 @@ static void unique_cases(void)
     }
 }
 
-/* --- TempFile, which exists for notes/mem-audit F1 ------------------------ */
+/* --- TempFile ------------------------------------------------------------- */
 
 static void tempfile_cases(void)
 {
@@ -258,7 +258,7 @@ static void tempfile_cases(void)
         DeleteFileA(tmp);
     }
 
-    {   /* THE F1 SHAPE, and the reason this class owns a NAME and not a
+    {   /* THE SHAPE that matters, and the reason this class owns a NAME and not a
          * HANDLE. Close the handle early -- which do_putend must do, the
          * commit needs it closed -- and the delete must STILL happen. The
          * code this replaces keyed its cleanup on the handle being live, so
@@ -308,7 +308,7 @@ static void owned_cases(void)
  * win/app/htmlview.cpp and win/automation/calldeadline.cpp spell their GUIDs
  * out rather than linking uuid.lib, because that library is one object module
  * and a single reference pulls all 1,970 GUIDs: 31,744 bytes of committed
- * image in four exes, measured 2026-10-11.
+ * image in four exes.
  *
  * A wrong byte in one of those constants does not fail a gate. It fails
  * CoCreateInstance on the guest and leaves no transcript at all -- and the

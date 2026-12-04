@@ -1,13 +1,12 @@
 """libview's renderer, run as the shipping code under Wine.
 
-`win/view/render.cpp` is stage 3's whole point: the bridge stops emitting
-markup and sends what a block IS, and this turns that back into the HTML
-MSHTML has always been given. These diff `tests/guest/rendercheck.cpp`'s
+`win/view/render.cpp` is the renderer: the bridge sends what a block IS, not
+markup, and this turns that back into the HTML MSHTML is given. These diff `tests/guest/rendercheck.cpp`'s
 verdicts rather than trusting the header.
 
-The cases worth naming are the ones that killed a design choice while the
-stage was being planned, because nothing else in the tree would notice them
-and each was found by RUNNING the old renderer rather than reading it:
+The cases worth naming are the ones where a design choice is forced,
+because nothing else in the tree would notice them and each shows only by
+RUNNING a renderer rather than reading it:
 
   * `code` is specified with the `font:` SHORTHAND, which resets weight and
     style, so <b><code>x</code></b> and <code><b>x</b></code> do not render
@@ -18,18 +17,17 @@ and each was found by RUNNING the old renderer rather than reading it:
 Those three are why the inline encoding is a stack and not three bits of
 per-character state.
 
-AND THE ESCAPE COUNT, which is the subtlest thing in the stage. The bridge's
-`esc` is html.escape(quote=False) -- THREE characters -- and
-user_turn('say "hi"') emits a raw double quote today. The guest's own
+AND THE ESCAPE COUNT, which is the subtlest case. The bridge's `esc` is
+html.escape(quote=False) -- THREE characters -- and user_turn('say "hi"')
+emits a raw double quote. The guest's own
 `esc_into` escapes four, correctly, because it escapes text the guest
 composed and that never passes through a record. A renderer that escaped the
 quote in record content would produce &quot; where the bridge produces ", in
 the one place none of the bridge's five escaping tests looks.
 
-WHAT THIS FILE CANNOT PROVE is that the markup is the SAME markup the bridge
-used to send: every expectation here was typed by the same person who wrote
-the renderer. test_render_equivalence.py is the half that can, by running
-both and comparing bytes.
+WHAT THIS FILE CANNOT PROVE is that the markup is the right markup: every
+expectation here was typed by the same person who wrote the renderer.
+test_render_equivalence.py pins the bytes against a checked-in fixture.
 """
 
 import os

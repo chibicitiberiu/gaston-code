@@ -1,5 +1,5 @@
 """The live block is re-sent whole, so it is paced by bytes, not frequency
-(VM test conv U14: 2.2 MB for one 400-line reply)."""
+(a 400-line reply otherwise costs 2.2 MB)."""
 from __future__ import annotations
 
 import asyncio

@@ -77,7 +77,7 @@ def test_the_protected_list_never_shrinks_inside_a_session():
 
 
 def test_the_page_size_key_is_still_accepted_though_nothing_reads_it():
-    """Stage 3b moved the page size to the client and left this key
+    """The client owns the page size, and this key stays
     PARSED. It has to stay parsed forever.
 
     `parse`'s key chain ends in `raise PrefsError`, and on the HELLO path a

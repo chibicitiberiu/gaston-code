@@ -84,9 +84,8 @@ def test_prompt_warns_about_names_that_cannot_cross():
     assert "skipped and reported, never renamed" in flat
     assert "Pick a different name" in flat
 
-    # Moved from the whole sentence to the rule on 2026-10-02, when the prompt
-    # was cut for length: the rule is "skipped, not renamed, so choose another
-    # name", and the wording around it is free to change.
+    # The rule is "skipped, not renamed, so choose another name"; the wording
+    # around it is free to change.
 
 
 def test_prompt_says_the_users_copy_wins():
@@ -99,8 +98,7 @@ def test_prompt_says_the_users_copy_wins():
     assert "theirs is kept" in low
     assert "theirs is never lost" in " ".join(low.split())
     assert "refusing your writes" in low
-    # Assertions moved from prose to the rule on 2026-10-02 (prompt trim): the
-    # user's version survives, and the refusal is mechanical.
+    # The rule: the user's version survives, and the refusal is mechanical.
 
 
 def test_prompt_gives_the_conflict_procedure_in_order():
@@ -118,9 +116,8 @@ def test_prompt_gives_the_conflict_procedure_in_order():
     assert "writing elsewhere" in " ".join(out.split()), (
         "the obvious workaround is not ruled out")
 
-    # 2026-10-02: moved from full sentences ("Continue button", "different
-    # name") to the fragments that carry each instruction, after the prompt
-    # was trimmed. The workaround ban now reads "writing elsewhere".
+    # The assertions match the fragments that carry each instruction. The
+    # workaround ban reads "writing elsewhere".
 
 
 def test_prompt_tells_the_agent_not_to_ask_for_a_second_confirmation():
@@ -130,11 +127,10 @@ def test_prompt_tells_the_agent_not_to_ask_for_a_second_confirmation():
     answered the question, on a 640x480 screen, carrying no information the
     first one did not.
 
-    It used to add "the user already pressed Continue" as a fact about every
-    conflict message. It is not one: the message is delivered at the start of
-    the NEXT turn, and the halt bar does not block Send, so that turn can be a
-    new message with Continue never pressed (VM test, 2026-12-03). The prompt
-    now says what each kind of turn means.
+    "The user already pressed Continue" is not a fact about every conflict
+    message: the message is delivered at the start of the NEXT turn, and the
+    halt bar does not block Send, so that turn can be a new message with
+    Continue never pressed. The prompt says what each kind of turn means.
     """
     out = system_prompt(HELLO, "/work", sync_dir="/work/machine",
                         guest_root="C:\\WORK")
@@ -149,9 +145,8 @@ def test_prompt_tells_the_agent_not_to_ask_for_a_second_confirmation():
     assert "If the path is still refusing writes" in flat
     assert "sync_resolve" in flat
 
-    # 2026-10-02: the assertion on "should not normally be necessary" moved to
-    # the condition that makes the exception ("still refusing"), since the
-    # trimmed prompt no longer editorialises about how often it happens.
+    # The exception is keyed on its condition ("still refusing"), not on how
+    # often it happens.
 
 
 def test_prompt_says_the_conflict_message_is_not_from_the_user():
@@ -171,8 +166,8 @@ def test_prompt_does_not_promise_tools_that_do_not_exist():
 
 
 def test_the_prompt_is_honest_whether_or_not_the_screen_tools_exist():
-    """BACKLOG.md 19 made the five screen tools conditional on the client
-    declaring `automation`, so any sentence here asserting the agent can see
+    """The five screen tools are conditional on the client declaring
+    `automation`, so any sentence here asserting the agent can see
     or click the screen becomes a lie on a machine that said no.
 
     This prompt does not have one, and that is the point worth pinning rather
@@ -199,9 +194,8 @@ def test_the_prompt_is_honest_whether_or_not_the_screen_tools_exist():
     flow = " ".join(low.split())
     assert flow.count("you can see its screen") == 1
     assert "do not assume you can see its screen" in flow
-    # 2026-10-02: re-flowed before matching, and "to you" dropped from the
-    # first fragment; the prompt was trimmed and its line breaks moved. The
-    # rule (defer to the tools offered, never promise a screen) is unchanged.
+    # The rule: defer to the tools offered, never promise a screen. Text is
+    # re-flowed before matching so line breaks do not matter.
 
 
 def test_prompt_warns_about_the_hardware():
@@ -210,9 +204,8 @@ def test_prompt_warns_about_the_hardware():
     out = system_prompt(HELLO, "/work").lower()
     assert "memory" in out
     assert "package manager" in out
-    # 2026-10-02: "install" was an accident of the old wording; the rule is
-    # that nothing can be fetched, so the prompt must say there is no package
-    # manager.
+    # The rule is that nothing can be fetched, so the prompt must say there is
+    # no package manager.
 
 
 def test_prompt_separates_the_two_machines():
@@ -220,8 +213,7 @@ def test_prompt_separates_the_two_machines():
     flat = " ".join(out.split())
     assert "has not run over there" in flat
     assert "THAT machine" in out
-    # 2026-10-02: "different computers" was cut with the sentence around it;
-    # the rule is that a command run here has not run on the guest.
+    # The rule is that a command run here has not run on the guest.
 
 
 def test_the_conflict_path_is_the_one_that_exists():
@@ -261,20 +253,17 @@ def test_the_conflict_path_agrees_with_the_sync_layer():
 # --- the inventory block ----------------------------------------------------
 #
 # What the machine has, resident in the prompt rather than behind a lookup.
-# The reason it is resident is measured and is recorded in notes/PROGRESS.md:
-# the agent that typed `&` on COMMAND.COM did so with complete confidence,
+# The reason it is resident is measured: the agent that typed `&` on COMMAND.COM did so with complete confidence,
 # and an agent that does not doubt `-l=nt` never goes looking for a note
 # telling it about `-l=nt_win`. A gate whose failure mode is silence is not
 # a gate. The cost is a bigger prompt on every request, which is why the
 # tests below are as much about the budget as about the text.
 #
-# 2026-10-01: WHAT IS RESIDENT IS NOW ONE LINE PER TOOL, bodies included for
-# the shell, which was the last exception. The gate above did not change
-# shape -- a fact that fires before the agent has any reason to ask still has
-# to be resident -- it changed size: the chaining fact is the shell's
-# `headline` in `command.com.toml`, and `start`, `2>&1` and the locked .exe
-# are a `toolnote` call away because each of them announces itself as
-# something odd happening first.
+# What is resident is one line per tool. A fact that fires before the agent
+# has any reason to ask still has to be resident: the chaining fact is the
+# shell's `headline` in `command.com.toml`, and `start`, `2>&1` and the
+# locked .exe are a `toolnote` call away because each of them announces
+# itself as something odd happening first.
 
 from bridge.agent.machine import MAX_FACT_BLOCKS, tools_block
 from bridge.agent.toolrules import Found
@@ -337,8 +326,8 @@ def test_a_note_is_written_against_the_root_that_was_found():
     `C:\WATCOM` is two authoritative sources disagreeing, with the more
     detailed one wrong.
 
-    THE BODY MOVED (2026-10-01): it is fetched with `mcp__machine__toolnote`
-    rather than printed here, so the property is asserted where the text now
+    The body is fetched with `mcp__machine__toolnote` rather than printed
+    here, so the property is asserted where the text now
     comes out -- `test_agent_tools.py`
     `test_the_note_is_rendered_against_the_root_that_was_found`. What this
     still owns is the half that stayed: nothing resident may name a root
@@ -353,8 +342,7 @@ def test_the_costliest_watcom_fact_is_reachable():
     """`-l=nt_win`. Seven exec calls in the baseline, and it is not in
     wcl386's own help -- it is in a sample makefile.
 
-    It was resident until 2026-10-01 and is now one `toolnote` call away.
-    What has to hold HERE is that the agent knows to make the call: the tool
+    It is one `toolnote` call away. What has to hold HERE is that the agent knows to make the call: the tool
     described well enough to be chosen, and `toolnote` named next to it.
 
     The assertion was `"Open Watcom C/C++ 1.9" in out` -- the note's `title`,
@@ -399,8 +387,8 @@ def test_a_second_toolchain_is_listed_and_is_no_longer_a_dead_end():
     out = tools_block([WATCOM, Found("turboc", "toolchain", r"C:\TC", True)])
     assert r"C:\TC" in out          # listed
     assert "**watcom**" in out
-    # turboc has no measured note, and since 2026-10-01 that no longer means
-    # it goes undescribed: `about` is description and carries no provenance
+    # turboc has no measured note, which does not leave it undescribed:
+    # `about` is description and carries no provenance
     # claim, so it does not wait on anybody measuring anything.
     assert "**turboc**" in out
     assert "16-bit" in out
@@ -408,18 +396,11 @@ def test_a_second_toolchain_is_listed_and_is_no_longer_a_dead_end():
 
 
 def test_the_shell_is_advertised_like_every_other_note():
-    """WAS `test_the_shell_note_is_resident_whatever_else_was_found`, and what
-    it asserted -- COMMAND.COM's whole body in the prompt of every request --
-    stopped being the design later on 2026-10-01.
-
-    The argument it was built on is still true: there is no look-it-up-first
-    moment for a shell, because the first command fails before the agent knows
-    to ask, and on this shell it fails silently. What changed is the remedy.
-    941 characters about `start`, `2>&1` and a locked .exe were being carried
-    to machines that may be running 4DOS, while the one line that IS resident
-    per tool was spent on the literal string "COMMAND.COM" -- which the
-    inventory row above it already said. So the dangerous fact moved into the
-    headline and the rest moved behind the fetch.
+    """There is no look-it-up-first moment for a shell: the first command
+    fails before the agent knows to ask, and on this shell it fails silently.
+    So the dangerous fact is in the resident headline and the rest is behind
+    the fetch, which keeps COMMAND.COM specifics off a machine that may be
+    running 4DOS.
     """
     out = tools_block([SHELL, WATCOM])
     # The body is fetched now. `Too many parameters` is asserted against the
@@ -434,12 +415,10 @@ def test_the_shell_is_advertised_like_every_other_note():
 
 
 def test_a_machine_with_only_a_shell_is_told_to_fetch_its_note():
-    """The shape this change fixed, as opposed to the one it traded. A shell
-    was EXCLUDED from the headline list, so a machine with nothing but a shell
-    got a body and no pointer at all -- `toolnote` was never named on it, and
-    an agent there could not have asked for anything even had it wanted to.
+    """A shell is in the headline list, so a machine with nothing but a shell
+    still has `toolnote` named on it and an agent there can ask for anything.
 
-    Now it gets the row, the headline, the imperative and the tool's name; the
+    It gets the row, the headline, the imperative and the tool's name; the
     other facts (`2>&1` among them) are one call away."""
     out = tools_block([SHELL])
     assert "2>&1" not in out
@@ -448,10 +427,8 @@ def test_a_machine_with_only_a_shell_is_told_to_fetch_its_note():
 
 
 def test_cscript_is_advertised_alongside_the_toolchain():
-    """It used to have its own resident slot. Now the shell note is resident
-    and both of the others are headlines -- the point being that neither is
-    dropped, which is what the old per-kind budgets did as soon as a machine
-    had two of anything."""
+    """Neither the shell nor cscript crowds the other out: all three are
+    headlines, whatever mix of kinds the machine has."""
     out = tools_block([SHELL, CSCRIPT, WATCOM])
     assert "not cmd.exe" in out
     assert "**cscript**" in out
@@ -465,135 +442,33 @@ def test_cscript_alone_with_shell_stays_inside_budget():
     assert len(out) < MAX_BLOCK_CHARS
 
 
-#: RAISED DELIBERATELY from 1,400, and the reasoning belongs here rather than
-#: in a commit nobody reads again.
+#: Cap on the resident tools block, in characters.
 #:
-#: 1,400 was the plan's estimate, made before the corpus had been read. Mining
-#: 28 agent sessions and our own development history produced six more facts
-#: that each trace to an observed failure -- `start` reporting nothing whether
-#: it worked or not (six sessions claimed a window appeared with no evidence),
-#: a running .exe locking itself against the linker, `call x.bat && y` silently
-#: running neither. Dropping them to defend an estimate would be defending the
-#: wrong thing.
+#: A character count is a proxy. Text earns its place in the prompt by
+#: removing exec calls or by removing a wrong statement: `start` returns no
+#: output whether the program ran, crashed or is missing, and agents without
+#: the line told the user a window had appeared on no evidence. Anything that
+#: does neither on a task that exercises it comes out.
 #:
-#: But a character count is a PROXY, and so was the gate first written here.
-#: That gate said: if the prompt grows and exec calls do not fall, the text
-#: comes back out. Measured, and it is the wrong gate -- calls did NOT fall
-#: (5, against a 2-5 baseline), and the text is staying anyway, because the
-#: run showed something the call count cannot see.
+#: Note bodies are not resident. They are fetched with
+#: `mcp__machine__toolnote`, and each detected tool costs one headline line
+#: plus its `about` paragraph. The shell's headline carries the one fact that
+#: can damage a file before any symptom sends the agent looking (`&` is not
+#: a separator on COMMAND.COM); its other facts sit behind the fetch.
 #:
-#: Six earlier sessions ended by telling the user a window had appeared.
-#: `start` returns no output whether the program ran, crashed or is missing,
-#: so all six were asserting something they had no evidence for. With the
-#: line in, the same task ended: "since it returns no output either way,
-#: please check your screen to confirm". Same number of calls, one fewer
-#: false claim.
-#:
-#: So the gate is now two-sided: text earns its place by removing calls OR by
-#: removing a wrong statement, and anything that does neither on a task that
-#: exercises it comes out. What has NOT been measured is whether the facts
-#: added for failures this task never hits -- a locked .exe, `call x.bat &&`
-#: -- pay for themselves; they are in on the strength of the transcripts they
-#: came from, and that is a weaker warrant than the `start` line has.
-#:
-#: Breaching 1,400 is also the trigger the plan named for revisiting skills --
-#: see notes/BACKLOG.md. This number going up again is that conversation, not
-#: another edit here.
-#:
-#: 2026-10-01: THAT CONVERSATION HAPPENED, and what moved was the shape
-#: rather than the budget. Note BODIES are no longer resident -- they are
-#: fetched with `mcp__machine__toolnote` and each detected tool costs one
-#: headline line instead. So this number no longer bounds something
-#: open-ended; it bounds the fixed prose, the inventory rows, the shell
-#: note, and about 35 characters per measured tool.
-#:
-#: Measured the same day. The real target machine -- command.com, cscript
-#: 5.0, Sun JDK 1.1.3, Visual C++ 6.0, PATH printed -- was 3,848 characters
-#: WITH THE VISUAL C++ NOTE ALREADY SILENTLY DROPPED, and is 2,716 now with
-#: every note reachable.
-#:
-#: 2800 -> 2900 IS THE ONE DELIBERATE RISE, and it buys a test rather than
-#: slack. A machine carrying every note the profile tree has (the four
-#: above plus Watcom) renders 2,849, which 2800 did not admit -- so the
-#: budget could only ever have been asserted against a combination chosen
-#: to fit, which is what the old 2800 was doing and is how the dropped note
-#: went unnoticed in the first place. The cap is now set above the worst
-#: case the tree can actually produce, and the worst case is what is
-#: asserted. The remaining 51 characters are a little over one more
-#: headline, so a sixth measured tool fits and a seventh does not -- and
-#: this says so rather than a prompt nobody is counting.
-#:
-#: 2900 -> 3400 on 2026-10-01, by the user's decision, after the 2900
-#: headroom was gone within hours. Two measured COMMAND.COM facts landed
-#: that day -- `%ERRORLEVEL%` does not expand, and a running .exe is locked
-#: against rename as well as write -- and fitting them meant shaving words
-#: out of three unrelated bullets, the last three characters coming from
-#: "creates" -> "makes" and dropping an "is". That is not a way to record a
-#: fact somebody paid for on real hardware. Their words: "MAX_BLOCK_CHARS =
-#: 2900 seems like an arbitrary limit. Fine to raise it and get important
-#: instructions in."
-#:
-#: 3400 against a worst case of 2,897 leaves room for roughly a dozen more
-#: headlines or two more shell bullets. It is still a cap and still
-#: asserted against the worst case the tree can produce, because the thing
-#: it exists to catch is a note going MISSING unnoticed, which is what
-#: happened under 2800. It is not a claim that 3,400 characters is a good
-#: size for a prompt -- if this is ever hit again, the question to ask is
-#: whether the shell note has facts that belong behind
-#: `mcp__machine__toolnote` like every toolchain note now is, not whether
-#: the number can go up again.
-#:
-#: 2026-10-01, LATER THE SAME DAY: that question got asked and answered. The
-#: shell note DID have facts that belong behind `mcp__machine__toolnote`, and
-#: all but one of them went there -- what stays resident is the shell's
-#: headline, carrying the chaining fact, which is the only one that can
-#: damage a file before there is any symptom to send the agent looking. The
-#: worst case the tree can produce fell from 2,897 to 2,434.
-#:
-#: WHICH LEAVES THIS CAP LOOSE, and that is deliberate rather than
-#: unnoticed: 3,400 is the user's number from earlier the same day ("fine to
-#: raise it and get important instructions in") and lowering it to re-tighten
-#: a gate they had just widened is their call, not this file's. What the
-#: assertions below still catch is a note going MISSING -- every headline is
-#: named one by one in `test_the_budget_is_asserted_against_the_worst_case`.
-#:
-#: NOT COVERED, deliberately: a machine with two shells that both have
-#: notes. Only `command.com` has one today; a `4dos` note would add one more
-#: headline and one more fetchable name, not a second body, so the shape no
-#: longer depends on how many shells are present.
-#: 2026-10-01, LATER STILL: 3400 -> 5000, and this time the block got BIGGER
-#: on purpose. Every profile gained an `about` paragraph -- two or three
-#: sentences saying what the tool is and when you would pick it -- because the
-#: resident line for a tool without its own `headline` was its `title` ("Sun
-#: JDK 1.1"), which is what the inventory row above already said, under a
-#: heading reading FETCH THE NOTE BEFORE YOU USE ANY OF THESE. An agent asked
-#: to build something on a machine with four toolchains had nothing to choose
-#: with and did the only thing that instruction allows: it fetched all four,
-#: 5,828 characters in one turn, and then chose VBScript anyway (bridge
-#: conversation d669cb85). The user's call on the cap: "cap is arbitrary, goal
-#: is getting good instructions."
-#:
-#: So the number is set from what the tree now produces rather than the other
-#: way round. The real machine's combination is 3,957 with the PATH block and
-#: every profile with a note at once is 4,342; 5,000 leaves room for two more
-#: tools on one machine. The ceiling nobody reaches -- all fifteen profiles --
-#: is 8,081 and has its own assertion, deliberately separate, because a budget
-#: asserted against a machine that does not exist stops being read.
-#:
-#: WHAT THIS STILL CATCHES is the same thing it always caught: a tool going
-#: silently undescribed. Each one is named individually in
+#: The cap is asserted against the worst case the profile tree can produce
+#: (every profile with a note, the longer `basis` wording, the PATH block),
+#: not against a combination chosen to fit. What it exists to catch is a tool
+#: going silently undescribed; each one is named individually in
 #: `test_the_budget_is_asserted_against_the_worst_case_the_tree_can_make`.
-#: And if it is hit again, the question is whether an `about` has drifted into
-#: invocation detail -- which belongs behind `mcp__machine__toolnote`, costs
-#: one call instead of every request, and is exactly the drift that put a
-#: 941-character shell body in every prompt until this morning.
+#: The real machine's combination (command.com, cscript, JDK 1.1.3, Visual
+#: C++ 6.0, PATH printed) renders about 3,600 characters and the worst case
+#: about 4,000, which leaves a little under one more headline of slack. If the
+#: cap is hit, first ask whether an `about` has drifted into invocation
+#: detail, which belongs behind `toolnote`, before raising it.
 #:
-#: 5000 -> 4100 on 2026-10-02, after the agent-facing prompt text was trimmed
-#: for length (the two pointer paragraphs lost their justification; the rules
-#: stayed). Worst case, all five noted tools with the PATH block: 4,342 ->
-#: 3,998. The real machine's combination with the PATH block: 3,957 -> 3,613.
-#: 4100 leaves about 100 characters, a little under one more headline, which is
-#: the same slack the earlier caps were set with.
+#: Not covered: a machine with two shells that both have notes. A second
+#: shell note adds one headline and one fetchable name, not a second body.
 MAX_BLOCK_CHARS = 4100
 
 
@@ -613,8 +488,8 @@ def test_the_block_sits_above_the_hardware_section():
 
 
 def test_a_machine_with_no_shell_is_told_so():
-    """Without it every command was spawned bare in silence and `ver` failed
-    to start with nothing saying why (BACKLOG 17)."""
+    """Without a shell every command is spawned bare in silence and `ver`
+    fails to start with nothing saying why."""
     out = tools_block([WATCOM])
     assert "reported no shell" in out
     assert "reported no shell" not in tools_block([SHELL, WATCOM])
@@ -624,11 +499,8 @@ JDK = Found("jdk", "toolchain", r"C:\Java-WorkShop20\JDK", True, version="1.1.3"
 
 
 def test_the_jdk_note_stays_inside_the_same_budget_watcom_does():
-    """Measured 2026-10-01, when the shell note was still resident in full:
-    watcom 2,774 and jdk 2,788 against the 2,800 cap -- 12 characters spare.
-    Both are about 900 characters smaller now that it is not, and the
-    assertion is kept because what it guards is the relative cost of the two
-    notes rather than either number.
+    """What this guards is the relative cost of the two notes rather than
+    either number.
 
     That is deliberately thin and it is the whole reason this assertion
     exists rather than a comment. The JDK note is 960 rendered characters
@@ -654,10 +526,10 @@ def test_the_jdk_note_is_rendered_against_the_root_that_was_found():
     written out in full, because nothing on that machine puts the JDK on
     PATH.
 
-    THE COMMANDS MOVED behind `mcp__machine__toolnote` on 2026-10-01 and
-    the assertion about them went with them (`test_agent_tools.py`
-    `test_the_note_is_rendered_against_the_root_that_was_found`). What is
-    left here is the half that is still resident, and it is the half that
+    The commands are behind `mcp__machine__toolnote`; the assertion about
+    them is in `test_agent_tools.py`
+    `test_the_note_is_rendered_against_the_root_that_was_found`. What is
+    asserted here is the half that is resident, and it is the half that
     would mislead: the root in the row, and no trace of the layout the
     profile happened to be measured on.
     """
@@ -669,13 +541,12 @@ def test_the_jdk_note_is_rendered_against_the_root_that_was_found():
 
 # --- the two sides disagreeing about the mirror ------------------------------
 #
-# Observed on real hardware, 2026-10-01. The client created `C:\WORK` at
-# startup and announced it in HELLO; the bridge had been started with no
-# `--sync-dir`, so it mirrored nothing and never created a conversation
-# folder. The log held "guest mirrors C:\WORK" and, two minutes later,
-# "no folder is mirrored from this machine", with nothing joining them. The
-# agent read the second half, concluded it had nowhere agreed to write, and
-# put a file in the root of C: on somebody's actual disk.
+# The client creates `C:\WORK` at startup and announces it in HELLO. If the
+# bridge was started with no `--sync-dir`, it mirrors nothing and never
+# creates a conversation folder, and the two halves of the log ("guest
+# mirrors C:\WORK", "no folder is mirrored from this machine") disagree. An
+# agent that reads only the second half concludes it has nowhere agreed to
+# write and may put a file in the root of C:.
 
 
 def test_a_declared_share_with_no_mirror_is_named_as_a_disagreement():
@@ -798,9 +669,8 @@ def test_two_toolchains_both_reach_the_agent():
     assert "jdk" in out and "msvc" in out
     # Each is named with enough that the agent knows a note exists for it.
     assert out.count("toolnote") >= 1
-    # And, since 2026-10-01, with enough to tell them APART without fetching
-    # either -- which is the thing that was missing when an agent fetched all
-    # four notes on this machine before it knew which one it wanted.
+    # And with enough to tell them APART without fetching either, so the
+    # agent does not fetch every note before it knows which one it wants.
     assert "**jdk**" in out and "no Swing" in out
     assert "**msvc**" in out and "optimising native compiler" in out
 
@@ -819,9 +689,7 @@ def test_the_real_machines_combination_fits_the_budget():
 
     Measured with the PATH block, because that is what ships: every live
     session prints it, and a budget asserted against a shape the product
-    does not produce is not a budget. 2,710 as at 2026-10-01 with the shell
-    note resident in full; 2,291 once it was not; 3,957 once every tool
-    carried an `about` paragraph saying what it is.
+    does not produce is not a budget.
     """
     path = [r"C:\WINDOWS", r"C:\WINDOWS\COMMAND"]
     out = tools_block([SHELL, CSCRIPT, JDK, MSVC], path=path)
@@ -835,9 +703,7 @@ def test_the_budget_is_asserted_against_the_worst_case_the_tree_can_make():
     product is actually for.
 
     So this is every profile in the tree that has a note, at once, with the
-    longer `basis` wording and the PATH block. 2,849 as at 2026-10-01 with
-    the shell note resident in full; 2,434 once it was not; 4,342 once every
-    tool carried an `about`. The worst case is still what is asserted,
+    longer `basis` wording and the PATH block. The worst case is still what is asserted,
     because the thing this exists to catch is a tool going undescribed
     unnoticed -- hence each one named one by one below.
 
@@ -884,7 +750,7 @@ def test_the_shells_headline_leads_the_list_on_a_full_machine():
 
     `command.com` happens to sort first among most of the names that have
     notes, so this would pass by accident -- hence `borlandc`, which sorts
-    ahead of it (and has had a note of its own since 2026-12-04), and the
+    ahead of it (and has a note of its own), and the
     stricter check below that the shell's row really is the first line under
     the heading.
     """
@@ -899,9 +765,9 @@ def test_the_shells_headline_leads_the_list_on_a_full_machine():
 
 # --- a note gaining versions must not cost the resident block a character ---
 #
-# The budget above has 51 characters of slack against the worst case the tree
-# can produce, and `toolnote` grew a `version` parameter on 2026-10-01 so a
-# profile can carry a body per release. That is deliberately all FETCHED
+# The budget above has little slack against the worst case the tree can
+# produce, and `toolnote` takes a `version` parameter so a profile can carry
+# a body per release. That is deliberately all FETCHED
 # text: the resident side is one headline per tool and a pointer, and the
 # headline comes from the base `[note]` whatever else the profile documents.
 #
@@ -951,24 +817,19 @@ def test_the_resident_headline_is_the_base_notes(monkeypatch):
 
 # --- the shell stops being the exception ------------------------------------
 #
-# Until 2026-10-01 the shell's note was rendered into the prompt in full on
-# every request, and the argument for it was sound: which shell is present
-# changes how every command must be written, and there is no moment when the
-# agent could look it up first, because the first command fails before it
-# knows to ask. On COMMAND.COM it fails SILENTLY --
+# The shell's note is not rendered into the prompt in full. The argument
+# for doing so is sound: which shell is present changes how every command
+# must be written, and there is no moment when the agent could look it up
+# first, because the first command fails before it knows to ask. On COMMAND.COM it fails SILENTLY --
 #
 #   echo World> C:\IN.TXT & cscript //nologo C:\HELLO.VBS
 #
-# writes `World  & cscript //nologo C:\HELLO.VBS` into IN.TXT and exits 0,
-# which actually happened to a user's agent.
+# writes `World  & cscript //nologo C:\HELLO.VBS` into IN.TXT and exits 0.
 #
-# What was wrong was the remedy, not the argument. 941 characters of
-# COMMAND.COM specifics went to every machine, including one that may be
-# running 4DOS, while the one line that IS resident per tool -- the headline
-# -- was spent on the literal string "COMMAND.COM" that the inventory row
-# above it already carried. So: the fact with no symptom is the headline, the
-# pointer says to fetch before the first command rather than when something
-# looks wrong, and the other four facts are a call away.
+# So the fact with no symptom is the headline, the pointer says to fetch
+# before the first command rather than when something looks wrong, and the
+# other four facts are a call away. Sending every COMMAND.COM specific to
+# every machine would also mislead one that runs 4DOS.
 #
 # These are about the contract, not about the wording. The wording is in
 # `command.com.toml` and `bridge/prompts/machine.toml`.
@@ -1004,9 +865,7 @@ def test_the_shell_pointer_is_stronger_than_the_general_one():
     first command" or it fires too late."""
     out = tools_block([SHELL, MSVC])
     assert "before your FIRST command" in " ".join(out.split())
-    # 2026-10-02: the "rather than after something looks wrong" clause was cut
-    # as inferable; the assertion is now the emphasised "FIRST command" that
-    # carries the instruction.
+    # The emphasised "FIRST command" carries the instruction.
     # Named, so the agent can type it straight into the call.
     assert "Start with `command.com`" in out
 
@@ -1053,14 +912,8 @@ def test_the_shell_body_is_not_resident_in_any_shape():
 
 
 def test_moving_the_bodies_out_is_what_paid_for_the_paragraphs():
-    """WAS `test_the_move_made_the_block_smaller_not_bigger`, and that name
-    stopped being true on purpose.
-
-    Two changes on 2026-10-01, in order. Moving every note body behind
-    `mcp__machine__toolnote` took the real machine's combination from 2,758 to
-    2,291 and a shell-only machine from 1,968 to 1,831. Then `about` spent
-    some of it back -- 3,957 and 2,509 -- to buy the thing the first change
-    had left missing: a way to CHOOSE a tool without fetching its note.
+    """Note bodies are behind `mcp__machine__toolnote`, and `about` buys a way
+    to CHOOSE a tool without fetching its note.
 
     What is asserted is the shape, not the direction. Each tool's description
     costs a few hundred characters once per session; the fetch it replaces
@@ -1098,14 +951,14 @@ def test_the_turn_continue_starts_is_where_the_confirmation_is_said():
         assert "pressed Continue" in t, key
         assert "Do not ask them again" in t, key
         # Continue already released the path; calling sync_resolve after it
-        # put a second Allow in front of the user (VM test, 2026-12-03).
+        # put a second Allow in front of the user.
         assert "do not call sync_resolve" in t, key
 
 
 def test_screen_control_off_is_explained_to_the_agent():
     """With screen access off the screen tools are just absent, and the
     agent could only say they "would need to come back" -- never which
-    setting brings them back (VM test, tools U3). Looking without control
+    setting brings them back. Looking without control
     is the middle level, and names the other switch."""
     off = system_prompt({**HELLO, "automation": "0"}, "/work")
     look = system_prompt({**HELLO, "automation": "1"}, "/work")

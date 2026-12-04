@@ -17,9 +17,9 @@ pytestmark = conftest.needs_guest
 
 #: Asserted exactly, not as a minimum: a case that stops running prints
 #: nothing, so the count is the only thing that catches one which silently
-#: went away. A bare 23 until 2026-10-03.
+#: went away.
 #:
-#: 23 -> 27: four cases for a codec whose OUTBOUND half starts late. A server
+#: Four of the cases cover a codec whose OUTBOUND half starts late. A server
 #: does not know what its client can do until the client's first frame, so
 #: gremote constructs with the inflater running and the deflater waiting --
 #: deferred and never allowed sends plain, allowed after the fact round trips

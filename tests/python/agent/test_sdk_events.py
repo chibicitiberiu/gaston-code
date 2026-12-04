@@ -112,7 +112,7 @@ def test_an_undegraded_turn_that_answered_keeps_the_sdk_verdict():
 
 def test_a_turn_that_succeeded_without_saying_anything_is_not_a_success():
     """Found by pointing a client at a bridge whose Claude Code was
-    installed but NOT LOGGED IN (BACKLOG 46). `claude -v` exits 0 without
+    installed but NOT LOGGED IN. `claude -v` exits 0 without
     credentials so the preflight passes, the session CONNECTS so the guard
     at the attach site never fires, and the turn returns ok with no content
     at all. The Windows 98 client showed the user their own message and

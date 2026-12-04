@@ -1,4 +1,4 @@
-"""Tests for Phase 5.2 and 5.3: Out-of-band streaming, 90s image conversion, and codepage decoding.
+"""Tests for out-of-band streaming, 90s image conversion, and codepage decoding.
 """
 
 import base64

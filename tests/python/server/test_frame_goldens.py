@@ -294,11 +294,10 @@ async def test_golden_07_conversation_switch(harness):
 
     collector = FrameCollector(r, harness)
 
-    # A fresh conversation. This said Frame("NEW", {}) until stage 3b and
-    # the dispatch table says NEWSESSION, so every run of this scenario
-    # collected one `unknown_type` ERROR and the golden froze it -- the one
-    # scenario that covers a switch asserted nothing about one. The switch
-    # flow is also what decision 4 changed, so it is worth having.
+    # A fresh conversation. The type must be the dispatch table's NEWSESSION:
+    # a stale name collects one `unknown_type` ERROR that the golden then
+    # freezes, so the one scenario that covers a switch would assert nothing
+    # about one.
     await harness.send(w, Frame("NEWSESSION", {}))
     await collector.recv_until({"OPTIONSEND"})
 

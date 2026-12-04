@@ -19,8 +19,7 @@ Which meant the sync layer could not push a file bigger than CHUNK:
                  SYNCPUTEND
     > 16384      three or more: refused out_of_order
 
-Found on the Athlon on 2026-10-27, where a 22,437-byte screcord.cpp was
-refused twice. The agent renamed the file between attempts and concluded the
+A 22,437-byte file was once refused twice. The agent renamed the file between attempts and concluded the
 name was at fault, which is what a size bug looks like when you only see it
 through two samples.
 """

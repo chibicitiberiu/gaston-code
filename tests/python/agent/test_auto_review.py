@@ -52,8 +52,8 @@ def _desk(guest, blocks, sent):
 def _texts(block):
     """The prose inside whatever write_block was handed.
 
-    From stage 3 A7 the constructors return a Block, and a few call sites
-    still pass finished markup until C2 converts them, so this takes either.
+    The constructors return a Block, but a call site may still pass a
+    finished string, so this takes either.
     """
     return [block] if isinstance(block, str) else block.texts()
 
@@ -184,8 +184,7 @@ def test_an_unsure_reviewer_in_the_gate_asks_the_person(monkeypatch):
 async def test_the_reviewer_is_told_the_bridge_holds_the_mirror(monkeypatch):
     """Bash runs on the bridge. Told nothing about it, the reviewer called a
     heredoc writing BUILD.BAT into the mirror "a build on a remote machine the
-    user never mentioned" and asked three times in one turn (VM log,
-    2026-12-04). It is the person's work folder, one hop away."""
+    user never mentioned" and asked three times in one turn. It is the person's work folder, one hop away."""
     from types import SimpleNamespace
     seen = []
 

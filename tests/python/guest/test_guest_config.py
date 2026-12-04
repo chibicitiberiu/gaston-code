@@ -60,8 +60,7 @@ def test_an_old_ini_with_a_retired_key_still_loads(tmp_path):
 
 
 def test_screen_control_is_a_setting_and_defaults_to_on(tmp_path):
-    """BACKLOG.md 19. ON for a missing key: the five screen ops have shipped
-    since Phase 6, so defaulting it off would take them away from every
+    """ON for a missing key: the screen ops shipped enabled, so defaulting it off would take them away from every
     install that upgrades, with nothing anywhere saying why the agent had
     stopped being able to see the screen."""
     out = _run(str(tmp_path))
@@ -71,7 +70,7 @@ def test_screen_control_is_a_setting_and_defaults_to_on(tmp_path):
 
 
 def test_the_driving_indicator_is_a_setting_and_defaults_to_on(tmp_path):
-    """ROADMAP stage 4b. ON for a missing key, and the opposite argument
+    """ON for a missing key, and the opposite argument
     from `automation`'s: that one defaults on because turning it off would
     take a capability away from an upgrade, and this one defaults on
     because the person at the keyboard being TOLD their desktop is being

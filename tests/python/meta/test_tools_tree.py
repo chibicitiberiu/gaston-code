@@ -38,10 +38,8 @@ FOLDERS = {
     "check": "the static gates make check runs",
 }
 
-#: The apparatus, under the same rule. `probes/` was `tools/probe/` until the
-#: testing and research trees were split out of the product, and it is
-#: checked here still for the same reasons: not one line of any of them
-#: changed in the move, and neither did what can go wrong with one. A probe
+#: The apparatus, under the same rule. `research/probes/` is checked for the
+#: same reasons as the product's tools. A probe
 #: is what decides what a measurement says, so a name used before it is
 #: imported is a number that never arrives.
 #:
@@ -128,9 +126,8 @@ def test_every_tool_lives_in_a_folder():
 
     Both trees, in one test rather than two, because the rule is one rule:
     a directory here is a decision somebody made, not a directory that
-    appeared. research/ joined when the apparatus was split out of the
-    product -- `tools/probe/` became `research/probes/` and `win/checks/`
-    became `tests/guest/` and `research/guest/`.
+    appeared. research/ holds the apparatus (`research/probes/`, `research/guest/`)
+    and tests/guest/ holds the guest check programs.
     """
     allowed = {"toolkit.py", "vmlib.sh", "README.md"}
     loose = {n for n in os.listdir(TOOLS)

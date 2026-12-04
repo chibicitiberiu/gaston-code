@@ -11,7 +11,7 @@
  *
  * So this links the real frameproto.o and does the round trip in one process:
  * build a frame, parse it back, and check the value that comes out is the
- * value that went in. tests/python/test_guest_frame.py then does the other
+ * value that went in. tests/python/guest/test_guest_frame.py then does the other
  * half, feeding this binary's bytes to bridge/wire/protocol.py's parser, so a
  * change on either side fails.
  *
@@ -30,8 +30,8 @@
  * The unbounded formatter would be shorter here, and `make -C win check`
  * refuses it anyway: the gate greps the whole of win/ INCLUDING its own check
  * binaries, and the one time an exception was argued for a provably safe
- * literal copy, the answer recorded in audit 01.0 was to convert it so the
- * gate needs no exceptions at all. It caught this file on its first run. */
+ * literal copy, the answer was to convert it so the gate needs no
+ * exceptions at all. */
 static unsigned addf(char *buf, unsigned cap, unsigned pos, const char *fmt,
                      int arg, int use_arg)
 {

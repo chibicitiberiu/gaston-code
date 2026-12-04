@@ -11,10 +11,9 @@
  * x signalStop, j join, d destructor, followed by the service's id. A timed
  * case also appends how long its run() took.
  *
- * WHAT THE TIMED CASES ARE FOR. A real Pentium 200 hung during shutdown on
- * 2026-10-01 with gremote running, because App's WM_ENDSESSION handler joined
- * its services from inside the window procedure -- and Windows will not carry
- * on with a 9x shutdown until that procedure returns. The pair
+ * WHAT THE TIMED CASES ARE FOR. A WM_ENDSESSION handler that joins its
+ * services from inside the window procedure hangs a 9x shutdown with gremote
+ * running, because Windows will not carry on until that procedure returns. The pair
  * `end-session-does-not-wait-for-a-stuck-service` and
  * `an-ordinary-quit-still-joins-and-waits` pin BOTH halves of the answer: the
  * session-ending path must not wait, and the ordinary path still must.
@@ -479,13 +478,13 @@ int main(void)
             "I. P. iA iB iC sA sB sC xC xB xA C.") == 0);
     }
     {
-        /* AND THE OTHER HALF OF THE SAME 2026-10-01 MEASUREMENT. When the
+        /* AND THE OTHER HALF. When the
          * shutdown is one WE asked for, the handler must tear down and then
          * STAY: on 9x the thread sitting inside ExitWindowsEx is driving the
          * broadcast, so a PostQuitMessage here is an ExitProcess a second
          * later that kills the driver after Explorer has gone and before
          * Systray is dealt with -- a bare desktop and no reboot, four runs out
-         * of four (research/measurements/gremote-shutdown-vm-20261001.txt).
+         * of four on a real 9x guest.
          *
          * Wine cannot test the shutdown, but it can test the decision: the
          * services are signalled and abandoned exactly as before, and the loop

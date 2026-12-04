@@ -2,8 +2,8 @@
 
 One bridge serving two machines used to put 87 of the QEMU box's
 conversations in a real Win98 box's chat list, because `mine` is written on
-the bridge host and says only that THIS BRIDGE started a conversation
-(BACKLOG.md §21). The fix gives the client an identity of its own: a GUID
+the bridge host and says only that THIS BRIDGE started a conversation.
+The fix gives the client an identity of its own: a GUID
 minted once, kept in `machine.id` beside the exe, and reported in `HELLO`.
 
 Every way that can go wrong is invisible from the outside. A client that

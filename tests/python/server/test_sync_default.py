@@ -1,6 +1,6 @@
 """Sync is on unless it was switched off.
 
-The design, in the user's words (2026-10-01): "Auto sync is always on once
+The design, in the user's words: "Auto sync is always on once
 work dir is established. Work dir can be established by user manually, or
 will be auto-assigned by client if user doesn't assign it. Bridge sets up a
 sync dir automatically in temp if one is not provided."
@@ -113,8 +113,8 @@ def test_a_machine_that_declares_no_id_is_not_lectured():
 
 # --cwd ~ -------------------------------------------------------------------
 #
-# Found on a scratch install, 2026-12-03: `gaston-bridge --cwd ~` died in a
-# PermissionError traceback on /home/.gaston-state. The traceback was the
+# `gaston-bridge --cwd ~` must be refused: it died in a PermissionError
+# traceback on /home/.gaston-state, and that traceback was the
 # only thing stopping it mirroring the user's whole home directory to the
 # guest, since --cwd IS the mirror.
 

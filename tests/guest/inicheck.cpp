@@ -193,7 +193,7 @@ int main(int argc, char **argv)
         truth("defaults", loaded && strcmp(cfg.host, "192.168.1.2") == 0 &&
               cfg.port == 7890 && cfg.autoscroll &&
               /* OFF when there was no file at all: a new install turns
-               * it on deliberately (VM test Q8). See config.h. */
+               * it on deliberately. See config.h. */
               !cfg.automation &&
               !cfg.seeScreen && defaultRootIsBeside(cfg.syncRoot, dir),
               cfg.syncRoot);
@@ -241,7 +241,7 @@ int main(int argc, char **argv)
     }
     {
         /* The setting is read, and `off` is a value somebody can actually
-         * write -- the whole point of BACKLOG.md 19. */
+         * write. */
         writeFile(path.str(), "[ui]\r\nautomation=0\r\n");
         ClientConfig cfg;
         ConfigStore store(dir);

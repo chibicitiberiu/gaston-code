@@ -37,12 +37,10 @@ def test_every_mode_decides_every_category(mode_id):
 def test_the_rules_view_names_the_mode_and_every_category(mode_id):
     m = policy.preset(mode_id)
     block = perms.rules_view(m, None, guest_root="C:\\WORK")
-    # THE PAYLOAD, which is the whole of the bridge's half. This also
-    # asserted on rendered HTML until stage 3b deleted the bridge's
-    # emitter -- and the thing that assertion was really protecting, that
-    # a category with no description does not render as a bare dash, is a
-    # property of the words. An empty description is an empty payload
-    # line, which is checkable here and on any client.
+    # THE PAYLOAD, which is the whole of the bridge's half. That a category
+    # with no description does not render as a bare dash is a property of the
+    # words: an empty description is an empty payload line, which is
+    # checkable here and on any client.
     payload = [t for _, t in block.payload]
     assert m.label in payload
     assert "" not in payload, "an empty line renders as a bare dash"

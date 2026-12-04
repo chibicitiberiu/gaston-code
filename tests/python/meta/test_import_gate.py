@@ -1,16 +1,15 @@
 """The import gate must be able to go red.
 
-`make -C win check` used to PRINT the DLL list, the W-suffix imports and the
-OS/subsystem version -- three `objdump | grep` pipelines that exit 0 whatever
-they find. So CLAUDE.md's "`make check` audits imports", guarding the one
-failure mode it calls undebuggable (an NT-only import kills the image at load,
-before WinMain, with no log), was a human reading scrollback. In CI or under
-`make all` a regression went green. (audit 01.29, and 03.1/04.6.)
+`make -C win check` must fail on a bad import, not merely PRINT the DLL list,
+the W-suffix imports and the OS/subsystem version: `objdump | grep` pipelines
+exit 0 whatever they find. CLAUDE.md's "`make check` audits imports" guards
+the one failure mode it calls undebuggable (an NT-only import kills the image
+at load, before WinMain, with no log), and a gate a human has to read from
+scrollback lets a regression go green in CI or under `make all`.
 
 The W-suffix grep also aimed at the wrong class entirely: `MoveFileExA` is
 ANSI, has no `W` suffix, lives in KERNEL32 and does not exist on 9x --
-`win/sync/sync.cpp` says in a comment that somebody will want it to make the
-commit atomic.
+somebody will want it to make a commit atomic.
 
 These tests drive `tools/check/imports.py` against synthetic import tables, so
 they assert the GATE's behaviour rather than today's binary. A gate that
@@ -61,7 +60,7 @@ def test_the_real_binary_passes(gate, baseline, monkeypatch):
     # The ones other files document avoiding.
     "SetHandleInformation",
     "GetDiskFreeSpaceExA",
-    # PLAN.md R6 names this as NT-only.
+    # NT-only.
     "ReadDirectoryChangesW",
     "CreateHardLinkA",
     "GetFileAttributesExA",
@@ -86,9 +85,7 @@ def test_an_unexpected_w_suffix_fails_the_gate(gate, baseline, monkeypatch):
 def test_the_two_known_w_imports_are_still_accepted(gate, baseline,
                                                     monkeypatch):
     """GetCommandLineW and GetModuleFileNameW are called by the CRT startup
-    and their results discarded -- measured in
-    notes/audit/00-cpp-toolchain-measured.md and unchanged by the C++
-    migration. They must not start failing the build."""
+    and their results discarded. They must not start failing the build."""
     d, s = baseline
     assert {"GetCommandLineW", "GetModuleFileNameW"} <= s
     assert _run(gate, monkeypatch, d, s) == 0

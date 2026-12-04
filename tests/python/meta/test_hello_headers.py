@@ -15,9 +15,8 @@ the three can drift apart in two directions, both silent:
     nothing on the guest but "Cannot reach the bridge ... retrying".
 
 Adding a header is a two-line change that can cost either of those, so the
-count is asserted rather than remembered. The `machine` header (BACKLOG.md
-§21) went in at 27 of 32 and is why this file exists, and `automation`
-(§19) at 28.
+count is asserted rather than remembered. The `machine` header went in at 27 of 32 and
+is why this file exists, and `automation` at 28.
 
 Reads both sources as text. No Wine, no build.
 """
@@ -108,7 +107,7 @@ def test_there_is_room_left_to_add_one():
 
 
 def test_the_machine_id_is_declared_at_the_handshake():
-    """BACKLOG.md §21: which guest this is has to be a HELLO header, because
+    """Which guest this is has to be a HELLO header, because
     the bridge files conversations under it from the first frame onwards --
     before anything else could have told it."""
     assert "machine" in _hello_keys()
@@ -124,7 +123,7 @@ def test_a_machine_id_cannot_overflow_a_header_value():
 
 
 def test_screen_control_is_declared_at_the_handshake():
-    """BACKLOG.md 19: whether the agent may drive this screen decides whether
+    """Whether the agent may drive this screen decides whether
     five tools exist for the session, and the tool list is built from HELLO --
     so this cannot arrive on a later frame. It is also the one HELLO value
     that is not a compile-time literal apart from the codepage: it comes from

@@ -108,28 +108,25 @@ def test_netcheck_reports_no_leaked_frames(netcheck_result):
 
 # --------------------------------------------------------- slow-reader gate
 #
-# notes/BACKLOG.md #1's throttled-link gate (`tc netem rate 40kbit`) needs root
-# and has never run. The cheaper fallback the plan itself names -- and the one
-# used here -- is a deliberate slow reader: rather than throttle the wire, it
+# A throttled-link gate (`tc netem rate 40kbit`) needs root. The cheaper
+# alternative, used here, is a deliberate slow reader: rather than throttle the wire, it
 # fills the guest's outbound queue directly by refusing to drain it, which is
 # what win/net/net.cpp's backpressure path actually needs exercised. Unlike
 # netem this needs no root and lives in the suite instead of being run by
 # hand.
 #
-# It reaches two weaknesses BACKLOG.md names that a LAN-speed Wine run never
-# does, because the queue never fills and the backpressure path never runs:
+# It reaches two weaknesses that a LAN-speed Wine run never does, because the queue never fills and the backpressure path never runs:
 # the 64KB outbound queue's byte cap, and the up-to-5s block inside
 # rc_net_send that backpressure causes.
 #
-# MEASURED against the code before this fix (do not re-derive this by hand --
-# rerun tests/guest/netcheck.c's --slowsend mode against a stalled reader if
-# it needs re-checking): three rc_net_send calls in a row, each already over
-# the 64KB cap, each waited its full ~5s budget and then queued the frame
-# ANYWAY -- 65558, then 98337, then 131116 bytes, every single one reported
-# as a successful send. That is not "the cap plus one frame", the ceiling the
-# old comment in net.h claimed; it is unbounded growth on a machine with 28KB
-# free, one blocked caller at a time. rc_net_send now fails a send it cannot
-# queue within the wait instead of enqueueing past the cap.
+# Without the fix, three rc_net_send calls in a row, each already over the
+# 64KB cap, each wait their full ~5s budget and then queue the frame ANYWAY
+# (65558, then 98337, then 131116 bytes), every one reported as a successful
+# send. That is not "the cap plus one frame"; it is unbounded growth on a
+# machine with 28KB free, one blocked caller at a time. rc_net_send fails a
+# send it cannot queue within the wait instead of enqueueing past the cap.
+# Rerun tests/guest/netcheck.c's --slowsend mode against a stalled reader to
+# re-check.
 async def _stalled_reader_handler(reader, writer):
     sock = writer.get_extra_info("socket")
     if sock is not None:

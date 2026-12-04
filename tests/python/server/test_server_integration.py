@@ -58,8 +58,7 @@ async def test_happy_handshake(harness):
     ready = [f for f in frames if f.type == "READY"]
     assert ready, [f.type for f in frames]
     assert ready[0].headers["ver"] == str(PROTO_VERSION)
-    # No position. READY carried `page`/`total` until stage 3b; the guest
-    # asks for a window the moment it sees this frame and learns where it
+    # No position. The guest asks for a window the moment it sees this frame and learns where it
     # landed from RANGE, so a position here would be a second source for
     # one fact and stale by the time it was read.
     assert "page" not in ready[0].headers
@@ -178,7 +177,7 @@ async def test_fakegui_can_decode_a_real_deflated_text_frame(harness):
     by a `style=` header the bridge no longer sends. Drive the real FakeGui
     class against a real bridge connection and check it can both decode a
     genuinely compressed frame and render it without raising, using its own
-    persistent inflate stream the way win/net/net.c's guest does.
+    persistent inflate stream the way win/net/net.cpp's guest does.
     """
     from bridge.devtools.fakegui import FakeGui
 
@@ -237,8 +236,7 @@ async def test_unknown_frame_type_gets_an_error_not_a_drop(harness):
 
 
 async def test_a_second_machine_does_not_inherit_the_first_ones_session(harness):
-    """Stage 3c D1, and this was a live bug on a bridge both of this
-    project's machines talk to.
+    """A bridge shared by two machines must not hand one the other's chat.
 
     `is_reconnect` asked whether a GuestSession existed, never WHOSE it
     was. So machine B attaching after machine A had gone was a reconnect:
@@ -323,11 +321,8 @@ async def test_a_reconnect_resets_the_compressor_and_keeps_the_session(
     persistent deflate stream has to restart in lockstep or the first
     deflated frame after reconnect is garbage the guest cannot decode.
 
-    Used to matter twice over -- a resume-from-seq (`from=`) landing on the
-    reset stream would have replayed frames from a compressor that no
-    longer existed. There is no such resume any more (notes/BACKLOG.md #5:
-    the guest never sent `from=`, and the replay buffer it would have
-    driven is retired), so the only two things left to prove are that the
+    There is no resume-from-seq and no replay buffer (the guest never sends
+    `from=`), so the only two things to prove are that the
     reset actually happens and that reconnecting does not lose the session.
     """
     r, w = await harness.connect()
@@ -364,9 +359,8 @@ async def test_a_reconnect_resets_the_compressor_and_keeps_the_session(
 
 # --- ranges, which is what pagination became ---------------------------------
 #
-# Stage 3b: the guest asks for blocks by offset and limit, and decides for
-# itself where a page begins. These six are the behavioural proof of that --
-# they were the pagination tests and they did not die with it.
+# The guest asks for blocks by offset and limit, and decides for itself
+# where a page begins. These six are the behavioural proof of that.
 
 
 def _fill(guest, n: int, fmt: str = "line {:04d} padding padding padding\n"):
@@ -665,7 +659,7 @@ async def test_talking_to_a_chat_shares_no_files_at_all(harness, tmp_path):
     assert b.workspace.mirror_dir(g) == "", "no mirror without a committed folder"
     assert b.sync.current_guest_root() == ""
     assert await b.sync.run_sync("test") == {}, "no pass without a mirror"
-    # The one thing the first message does make (VM test Q11): an EMPTY
+    # The one thing the first message does make an EMPTY
     # folder on this side, so the agent can be given an absolute path that
     # exists before its first write. Nothing in it, nothing mirrored.
     assert os.listdir(b.config.sync_dir) == ["JUSTAQUE"]
@@ -1218,10 +1212,9 @@ async def test_export_streams_the_whole_transcript(harness):
     assert len(data) == int(start[0].headers["total"])
     assert int(end[0].headers["bytes"]) == len(data)
 
-    # RECORDS from stage 3 C3, not a document. The bridge cannot build one
-    # any more -- it has neither the markup nor the stylesheet -- and the
-    # alternative was a second renderer there, which is the thing the whole
-    # stage exists to avoid. The guest renders each chunk into the file as
+    # RECORDS, not a document. The bridge has neither the markup nor the
+    # stylesheet, and a second renderer there is what the design avoids. The
+    # guest renders each chunk into the file as
     # it arrives, so the streaming rule is unchanged.
     got = blocks.decode(data)
     assert got, "the export carried no records"
@@ -1786,7 +1779,7 @@ async def test_deny_does_not_interrupt_the_turn(harness):
 
 
 async def test_permission_deadline_auto_denies_after_timeout(harness, monkeypatch):
-    """PLAN.md:840-842: A permission request unanswered for 10 minutes (perms.DEADLINE_S)
+    """A permission request unanswered for 10 minutes (perms.DEADLINE_S)
     auto-denies rather than wedging the session forever.
     """
     from bridge.agent import permissions as perms
@@ -1932,7 +1925,7 @@ async def test_disconnect_holds_the_prompt_then_denies(harness):
 
 async def test_prompt_is_reissued_after_reconnect(harness):
     """Nothing re-sends anything from a log on reconnect (there is no wire
-    replay any more -- notes/BACKLOG.md #5). Without an explicit re-issue the
+    replay). Without an explicit re-issue the
     guest would reconnect with no bar while the bridge still holds a live
     future, and the turn hangs until the answer deadline."""
     harness.bridge.config.perm_grace_s = 30.0      # comfortably inside the grace
@@ -2156,7 +2149,7 @@ async def test_exec_refuses_wire_overlong_cwd(harness):
 
 
 async def test_exec_is_never_re_delivered(harness):
-    """There is no wire replay any more (notes/BACKLOG.md #5) -- nothing
+    """There is no wire replay: nothing
     resends a frame from a log; every frame is sent once, when it is sent.
     The one thing that DOES re-send state after a reconnect is the explicit
     reissue path (`_reissue_halt`, `_reissue_turn`,
@@ -2518,8 +2511,8 @@ async def test_a_second_client_cannot_clobber_the_first_s_pipelined_frames(
 
 
 async def test_the_chat_list_follows_a_forked_conversation(harness):
-    """PLAN.md Phase 4 records the symptom: "the transcript says the
-    conversation was forked; the list does not". This is the cause.
+    """The symptom: "the transcript says the conversation was forked; the
+    list does not". This is the cause.
 
     Session._session_id is only set from the init SystemMessage, which
     arrives DURING a turn -- so the chat-list refresh used to be gated on
@@ -2551,14 +2544,13 @@ async def test_the_chat_list_follows_a_forked_conversation(harness):
 
 
 async def test_a_new_chat_is_in_the_list_when_its_first_turn_starts(harness):
-    """Reported from the Athlon, 2026-10-27: a new chat appeared in the
-    left pane only once the agent had finished EVERYTHING it was asked to
-    do. The push this test reads was always sent at `init` -- it simply
-    did not contain the conversation, for two reasons, and both are
-    asserted here:
+    """A new chat must appear in the left pane when its first turn starts,
+    not once the agent has finished EVERYTHING it was asked to do. The push
+    this test reads is sent at `init`; it must contain the conversation, and
+    two things could keep it out, both asserted here:
 
-    * `list_sessions()` does not know a conversation at `init` (measured
-      against the real SDK 2026-12-03: absent at init, present after). The
+    * `list_sessions()` does not know a conversation at `init` (absent at
+      init, present after, in the real SDK). The
       harness's listing is the real one, and these ids are fakes it has
       never seen -- the production condition exactly.
     * the conversation was claimed as ours only when a turn SUCCEEDED, so
@@ -2598,13 +2590,11 @@ async def test_an_oversized_block_is_refused_rather_than_split(harness):
     boundaries are, which that layer could not know, so it truncated at
     the boundary it COULD guarantee and said so.
 
-    From stage 3 C2 there is nothing to guess at and nothing to truncate
-    TO: a body is whole records, and an oversize one is refused by
-    write_block against the client's declared maxblock before it reaches
-    the wire at all. The model still has the whole text, which was always
-    the argument for truncating; what changed is that the on-screen copy
-    is now absent rather than shortened, and absent is what a block the
-    client said it cannot hold was always going to be.
+    There is nothing to guess at and nothing to truncate TO: a body is whole
+    records, and an oversize one is refused by write_block against the
+    client's declared maxblock before it reaches the wire at all. The model
+    still has the whole text; the on-screen copy is absent rather than
+    shortened.
     """
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
@@ -2637,8 +2627,8 @@ async def test_a_block_within_the_bound_still_arrives_whole(harness):
 
 
 async def test_a_measured_link_speed_reaches_the_codec_choice(harness):
-    """PLAN.md makes adaptive codec selection depend on STAT -- "the sender
-    picks the codec from the measured link speed" -- and the bridge has
+    """Adaptive codec selection depends on STAT -- "the sender picks the codec
+    from the measured link speed" -- and the bridge has
     handled STAT since the beginning.
 
     The guest had never sent one. So guest.link.link_bps was always None and every
@@ -2752,9 +2742,9 @@ async def test_a_command_reaching_outside_the_mirror_is_announced(harness):
     # is narrower -- measuring against the parent would call a write into a
     # sibling conversation's folder "inside the mirror".
     harness.bridge.connection.guest.work_guest = "C:\\WORK"
-    # The MIRROR too. Since 2026-10-01 a conversation has a folder on the
-    # machine with or without one, so `work_guest` alone no longer
-    # describes a tree there is a copy of here -- which is what
+    # The MIRROR too. A conversation has a folder on the machine with or
+    # without one, so `work_guest` alone does not describe a tree there is
+    # a copy of here -- which is what
     # containment is measured against.
     harness.bridge.connection.guest.work_dir = "/tmp/mirror/WORK"
 
@@ -2791,9 +2781,9 @@ async def test_the_warning_is_readable_in_the_transcript_not_just_the_bar(
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.connection.guest.work_guest = "C:\\WORK"
-    # The MIRROR too. Since 2026-10-01 a conversation has a folder on the
-    # machine with or without one, so `work_guest` alone no longer
-    # describes a tree there is a copy of here -- which is what
+    # The MIRROR too. A conversation has a folder on the machine with or
+    # without one, so `work_guest` alone does not describe a tree there is
+    # a copy of here -- which is what
     # containment is measured against.
     harness.bridge.connection.guest.work_dir = "/tmp/mirror/WORK"
 
@@ -2802,11 +2792,8 @@ async def test_the_warning_is_readable_in_the_transcript_not_just_the_bar(
         {"command": "deltree /y c:\\windows", "cwd": "C:\\"})
     await _recv(harness, reader, "PERMREQ")
 
-    # THE RECORD, not the markup. This asserted `"permwarn" in html` until
-    # stage 3b deleted the bridge's emitter -- and `permwarn` was a CSS class
-    # from win/resources/view.tpl, so the assertion was reaching across the
-    # seam stage 3 closed to check the client's appearance from the bridge.
-    # What the bridge is responsible for is that the block SAYS there is a
+    # THE RECORD, not the markup: the client's appearance is not checked from
+    # the bridge. What the bridge is responsible for is that the block SAYS there is a
     # warning and what it says: a `permission` record with a `w` line.
     recs = harness.bridge.connection.guest.view.pages.all_records()
     warnings = [line for rec in recs for b in blocks.decode(rec)
@@ -2826,9 +2813,9 @@ async def test_a_device_inside_the_mirror_is_not_called_outside_it(harness):
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.connection.guest.work_guest = "C:\\WORK"
-    # The MIRROR too. Since 2026-10-01 a conversation has a folder on the
-    # machine with or without one, so `work_guest` alone no longer
-    # describes a tree there is a copy of here -- which is what
+    # The MIRROR too. A conversation has a folder on the machine with or
+    # without one, so `work_guest` alone does not describe a tree there is
+    # a copy of here -- which is what
     # containment is measured against.
     harness.bridge.connection.guest.work_dir = "/tmp/mirror/WORK"
 
@@ -2875,7 +2862,7 @@ async def test_a_contained_command_gets_no_added_reassurance(harness, tmp_path):
     await _recv(harness, reader, "OPTIONSEND")
     harness.bridge.connection.guest.work_guest = "C:\\WORK"
     # BOTH HALVES, because the guard's question is "is there a copy here to
-    # restore from" and only `work_dir` answers it. Since 2026-10-01 a
+    # restore from" and only `work_dir` answers it. A
     # conversation has a folder on the machine with or without a mirror, so
     # setting `work_guest` alone describes a state in which nothing is
     # restorable -- see the test below.
@@ -3019,11 +3006,9 @@ async def test_the_inventory_is_in_the_prompt_the_session_was_built_with(
     await harness.recv_until(r, {"READY"})
     prompt = harness.bridge.connection.guest.claude.system_prompt["append"]
     assert "What is installed on that machine" in prompt
-    # `-l=nt_win` was asserted here while the Watcom BODY was resident. It
-    # moved behind `mcp__machine__toolnote` on 2026-10-01; what has to
-    # arrive in the prompt now is the description and the way to fetch it.
-    # `"Open Watcom C/C++ 1.9"` stood here until the resident line stopped
-    # being the note's `title` and became its profile's `about`.
+    # The Watcom body is behind `mcp__machine__toolnote`; what has to arrive
+    # in the prompt is the description (the profile's `about`) and the way to
+    # fetch it.
     assert "**watcom**" in prompt
     assert "mcp__machine__toolnote" in prompt
     await harness.close(w)
@@ -3137,16 +3122,15 @@ def test_a_guest_path_is_joined_with_the_separator_the_guest_uses():
 
 # --- the guest declares a share and this bridge has no mirror ----------------
 #
-# The configuration that produced the 2026-10-01 bug on real hardware, end to
-# end: the client's INI named `C:\WORK`, it created the folder at startup and
+# The configuration, end to end: the client's INI named `C:\WORK`, it created the folder at startup and
 # announced it in HELLO, and the bridge was started with no `--sync-dir`. The
 # `harness` fixture builds exactly that bridge, so the only thing these have
 # to add is the header.
 
 
 async def test_a_declared_share_reaches_the_agent_even_with_no_mirror(harness):
-    """Where the declaration used to stop. `sync_root` was logged at attach
-    and then read only by `WorkspaceService.guest_path`, which composes a
+    """The declaration must not stop at the log. `sync_root` is logged at
+    attach and read by `WorkspaceService.guest_path`, which composes a
     CHILD of it -- and its one caller returns early when `config.sync_dir` is
     unset. So with sync off the guest's root reached nothing the agent could
     see, and the agent was told only that nothing was mirrored."""
@@ -3155,9 +3139,8 @@ async def test_a_declared_share_reaches_the_agent_even_with_no_mirror(harness):
     prompt = harness.bridge.connection.guest.claude.system_prompt["append"]
     assert "C:\\WORK" in prompt
     assert "is not\nmirroring it" in prompt
-    # The rule moved out of the per-branch sync text into the system prompt
-    # on 2026-10-02: three branches each carried a copy and only one ever
-    # renders, so stating it once puts it in front of EVERY branch.
+    # The rule is in the system prompt, not the per-branch sync text, so it
+    # reaches EVERY branch.
     assert "never write to the root of a drive" in prompt
     await harness.close(w)
 
@@ -3170,11 +3153,9 @@ async def test_a_conversation_gets_a_folder_on_the_machine_with_no_mirror(
     tool call runs -- and the conversation has its own folder on their machine
     and no tree on this side.
 
-    This test asserted the opposite on 2026-10-01 (`work_guest == ""`), and it
-    PASSED either way: it reached `ensure_work_dir` without
-    `claude.start_turn()`, so there was no conversation id to name a folder
-    against and the function returned before any of the behaviour it was
-    meant to be pinning. The turn is driven properly here."""
+    The turn is driven through `claude.start_turn()`: without it there is no
+    conversation id to name a folder against, and `ensure_work_dir` returns
+    before any of the behaviour being pinned."""
     r, w = await harness.connect(hdrs={"sync_root": "C:\\WORK"})
     await harness.recv_until(r, {"OPTIONSEND"})
     g = harness.bridge.connection.guest
@@ -3355,7 +3336,7 @@ async def test_a_file_put_in_a_folder_is_not_flagged(harness):
 
 async def test_cr_cr_lf_from_a_text_mode_program_is_one_line_break(harness):
     """Windows 98's PING.EXE writes "\\r\\r\\n" to a redirected stdout
-    (measured on the Athlon, 2026-10-03). Passed through, every line came
+    (measured on a real machine). Passed through, every line comes
     with a blank one after it in the transcript."""
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
@@ -3408,19 +3389,15 @@ async def test_opening_a_conversation_sends_switched_and_nothing_more(
     """The window is the GUEST's to ask for, and that is deliberate.
 
     bridge/services/session.py says it in `new_session_locked`: "SWITCHED
-    AND NOTHING ELSE. The bridge used to push the transcript straight
-    after this; stage 3b made the guest ask, which is what leaves this
-    side with no opinion about how big a window is." A push here would
+    AND NOTHING ELSE. The guest asks for the transcript, which is what leaves
+    this side with no opinion about how big a window is." A push here would
     need a page size this side has no business knowing.
 
-    This pins that, because a plausible-looking fix for the Athlon bug of
-    2026-10-27 -- an older conversation opening to an empty transcript --
-    was to send a RANGE after SWITCHED. It worked, and it was wrong: the
-    fault was in the guest (win/app/mainwindow.cpp onChats compared the
-    incoming conversation id against a buffer the chat list's callback had
-    already overwritten with it, so it never saw a change and never
-    asked). Pushing from here would have hidden that and then sent two
-    windows once the guest was fixed.
+    This pins that against the tempting fix for an older conversation
+    opening to an empty transcript, which is to send a RANGE after SWITCHED.
+    The fault in that case is in the guest (it must notice the conversation
+    id changed and ask); pushing from here would hide it and send two
+    windows once the guest is right.
     """
     from bridge.view import html as H
 
@@ -3433,7 +3410,7 @@ async def test_opening_a_conversation_sends_switched_and_nothing_more(
 
     assert "SWITCHED" in kinds, kinds
     assert "RANGE" not in kinds, (
-        "the bridge pushed a window; the guest asks for one (stage 3b), "
+        "the bridge pushed a window; the guest asks for one, "
         "and pushing needs a page size this side does not have: %s" % kinds)
     await harness.close(w)
 
@@ -3441,9 +3418,9 @@ async def test_opening_a_conversation_sends_switched_and_nothing_more(
 async def test_with_a_mirror_the_first_turn_names_the_folder_on_this_side(
     harness, tmp_path,
 ):
-    """VM test Q11: the session runs in the shared root, one level above every
-    conversation's folder, so an agent told nothing wrote `hello.txt` there
-    and it never reached the machine. The first turn now carries the
+    """The session runs in the shared root, one level above every
+    conversation's folder, so an agent told nothing writes `hello.txt` there
+    and it never reaches the machine. The first turn carries the
     absolute path on this side, which exists, and the machine's path."""
     r, w = await harness.connect(hdrs={"sync_root": "C:\\WORK"})
     await harness.recv_until(r, {"OPTIONSEND"})

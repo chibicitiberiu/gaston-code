@@ -243,10 +243,10 @@ def test_launch_and_a_direct_spawn_without_a_grammar_are_doubt_not_a_crash():
 
 def test_the_clipboard_says_it_is_the_clipboard():
     """The reason no longer says "looks at the screen" for a read that can
-    return a copied password (VM test, tools U5)."""
+    return a copied password."""
     read = run("get_clipboard", {})
     write = run("set_clipboard", {"text": "x"})
-    # A read asks as driving does: decided 2026-12-03 (VM test Q9).
+    # A read asks as driving does.
     assert cats(read) == {"screen_drive"} and cats(write) == {"screen_drive"}
     assert all("clipboard" in h.rule for h in read.hits + write.hits)
 

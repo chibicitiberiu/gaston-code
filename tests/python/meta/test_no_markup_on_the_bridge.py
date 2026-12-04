@@ -1,32 +1,22 @@
-"""The bridge emits no markup. This is stage 3's exit condition, as a test.
+"""The bridge emits no markup.
 
-`ROADMAP.md`'s table states it as a sentence: **"a second client could be
-written without touching the bridge."** A sentence is not a gate. Before
-this file the only thing standing between that claim and a quiet regression
-was somebody remembering it while adding a notice -- and the easiest way to
-add a notice has always been to write the `<div>` by hand, which is exactly
-how `.thinking` came to be emitted for the whole life of the feature with no
-rule anywhere.
+The design claim is that a second client could be written without touching
+the bridge. A sentence is not a gate: the easiest way to add a notice is to
+write the `<div>` by hand, which is how a class can end up emitted with no
+stylesheet rule anywhere.
 
-So: no file under `bridge/` may contain a markup literal. NO EXCEPTIONS,
-since stage 3b.
-
-There was one, for the whole of stage 3: `view/htmlrender.py`, the oracle
-that `tests/python/guest/test_render_equivalence.py` compared the guest's
-renderer against, byte for byte. Deleting it in that stage would have meant
-trusting a new renderer on a platform that cannot be debugged, with no
-second opinion. Stage 3b recorded the last passing comparison as a
-checked-in fixture and deleted the oracle, and the allowlist went with it --
-so this test now says what `ROADMAP.md` always claimed, without a footnote.
+So: no file under `bridge/` may contain a markup literal. NO EXCEPTIONS. The
+guest's renderer is pinned against a checked-in fixture
+(`tests/python/guest/test_render_equivalence.py`), not against a bridge-side
+oracle.
 
 WHAT THIS TEST CANNOT SEE, said plainly rather than implied, because a guard
 that is trusted beyond its reach is worse than none:
 
-  * an interpolated tag name -- `f"<{tag}>"`, which is how the old renderer
-    built `<ul>`/`<ol>` and `<h1>`-`<h6>`. Those three patterns are
-    deliberately not in the list below: they could never have matched a
-    literal, and listing them would have made the test look stronger than
-    it is.
+  * an interpolated tag name -- `f"<{tag}>"`, which is how `<ul>`/`<ol>`
+    and `<h1>`-`<h6>` would be built. Those patterns are deliberately not in
+    the list below: they could never match a literal, and listing them would
+    make the test look stronger than it is.
   * a `%`-format or a `.format()` with the brackets in the argument.
   * concatenation: `"<" + "p>"`.
 

@@ -134,7 +134,7 @@ async def test_fail_execs(mock_conn, mock_guest):
 @pytest.mark.asyncio
 async def test_a_bare_spawn_failure_says_there_was_no_shell(mock_conn, mock_guest):
     """No shell reported and none named: `ver` is spawned as a program and
-    fails, and the result has to say why (BACKLOG 17)."""
+    fails, and the result has to say why."""
     svc = GuestExecService(connection=mock_conn)
     mock_guest.tools = []
 
@@ -161,7 +161,7 @@ async def test_a_bare_spawn_failure_says_there_was_no_shell(mock_conn, mock_gues
 #
 # The wrapper (bridge/services/execwrap.py) recovers zero-versus-non-zero on a
 # shell that loses it. These are the cases where it could not, and where a
-# silent `code=0` would otherwise read as success -- BACKLOG 17.
+# silent `code=0` would otherwise read as success.
 
 
 def _seed(guest, **kw):

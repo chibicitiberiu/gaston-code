@@ -70,8 +70,8 @@ def test_retarget(mock_conn, mock_guest):
 
 
 def test_another_machines_conversation_folder_is_foreign(tmp_path):
-    """VM test N2, 2026-12-03: two machines on one bridge, and one's agent
-    read the other's chat folder. The desk refuses a path tool there; this
+    """With two machines on one bridge, one's agent must not read the other's
+    chat folder. The desk refuses a path tool there; this
     is the question it asks. Own folders, and folders whose row predates the
     machine field, are not foreign."""
     from types import SimpleNamespace
@@ -131,7 +131,7 @@ async def test_the_classifier_sees_the_machine_after_the_push(mock_conn,
     """A script edited on this side reaches the machine at the exec's own
     flush, which runs after the judgement. Read before it, a BUILD.BAT that
     gained a `brcc32` line was judged on its old lines and ran as edited,
-    unchecked (VM log, 2026-12-04). So the fetch pushes first."""
+    unchecked. So the fetch pushes first."""
     order = []
     sync = MagicMock()
     sync.ensure_sync_flush = AsyncMock(

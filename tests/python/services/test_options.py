@@ -59,8 +59,7 @@ async def test_set_mode_validates(mock_conn, mock_guest):
 @pytest.mark.asyncio
 async def test_auto_asks_nothing_of_the_cli_so_haiku_can_have_it(
         mock_conn, mock_guest):
-    """Execution modes are the desk's. The CLI's own `auto` refused Haiku
-    (BACKLOG 18); this bridge's Auto never asks the CLI for anything, so
+    """Execution modes are the desk's. The CLI's own `auto` refused Haiku; this bridge's Auto never asks the CLI for anything, so
     there is nothing for a model to refuse."""
     mock_guest.model = "claude-haiku-4-5"
     mock_guest.claude = MagicMock()
@@ -94,7 +93,7 @@ async def test_the_plan_boundary_is_the_one_place_the_cli_hears(
 @pytest.mark.asyncio
 async def test_a_refused_plan_boundary_puts_the_mode_back(
         mock_conn, mock_guest, caplog):
-    """BACKLOG 18's rule, at the one boundary left: a mode the CLI refuses
+    """At the one boundary left: a mode the CLI refuses
     must not stick here -- one warning line, the mode restored, the menu
     resent so the tick is where the mode really is."""
     mock_guest.model = "claude-haiku-4-5"
@@ -132,7 +131,7 @@ async def test_two_option_batches_never_interleave(mock_guest):
     every later row into it until OPTIONSEND. Two batches sent at once used
     to interleave frame by frame -- one long batch with two `current=1`
     rows per menu, and the bottom bar labelled with whichever came last:
-    the previous chat's mode after a switch (VM test, conv B3)."""
+    the previous chat's mode after a switch."""
     import asyncio as _asyncio
     sent = []
 
@@ -159,7 +158,7 @@ async def test_a_switch_still_sends_the_menus_after_a_session_was_built(mock_gue
     """make_session marks the lists stale, then a switch closes the live
     client before sending the menus. With the lists emptied there was
     nothing to send, so the bottom bar kept the chat being left -- 8
-    switches out of 8 on a guest (VM test, conv B3)."""
+    switches out of 8 on a guest."""
     sent = []
 
     async def send(guest, frame):

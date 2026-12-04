@@ -86,8 +86,8 @@ async def test_the_effort_fork_carries_its_settings_to_the_new_id(harness):
 
 
 async def test_the_effort_fork_retires_the_row_it_left(harness):
-    """Two rows with one title and nothing to say which was live (VM test,
-    conv U11). The fork carries the whole history; the old row is kept but
+    """Two rows with one title and nothing to say which was live must not
+    happen. The fork carries the whole history; the old row is kept but
     marked, and the list stops offering it."""
     _r, w, guest = await _connected(harness)
     await harness.bridge.turn_runner.run_turn(guest, "first")

@@ -9,8 +9,8 @@ project -- "Wine proves the code, never the platform" cuts both ways, and
 that rule exists for: MSHTML hosting cost, directory-change notifications and
 BI_RLE8 support are real Win98 behaviour that a Wine prefix has no reason to
 reproduce, so a driver asserting on them would fail on Wine's platform
-differences and prove nothing about the guest's code. See notes/PROGRESS.md
-and research/guest/probe.c's own section comments for why each section exists.
+differences and prove nothing about the guest's code. See
+research/guest/probe.c's own section comments for why each section exists.
 
 `probe deflate` is the one section that is pure code: it round-trips the
 SHIPPING miniz (win/third_party/miniz, the same library net.cpp and sync.cpp
@@ -20,7 +20,7 @@ same "run the real check binary, do not re-implement it" discipline as
 synccheck/rpccheck/framecheck, just for a section that happens to be a single
 line of output rather than a table.
 
-It also needs CORPUS.TXT beside the exe, as of stage 5. `make -C win probe`
+It also needs CORPUS.TXT beside the exe. `make -C win probe`
 builds the corpus next to probe.exe for exactly that reason, and the second
 test here is the on-path test for the refusal when it is absent -- a switch
 whose on-path nothing exercises is the failure this project keeps finding,

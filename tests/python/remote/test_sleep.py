@@ -161,15 +161,15 @@ def test_a_granted_suspend_is_logged_too(default):
 # --- the option -------------------------------------------------------------
 
 def test_an_ini_with_no_machine_section_starts_and_takes_the_default(default):
-    """THE REGRESSION A ROLLED-BACK DEPLOYMENT PAID FOR, 2026-10-01.
+    """AN INSTALLED INI THAT PREDATES THE OPTION MUST STILL START.
 
-    Shipping this option refused to start on the real Pentium 200, because its
-    installed gremote.ini has [server] and [exec] and no [machine] at all -- the
+    Shipping this option could refuse to start on a real Pentium 200, because
+    its installed gremote.ini has [server] and [exec] and no [machine] at all -- the
     ordinary state of every install that updates. `IniFile::has()` answered TRUE
     for the absent key (it probed with a sentinel containing control characters,
     and 9x does not hand those back unaltered), so the key read as the empty
     string and refused startup as `[machine] prevent_sleep: must be 0 or 1`.
-    gupdate rolled the image back, which is the only reason the box kept a
+    gupdate rolls the image back, which is the only reason the box keeps a
     server.
 
     ABSENT IS NOT INVALID. The strict 0/1 check below stays; it must simply not

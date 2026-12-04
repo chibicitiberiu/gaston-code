@@ -455,7 +455,7 @@ def test_an_unexpandable_variable_is_unresolved_not_outside():
 
 # --- a drive root is not a folder -------------------------------------------
 #
-# A SEPARATE QUESTION FROM CONTAINMENT, and the 2026-10-01 bug is what
+# A SEPARATE QUESTION FROM CONTAINMENT, and this case is what
 # separates them. The machine had declared `C:\WORK`, the bridge had been
 # started with no `--sync-dir`, so nothing was mirrored and `reason()` was
 # right to say so -- and `put_file` carries no `command`, so `reason()` never

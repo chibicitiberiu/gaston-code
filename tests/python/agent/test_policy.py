@@ -383,8 +383,7 @@ def test_every_tool_the_session_offers_has_categories():
 
 def test_this_chat_outside_the_work_folder_covers_one_folder_and_below():
     """Manual asked once per call outside the work folder -- seven Allows
-    for one small job in one folder -- and offered no grant (VM test,
-    tools U1). Now "This chat" covers the folder the change landed in."""
+    for one small job in one folder -- and offered no grant. Now "This chat" covers the folder the change landed in."""
     m = P.preset("manual")
     sub = verdict(hit(K.FILES_ELSE, subject="C:\\PROJ\\SUB"))
     keys = P.grant_keys(P.decide(m, sub))

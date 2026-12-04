@@ -47,7 +47,7 @@ static void emit(void *ctx, const char *rel, const rc_sync_stat *st)
  * is ever created on the accepted side either, because the parent is missing.
  *
  * Prints one line per length so the Python side can diff the boundary against
- * bridge/caps.py rather than trusting a number written twice.
+ * bridge/files/caps.py rather than trusting a number written twice.
  */
 static int limits(void)
 {
@@ -203,7 +203,7 @@ static void emit_wire(void *ctx, const char *rel, const rc_sync_stat *st)
  * could not be re-read right after its own close left a fully-written
  * .gaston-tmp in the user's tree. The scanner skips those names, so nothing
  * reported it and nothing removed it until the next recovery pass on
- * start-up. See notes/mem-audit F2.
+ * start-up.
  *
  * Driven through commitInto (fs/writer.h) rather than through a FileWriter,
  * and deliberately: two of these cases have to interfere with the temp file
@@ -375,7 +375,7 @@ static int commitcases(const char *root)
  * RC_SYNC_CHUNK + 1 bytes. With the buffer one byte short, that last byte
  * went past the scanner's heap block, into the next block's header, and on
  * the real machine a SYNCGET flood died in KERNEL32's heap code
- * (drainprobe, 2026-09-25).
+ * (drainprobe).
  *
  * HeapValidate cannot see it under Wine, which rounds a block up and so
  * gives the stray byte slack to land in. So the block is made to own the

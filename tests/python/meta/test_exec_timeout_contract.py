@@ -1,6 +1,6 @@
-"""03.15: the three-timeout ordering PLAN.md demands is held by comments on
-both sides of the wire, not enforced anywhere -- "guest ceiling < bridge
-default < MCP tool timeout 300000ms" (PLAN.md, section 3.1) is a rule about
+"""The three-timeout ordering is held by comments on both sides of the wire,
+not enforced anywhere -- "guest ceiling < bridge default < MCP tool timeout
+300000ms" is a rule about
 two files that have never been compared to each other by a test.
 
 win/rpc/rpc.cpp clamps an EXEC's timeout_ms to
@@ -69,12 +69,12 @@ def test_guest_and_bridge_agree_on_the_exec_timeout_ceiling():
 
 
 def test_the_three_timeouts_are_ordered():
-    """PLAN.md 3.1: guest ceiling < bridge budget < MCP tool timeout. The
+    """Guest ceiling < bridge budget < MCP tool timeout. The
     bridge's own asyncio.wait_for budget (server.py) is
     `timeout_ms / 1000.0 + 30.0` seconds, so at the guest's own ceiling that
     budget is (120000/1000 + 30) = 150s -- still well under the MCP tool's
     300s, which is the inequality that actually has to hold to avoid the
-    abandoned-call failure PLAN.md 3.1 describes."""
+    abandoned-call failure."""
     floor = _guest_constant("RPC_EXEC_TIMEOUT_FLOOR_MS")
     default = _guest_constant("RPC_EXEC_TIMEOUT_DEFAULT_MS")
     ceiling = _guest_constant("RPC_EXEC_TIMEOUT_CEIL_MS")

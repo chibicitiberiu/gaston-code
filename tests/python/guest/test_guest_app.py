@@ -70,20 +70,19 @@ def test_windows_ending_the_session_signals_every_service_once(verdicts):
 
 
 def test_ending_the_session_does_not_wait_for_a_stuck_service(verdicts):
-    """The regression a real Pentium 200 paid for on 2026-10-01: it hung
-    during shutdown with gremote running, because WM_ENDSESSION joined the
+    """A 9x shutdown with gremote running hangs if WM_ENDSESSION joins the
     services from inside the window procedure. With the reboot arriving over
     gremote's own connection that is also a deadlock -- the handler waits on
     the accept thread, which waits on the reader thread, which is inside
     ExitWindowsEx SendMessaging this very window. The detail column carries
-    the measured duration; against the joining code it was the full budget."""
+    the measured duration; a joining handler takes the full budget."""
     verdict, detail = verdicts["end-session-does-not-wait-for-a-stuck-service"]
     assert verdict == "pass", detail
 
 
 def test_a_session_end_we_asked_for_does_not_quit_the_loop(verdicts):
-    """The second half of the same 2026-10-01 measurement, and the one not
-    waiting did not cover. On 9x the process that calls ExitWindowsEx DRIVES
+    """The second half of the shutdown behaviour, which not waiting does not
+    cover. On 9x the process that calls ExitWindowsEx DRIVES
     the shutdown -- the call never returns, the broadcast to every other
     application runs out of it, and the 16-bit USER code it is executing holds
     Win16Mutex between the sends. So App tearing down promptly and then
@@ -146,7 +145,7 @@ def test_exit_with_zero_is_not_a_failure(verdicts):
 # Every thread in the tree started life as a bare _beginthreadex with 0 for
 # the stack, which takes the image default: MEASURED at 1 MB reserve and
 # 64 KB commit per thread. gremote has six of them on a 32 MB machine, so the
-# size became a parameter somebody chooses (notes/gremote-plan.md).
+# size is a parameter somebody chooses.
 
 def test_a_thread_runs_its_body_and_is_joined(verdicts):
     assert verdicts["thread-runs-and-joins"][0] == "pass"

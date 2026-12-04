@@ -108,7 +108,7 @@ def test_restore_settings(mock_deps):
 
 def test_a_chat_saved_with_the_clis_names_comes_back_as_an_execution_mode(
         mock_deps):
-    """Rows from before 2026-10-04 carry `acceptEdits`; they are mapped on
+    """Older rows carry `acceptEdits`; they are mapped on
     read and never rewritten, so an older bridge still understands them."""
     conn, pres, ws, opt, ge, conv = mock_deps
     svc = SessionService(conn, pres, ws, opt, ge, conv)
@@ -165,7 +165,7 @@ async def test_on_export(mock_deps):
 
     frame = Frame("EXPORT", {})
     await svc.on_export(guest, frame)
-    # RECORDS from stage 3 C3, not a document: the bridge has neither the
+    # RECORDS, not a document: the bridge has neither the
     # markup nor the stylesheet to build one with.
     guest.link.send_export_records.assert_called_once()
     args = guest.link.send_export_records.call_args[0]
@@ -280,7 +280,7 @@ async def test_the_list_is_capped_after_filtering_not_before(mock_deps):
         "the count the guest is promised is the count it is sent"
 
 
-# --- ...and the other half of "ours": WHICH MACHINE (BACKLOG.md §21) -------
+# --- ...and the other half of "ours": WHICH MACHINE ----------------------
 #
 # `mine` is written on the bridge host, so it answers "did this bridge start
 # it" and nothing else. Point one bridge at two guests and each one's list
@@ -398,7 +398,7 @@ async def test_the_machine_filter_runs_before_the_cap_not_after(mock_deps):
 async def test_a_conversation_another_bridge_ran_is_not_listed(mock_deps):
     """The conversation store is one file in $HOME for every bridge on the
     host. A second bridge with its own --cwd/--sync-dir listed the first
-    one's conversations and resumed them in the wrong folders (2026-10-03).
+    one's conversations and resumed them in the wrong folders.
     Where a session RAN decides; a row with no cwd is kept."""
     conn, pres, ws, opt, ge, conv = mock_deps
     svc = SessionService(conn, pres, ws, opt, ge, conv)
@@ -414,12 +414,12 @@ async def test_a_conversation_another_bridge_ran_is_not_listed(mock_deps):
     assert _rows_sent(conn) == ["here", "unknown"]
 
 
-# THE CHAT LIST WAITED FOR THE WHOLE TURN. Reported 2026-10-27 from the
-# Athlon: a new chat appeared in the left pane only once the agent had
-# finished everything it was asked to do. Two causes, both needed:
+# The chat list must not wait for the whole turn: a new chat must appear in
+# the left pane when its first turn starts, not once the agent has finished
+# everything it was asked to do. Two causes, both needed:
 #
-#   * `list_sessions()` does not know a conversation at `init`. Measured
-#     2026-12-03 against the real SDK: absent at init, present after.
+#   * `list_sessions()` does not know a conversation at `init`. In the real
+#     SDK it is absent at init, present after.
 #   * the conversation was not claimed as ours until a turn SUCCEEDED, so
 #     even a listed row was dropped by `ours()` until then.
 #
@@ -499,7 +499,7 @@ async def test_a_conversation_opened_but_not_spoken_in_is_not_invented(
 
 def test_a_new_chat_does_not_inherit_the_last_ones_sync_notices(mock_deps):
     """They opened the next chat's first turn, gave it its title, and its
-    agent told the user sync had stopped (VM test, 2026-12-03)."""
+    agent told the user sync had stopped."""
     conn, pres, ws, opt, ge, conv = mock_deps
     svc = SessionService(conn, pres, ws, opt, ge, conv)
     g = DummyGuest()
@@ -511,7 +511,7 @@ def test_a_new_chat_does_not_inherit_the_last_ones_sync_notices(mock_deps):
 
 def test_a_screenshot_does_not_show_a_host_path_in_the_transcript():
     """The SDK renders an image in a tool result as a path on the bridge
-    host, which the person cannot open (VM test, tools U2)."""
+    host, which the person cannot open."""
     from bridge.services.session import _without_image_paths
     body = ("Took it.\n[Image: source: /home/u/.claude/projects/x/tool-results/"
             "mcp-machine-blob-1.png]\nDone.")

@@ -524,10 +524,10 @@ static void caseWalk()
 }
 
 /* WINE CANNOT SEE THE BUG THIS CASE EXISTS FOR, so a green run here proves
- * nothing about it. listDirectory used to build "C:\\\\*" for a drive root
- * -- a doubled separator -- and Wine's FindFirstFileA normalises that away
- * and lists the directory anyway. Real Windows 98 does not. Measured
- * 2026-10-01 on an Athlon XP running 98 SE, same binary both ways:
+ * nothing about it. listDirectory must not build "C:\\\\*" for a drive root
+ * -- a doubled separator -- which Wine's FindFirstFileA normalises away,
+ * listing the directory anyway. Real Windows 98 does not. Measured
+ * on an Athlon XP running 98 SE, same binary both ways:
  *
  *     before the fix   dir.list_root   C:\\ -> 0 entries    FAIL
  *     after the fix    dir.list_root   C:\\ -> 29 entries   pass
@@ -720,8 +720,7 @@ static void caseSink()
     }
     {
         /* A verifier that says no must leave the destination as it was AND
-         * leave no temp -- this is notes/mem-audit F1 as a property of the
-         * sink rather than of one caller. */
+         * leave no temp -- a property of the sink rather than of one caller. */
         ChunkSink s;
         AlwaysMismatch bad;
         DeleteFileA(target.str());
@@ -899,7 +898,7 @@ static void caseDrives()
         "a volume that answered is marked as having media whatever its free "
         "space");
 
-    /* BACKLOG 20. This proves the CODE PATH -- that the default run never
+    /* This proves the CODE PATH -- that the default run never
      * calls GetVolumeInformationA/GetDiskFreeSpace* against a removable or a
      * CD-ROM -- not the silence on a real floppy, which Wine has no motor to
      * demonstrate either way. `probe=true` asks the ones the quiet pass

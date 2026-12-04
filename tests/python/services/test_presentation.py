@@ -1,10 +1,9 @@
 """The three TEXT producers, and that a Block reaches each of them.
 
-Stage 3 A6. There are three, not one, and the plan said so after getting it
-wrong first: write_block (APPEND), the LIVE arm of write_updates -- which
-takes u.html and bypasses write_block entirely -- and send_page. A7 to A11
-convert the producers on the assumption that all three are byte-exact, so
-each is exercised here rather than only the obvious one.
+There are three, not one: write_block (APPEND), the LIVE arm of write_updates -- which
+takes u.html and bypasses write_block entirely -- and send_page. All three are
+expected to be byte-exact, so each is exercised here rather than only the
+obvious one.
 """
 
 from __future__ import annotations
@@ -136,7 +135,7 @@ async def test_a_record_over_the_client_s_declared_bound_is_refused(svc):
 
 
 def test_only_the_handshake_sets_the_declared_tool_cap():
-    """The trap the stage-3 plan named, in the form it actually takes.
+    """The trap, in the form it actually takes.
 
     limits_for has TWO production callers: the handshake and the PREFS
     handler. The page limits go through both, deliberately -- page size IS
@@ -184,7 +183,7 @@ async def test_the_declared_cap_reaches_the_block_that_is_built(svc):
 
 @pytest.mark.asyncio
 async def test_a_held_live_update_never_follows_the_finished_block(svc):
-    """The live block is paced (conv U14). One held back for the block now
+    """The live block is paced. One held back for the block now
     finishing must not be sent after the finished copy."""
     s, guest, conn = svc
     from bridge.view.blocks import BlockUpdate

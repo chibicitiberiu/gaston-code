@@ -25,7 +25,7 @@ SERVICE_LAYERS = {
     "OptionsService": 3,
     "GuestExecService": 4,
     "SyncService": 4,
-    # Above SyncService since 2026-12-04: the classifier flushes the mirror
+    # Above SyncService: the classifier flushes the mirror
     # before it reads a script off the machine, or it judges the last copy
     # pushed rather than the one about to run (services/permission.py
     # `_fetch`). Only TurnRunner and SessionCoordinator depend on it.
@@ -59,8 +59,7 @@ INSTANCE_ATTR_ALLOWLIST = {
     # THE CONNECTION REGISTRY. A service holding state is the thing this
     # test exists to refuse, and this is the one place it is right: the set
     # of attached guests is not state ABOUT a guest, it is the index of
-    # them, and it has nowhere else to live. Stage 3c turned the single
-    # `guest` slot into a dict keyed on the machine id.
+    # them, and it has nowhere else to live. It is a dict keyed on the machine id.
     "ConnectionService._guests",
     # Attachment order, so the temporary `guest` property has a defined
     # answer with more than one. It goes when the property does, in D6.

@@ -6,7 +6,7 @@ file's class, the two sides compare the outputs of different functions forever:
 the file never converges, and every pass rewrites it on the user's machine.
 
 So the same corpus goes through both, and the answers must match byte for byte.
-`win/synccheck.exe` is the real `win/sync.c` -- the code that ships -- run under
+`synccheck.exe` is the real sync code -- the code that ships -- run under
 Wine. Wine cannot model FAT granularity or case-insensitivity, but it models
 byte-level file reading perfectly well, which is all this needs.
 """
@@ -152,7 +152,7 @@ def test_every_corpus_file_was_seen(guest_answers):
 
 
 def test_the_guest_scanner_hides_its_own_working_files(guest_answers):
-    """The shipping `walk` in win/sync.c, not a reimplementation of it."""
+    """The shipping `walk` in win/sync/scanner.cpp, not a reimplementation of it."""
     leaked = [n for n in WORKING_NAMES if n in guest_answers]
     assert not leaked, (
         f"the guest manifest offered {leaked} -- the bridge would pull them "
@@ -197,7 +197,7 @@ def test_the_selected_checksum_is_one_of_the_two(guest_answers):
 # to spare, and the guest refuses to open one. Those are two numbers in two
 # languages describing one rule, which is exactly the shape that drifts. The
 # test below reads the guest's real boundary and compares it against
-# bridge/caps.py rather than against a constant written here.
+# bridge/files/caps.py rather than against a constant written here.
 
 @pytest.fixture(scope="module")
 def guest_limits():
@@ -292,7 +292,7 @@ def test_the_guest_s_real_manifest_rows_parse_with_the_bridge_s_real_parser(
         tmp_path):
     """The manifest row format was written four times and verified zero times.
 
-    win/sync/syncrpc.c produced it, the bridge parsed it, test_sync_wire.py
+    win/sync/syncrpc.cpp produced it, the bridge parsed it, test_sync_wire.py
     re-implemented the producer for the tests, and research/probes/syncprobe.py
     re-implemented the parser. synccheck.exe -- the one thing that runs the
     real C against the real Python -- printed a DIFFERENT, tab-separated
@@ -362,8 +362,7 @@ def test_sync_status_vocabulary_matches_the_guest():
     this module (and inherits its `needs_guest` skip) rather than a plain
     unit test file, because the property it checks is specifically an
     agreement between this package and that one, the same family as every
-    other test here. win/rpc/rpc.h was read too (notes/audit/02-bridge-python.md
-    02.38 names it alongside syncrpc.cpp): it is the RPC worker's routing
+    other test here. win/rpc/rpc.h was read too: it is the RPC worker's routing
     header, and defines no status vocabulary of its own -- SYNCSCAN/PUT/
     MKDIR/GET are routed through it to syncrpc.cpp's handlers, which are
     where every `status=` value in this file actually comes from.
@@ -384,19 +383,17 @@ def test_sync_status_vocabulary_matches_the_guest():
     loud rather than silent -- but the fix would have been to weaken this
     test. The handlers keep their literals instead.
     """
-    # BOTH FS FILES, since 2026-10-02. `win/rpc/fsrpc.cpp` has been answering
-    # on this same vocabulary since step 5a -- deliberately, because one
-    # vocabulary across two lanes is cheaper to keep right than two -- and
-    # nothing read it. It had already drifted: `no_memory` was being sent by a
-    # file no test looked at, so an agent hitting it got "which this bridge
-    # does not recognise" instead of the guest's own word. Adding the second
-    # path here is what surfaced that.
+    # BOTH FS FILES. `win/rpc/fsrpc.cpp` answers on this same vocabulary --
+    # deliberately, because one vocabulary across two lanes is cheaper to
+    # keep right than two -- so it is read too. A status sent only by a file
+    # no test reads would reach the agent as "which this bridge does not
+    # recognise" instead of the guest's own word.
     src = "\n".join(
         pathlib.Path(conftest.HERE, *parts).read_text()
         for parts in (("win", "sync", "syncrpc.cpp"),
                       ("win", "rpc", "fsrpc.cpp"),
                       # The four mutations' reasons, shared with gremote,
-                      # are returned from libfs (2026-10-02).
+                      # are returned from libfs.
                       ("win", "fs", "ops.cpp"),
                       ("win", "fs", "tree.cpp")))
 
@@ -404,13 +401,8 @@ def test_sync_status_vocabulary_matches_the_guest():
     for m in re.finditer(r'\b(?:status|why)\s*=\s*"([a-z_]+)"', src):
         found.add(m.group(1))
     # put_fail, and putend_fail for as long as anything still spells it that
-    # way. There were two: do_putend closes the temp file's handle before the
-    # compare-and-swap check, which made put_fail's handle-keyed DeleteFileA
-    # unreachable, so every refusal after that point had to remove the temp by
-    # name instead (notes/mem-audit F1). libfs closed that by construction --
-    # the sink owns the temp by name, so one cleanup covers both -- and
-    # putend_fail went with it. The `end` stays optional in this pattern
-    # because the shape is the thing being matched, not one function's name.
+    # way. The `end` stays optional in this pattern because the shape is the
+    # thing being matched, not one function's name.
     for m in re.finditer(r'\bput(?:end)?_fail\([^;]*?,\s*"([a-z_]+)"\s*\)',
                          src):
         found.add(m.group(1))
@@ -585,13 +577,12 @@ def test_the_data_offset_is_where_the_content_starts(guest_putpath):
 #
 # Four of its five failure returns deleted the temp file first; the fifth --
 # the `got.type != 'f'` verification right after the handle is closed -- did
-# not. That asymmetry is now fixed (notes/mem-audit F2).
+# not; that asymmetry is fixed.
 #
 # BE CLEAR ABOUT WHAT THESE TESTS DO AND DO NOT CATCH. They were written to
-# guard F2 and they DO NOT: reintroducing the bug leaves all four of them
-# green, which was checked rather than assumed. The reason is worth keeping,
-# because it is also what makes F2 a small finding instead of a large one.
-# There are only three ways to reach that branch, and rc_sync_stat_file
+# guard that fix and they DO NOT: reintroducing the bug leaves all four of
+# them green, which was checked rather than assumed. The reason is worth
+# keeping, because it is also what makes the bug a small one. There are only three ways to reach that branch, and rc_sync_stat_file
 # decides which:
 #
 #   attr == INVALID   the file is absent -- nothing to delete
@@ -713,8 +704,8 @@ def test_failed_commit_restores_readonly_attribute(commit_cases):
 # A CR at the end of one chunk is emitted in front of the next chunk's first
 # byte, so a full chunk normalises to RC_SYNC_CHUNK + 1 bytes. The buffer was
 # one byte short, and on the real machine a SYNCGET of a file with a chunk
-# ending in 0x0D wrote past the scanner's heap block: the client died in
-# KERNEL32's heap code with nothing logged (drainprobe, 2026-09-25). Wine's
+# ending in 0x0D wrote past the scanner's heap block: the client dies in
+# KERNEL32's heap code with nothing logged. Wine's
 # heap rounds blocks up and hides that, so synccheck --scanner grows the
 # block and watches the bytes just past the struct itself.
 

@@ -2,10 +2,9 @@
 
 `prompts.text` raises on a missing key, which is right -- but only when that
 line runs, and the lines that name a fragment are refusal and timeout paths
-that nothing exercises until they fire. On 2026-10-04 four policy messages
-were appended below a table header in policy.toml, so TOML filed them into
-that table and every one of them would have raised at runtime; a timeout test
-was what noticed. This reads each literal key from the source and loads it.
+that nothing exercises until they fire. Messages appended below a table
+header in policy.toml are filed by TOML into that table, and every one of them
+would raise at runtime. This reads each literal key from the source and loads it.
 """
 from __future__ import annotations
 

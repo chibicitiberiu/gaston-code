@@ -1,25 +1,13 @@
 """The guest's renderer produces the bytes it is pinned to.
 
-WHAT THIS WAS, AND WHAT IT IS NOW. Through stage 3 this ran the same
-records through two renderers -- the guest's under Wine and the bridge's
-`htmlrender.py` -- and compared them byte for byte. It was the most
-valuable test of that stage: it is what turned "the guest emits the same
-HTML MSHTML gets today" from an intention into a fact, and it found two
-real bugs before it was even a test (text-mode stdout turning every `\n`
-into `\r\n`, and a newline inside a payload line, which is a wire-format
-violation no amount of reading either side would have shown).
+The bridge has no markup, so there is no second renderer to compare with.
+The expected bytes are CHECKED IN, and the guest's renderer is compared
+against those.
 
-Stage 3b deleted the bridge's emitter -- it was the last markup on the
-bridge and the exit condition of stage 3 was that none be left. So the
-expected bytes are CHECKED IN, generated from the last passing run of the
-two-renderer proof, and this compares against those.
-
-SAY PLAINLY THAT A FIXTURE IS WEAKER THAN A PROOF. It pins the renderer to
-what it did on 2026-10-13 and nothing more. It can no longer catch a
-renderer and an oracle drifting together, because there is no oracle -- but
-there is also no second renderer to drift, which is the point of the stage.
-What it still catches is any change to the guest's output, which is what it
-is for now.
+A FIXTURE IS WEAKER THAN A PROOF. It pins the renderer to what it produced
+when the fixture was generated and nothing more: it cannot catch a renderer
+and an oracle drifting together, because there is no oracle. What it does
+catch is any change to the guest's output, which is what it is for.
 
 It runs the SHIPPED view.tpl, so the file in the repo stays pinned
 byte-for-byte in a way view.css is not.
@@ -288,7 +276,7 @@ def test_the_live_path_renders_identically():
     elision marker and can end mid-run, and the bridge re-sends the whole
     open block on every flush -- so this is the shape the renderer sees ten
     times a second for the length of an answer, and the only one whose cost
-    stage 3 had to measure."""
+    has to be measured."""
     text = "```c\n" + "".join(f"    line {i};\n" for i in range(400)) + "```\n"
     live = live_blocks_from(text)
     assert len(live) > 50, len(live)

@@ -554,8 +554,8 @@ private:
 };
 
 /* A UiLink that records instead of sending. The handlers moved behind this
- * interface on 2026-10-02 (REMOTE.md step 6), and the refusals below are
- * the first part of them reachable without a socket and a live desktop.
+ * interface (REMOTE.md), so the refusals below are reachable without a
+ * socket and a live desktop.
  *
  * The gate and resolve cases pass a NULL UiContext on purpose. That is not
  * laziness: it PINS that each refusal is decided before anything touches the
@@ -670,7 +670,7 @@ static bool mkFrame(rc_frame &f, char *raw, unsigned rawCap, const char *type,
  * working clipboard -- a headless Wine may not -- so the round trip asserts
  * that the two halves AGREE about that rather than asserting the answer, and
  * says in its detail which way it went. A real clipboard is the guest's case
- * (notes/stage1-plan.md), not Wine's.
+ * not Wine's.
  */
 static void clipboard(void)
 {
@@ -921,10 +921,9 @@ static void refusals(void)
             say("resolve-with-a-bad-selector-says-why", false, "no frame");
     }
 
-    /* The stop flag reaches the WALK, not just the step list. BACKLOG 26 is
-     * about a cancelled enumeration running to completion on a
-     * single-threaded worker, so the next request queues behind work nobody
-     * wants; this is the poll that ends it. A node is the right grain --
+    /* The stop flag reaches the WALK, not just the step list. Otherwise a cancelled enumeration runs to
+     * completion on a single-threaded worker, so the next request queues
+     * behind work nobody wants; this is the poll that ends it. A node is the right grain --
      * one more bounded WM_GETTEXT, not a whole walk. */
     {
         FakeUiLink link(RC_AUTOMATION_STEPS);
@@ -959,8 +958,7 @@ static void refusals(void)
      * [0, 0x7FFFFFFF] clamp every other numeric header goes through. It used
      * to come out 0, which the walker reads as "no filter" and answers with
      * the whole desktop: a silently wrong answer rather than a refusal.
-     * Found driving `scope=pid` through gremote on the guest, 2026-10-03,
-     * and it was the shipping client's bug too. */
+     * It affects the shipping client as well as gremote. */
     {
         k[0] = "id";    v[0] = "u8";
         k[1] = "scope"; v[1] = "pid";

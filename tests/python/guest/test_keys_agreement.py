@@ -11,8 +11,7 @@ brackets were implemented at all, the tool description promised "plain
 characters plus Tab, Enter, Escape and the arrow keys" and an arrow key was not
 expressible in a plain string. An agent clearing a text box sent
 `[Delete][Delete][Delete][Delete]Tiberiu`, got `John[Delete][Delete][D` in the
-box, and was told "Typed 39 characters" (live session on real hardware,
-2026-10-02).
+box, and was told "Typed 39 characters" (live session on real hardware).
 
 Reads both sources as text. No Wine, no build.
 """
@@ -47,8 +46,7 @@ def _advertised() -> set[str]:
     Taken from the prose rather than a list, because the prose is what the
     agent reads -- a list kept beside it would be the thing that drifts.
     `F1-F24` and `Numpad0-Numpad9` are ranges and are expanded; `Escape (Esc)`
-    is two names. (It read the `keys` tool's prose until that tool was
-    retired for `input`, 2026-10-02.)
+    is two names.
     """
     said = prompts.text("tools.input.args.steps")
     m = re.search(r"Key names: (.*?)\. Chords", said, re.S)
@@ -103,11 +101,10 @@ def test_the_modifier_bits_are_not_windows_own():
     caught the collision as a syntax error; had the names merely shadowed, every
     modifier would have been silently wrong.
 
-    In input.h since 2026-10-14, not input.cpp: `tapKey` and `tapChar` are
-    public and take these bits, so a caller outside that file had to write
-    the numbers -- and stage 4b added one (the cancel-chord refusal, which
-    a check calls directly). The collision is now MORE likely rather than
-    less, because the header that defines KEYMOD_ is included beside the
+    In input.h, not input.cpp: `tapKey` and `tapChar` are public and take
+    these bits, so a caller outside that file would have to write the
+    numbers (the cancel-chord refusal is one, which a check calls directly).
+    The collision is MORE likely, because the header that defines KEYMOD_ is included beside the
     RegisterHotKey the indicator calls."""
     hdr = INPUT_H.read_text()
     assert "KEYMOD_SHIFT = 1" in hdr

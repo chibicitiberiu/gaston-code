@@ -1,11 +1,9 @@
 """The class names, ids and charset the guest hard-codes must match its files.
 
-Until stage 3 the BRIDGE owned the stylesheet and sent it in a DOC frame,
-and this file guarded a contract between two languages across a wire. C4
-killed DOC: the stylesheet is win/resources/view.css, the markup is
-view.tpl, and both ship beside the exe.
+The stylesheet is win/resources/view.css, the markup is view.tpl, and both
+ship beside the exe; the bridge owns neither.
 
-The contract did not go with it, it moved. The guest still hard-codes
+The contract is between the guest's C and those files. The guest still hard-codes
 class names in C -- the two that are DOM operations, written with
 put_className onto an element that already exists -- and still looks up
 three container ids by literal in a document it now writes itself. Rename
@@ -56,9 +54,7 @@ def test_the_guest_and_the_bridge_agree_on_what_each_class_means():
     makes and the template the client draws it with carry the same class --
     otherwise an error would render as a notice.
 
-    THE TEMPLATE, not a rendered sample. This went through the bridge's own
-    renderer until stage 3b deleted it, which is what the comment here
-    predicted. The kinds come from the constructors, so the bridge's half is
+    THE TEMPLATE, not a rendered sample. The kinds come from the constructors, so the bridge's half is
     still asserted; the class comes from view.tpl, which is where it lives.
     """
     names = guest_classes()
@@ -87,7 +83,7 @@ def test_the_container_ids_cannot_be_mistyped_into_the_skeleton():
     went nowhere, and the transcript was blank forever on a machine with
     no console. This test compared the two literals.
 
-    From stage 3 C4 the guest writes the skeleton and writes it with the
+    The guest writes the skeleton with the
     SAME MACROS it looks the ids up with, so the two cannot disagree: the
     compiler would have to be wrong. What is left to check is that the
     arrangement holds -- that the skeleton still interpolates the macros
@@ -125,23 +121,18 @@ def test_the_two_slots_are_distinct():
 # Everything above walks the classes the GUEST names. A class the BRIDGE
 # invents is invisible to all of it, which is how `.thinking` came to be
 # emitted for as long as the class had existed with no rule anywhere:
-# presentation.py built `<div class="{style}">` from the style NAME, so
-# there was no literal for anything to grep and no macro for anything to
-# sweep. Found while planning stage 3, fixed in A10.
+# a renderer that built `<div class="{style}">` from the style NAME would
+# leave no literal for anything to grep and no macro for anything to sweep.
 #
-# The renderer is the guest's since stage 3 C2 and the bridge's copy was
-# deleted in 3b, so both halves of this file read win/resources/view.tpl
-# now. The assertions did not change, which was the point.
+# The renderer is the guest's, so both halves of this file read
+# win/resources/view.tpl.
 
 def rendered_classes() -> set:
     """Every class the renderer can put in the document.
 
-    FROM win/resources/view.tpl, which is where the markup lives since
-    stage 3. It was built by rendering one sample block per kind through
-    the bridge's emitter and scraping the result -- and stage 3b deleted
-    that emitter, which this file's comment above predicted. The assertion
-    did not change: the templates ARE what the renderer emits, so reading
-    them is nearer the truth than rendering a sample of them was.
+    FROM win/resources/view.tpl, which is where the markup lives. The
+    templates ARE what the renderer emits, so reading them is nearer the
+    truth than rendering a sample of them.
     """
     tpl = open(os.path.join(HERE, "win", "resources", "view.tpl"),
                encoding="utf-8").read()
@@ -264,7 +255,7 @@ def test_the_shipped_sheets_declare_the_version_the_code_expects():
 def test_the_guest_and_the_bridge_name_the_same_charset_for_a_codepage():
     """The <meta> must name the table the bytes were written with.
 
-    From stage 3 B4 the guest composes its own document and derives the name
+    The guest composes its own document and derives the name
     from GetACP(); the bridge derives it from the codec it folds with. Two
     derivations of one fact, in two languages, with nothing linking them --
     and the failure is mojibake rather than an error, which is the kind

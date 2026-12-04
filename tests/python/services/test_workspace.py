@@ -48,15 +48,15 @@ def test_sub_of(mock_guest):
 
 # --- naming a conversation's folder on the machine ---------------------------
 #
-# WHY THESE ARE HERE AT ALL. Until 2026-10-01 `name_work_dir` opened with
+# WHY THESE ARE HERE AT ALL. `name_work_dir` must not open with
 #
 #     base = self.config.sync_dir
 #     if not base:
 #         return
 #
-# so a bridge started with no `--sync-dir` gave the conversation no folder on
-# EITHER side -- and on real hardware the agent, with no destination it had
-# been given, wrote a file into the root of C: on somebody's own machine.
+# since a bridge started with no `--sync-dir` would give the conversation no
+# folder on EITHER side, and an agent with no destination it had been given
+# could write a file into the root of C: on somebody's own machine.
 #
 # The two things that early return conflated:
 #

@@ -35,8 +35,7 @@ def test_the_staged_copy_beside_the_folder_is_readable_wherever_the_agent_runs(
         tmp_path):
     """syncrun stages a conflict at the WORK FOLDER'S PARENT/.gaston. With a
     bridge --cwd apart from its --sync-dir the agent runs elsewhere, and its
-    own mine.1 was refused as "on the proxy" -- it never merged (measured
-    2026-10-03). Reads only; writes there are still refused."""
+    own mine.1 would be refused as "on the proxy" and never merge. Reads only; writes there are still refused."""
     wd = str(tmp_path / "work" / "RUNEXACT")
     os.makedirs(wd)
     mine = str(tmp_path / "work" / ".gaston" / "conflict" / "n.txt" / "mine.1")
@@ -83,7 +82,7 @@ def test_outside_cwd_is_still_refused_and_says_so_differently(tmp_path):
 # location -- not the outside-cwd containment check, not the `.gaston/`
 # refusal. This is documented, deliberate, and NOT a bug these tests are
 # proposing to fix: server.py:2619 and permissions.py:224/304 all note it in
-# comments, and docs/ARCHITECTURE.md 3.4d / notes/BACKLOG.md are explicit that the
+# comments, and docs/ARCHITECTURE.md 3.4d are explicit that the
 # real close is a sandbox around Bash's execution, not a regex over command
 # lines written inside a hardening pass.
 #
@@ -107,7 +106,7 @@ def test_bash_reaching_outside_cwd_is_not_refused(tmp_path):
     (see test_outside_cwd_is_still_refused_and_says_so_differently above);
     the identical target through Bash is not, because off_limits never
     inspects `command`. Not a fix -- the fix is a sandbox around Bash's
-    execution (notes/BACKLOG.md), not parsing this string."""
+    execution, not parsing this string."""
     wd = str(tmp_path / "work")
     os.makedirs(wd)
     why = off_limits("Bash", {"command": "cd /etc && cat hostname"}, wd)
@@ -119,8 +118,7 @@ def test_bash_touching_gaston_is_not_refused(tmp_path):
     _inside_gaston (see test_writing_into_gaston_is_refused above); the same
     write done through Bash is not, because Bash is absent from
     _PATH_TOOLS and _inside_gaston is never reached. Not a fix -- the fix is
-    a sandbox around Bash's execution (notes/BACKLOG.md), not parsing this
-    string."""
+    a sandbox around Bash's execution, not parsing this string."""
     wd = str(tmp_path)
     target = os.path.join(wd, ".gaston", "conflict", "a.txt", "mine.1")
     why = off_limits("Bash", {"command": f"echo pwned > {target}"}, wd)
@@ -180,7 +178,7 @@ def test_render_request_and_summary_use_the_same_fallback_argument():
 
     card = render_request("Grep", args, Ctx())
     line = summary("Grep", Ctx(), args)
-    # The payload, not the markup: from stage 3 A8 the card is structure and
+    # The payload, not the markup: the card is structure and
     # the argument being checked is a value in it, not a substring of a div.
     assert any("*.log" in t for _, t in card.payload)
     assert "*.log" in line
@@ -257,10 +255,8 @@ def test_oversized_argument_table_is_truncated_and_logged(caplog):
     with caplog.at_level(logging.WARNING, logger="bridge.permissions"):
         card = render_request("Write", args, Ctx())
 
-    # MAX_BODY counts RECORD bytes from stage 3 A8. It used to count
-    # rendered HTML, and there is no rendered HTML on the bridge after C2 --
-    # the bridge cannot know how long the client's version will be and
-    # should not pretend to. The record is what crosses the wire, so the
+    # MAX_BODY counts RECORD bytes, not rendered HTML: the bridge cannot know
+    # how long the client's rendering will be and should not pretend to. The record is what crosses the wire, so the
     # record is what is bounded.
     assert len(encode(card)) <= MAX_BODY
     assert any("too large to display" in t for _, t in card.payload)
@@ -361,7 +357,7 @@ def test_a_read_outside_the_folder_that_is_not_staged_is_still_refused():
 
 
 def test_the_card_heads_the_client_holds_match_the_ones_the_bridge_worded():
-    """Stage 3 A8: `h` names a head and the client holds the string.
+    """`h` names a head and the client holds the string.
 
     That is a contract between two files with nothing linking them, the same
     shape test_guest_css.py guards for class names. The "ask" head was never
@@ -370,7 +366,7 @@ def test_the_card_heads_the_client_holds_match_the_ones_the_bridge_worded():
     drift silently: the TOML would still read well and the screen would say
     something else.
 
-    After C2 the client's copy is win/resources/view.tpl and this test
+    The client's copy is win/resources/view.tpl and this test
     compares the bridge's wording against that file instead.
     """
     import re
@@ -401,5 +397,4 @@ def test_a_rules_view_is_the_same_kind_as_a_request_and_is_not_settleable():
     assert ask.attrs["settleable"] == 1
     # `settleable` IS the id, one step removed: win/resources/view.tpl has
     # `perm` and `perm_plain`, and the client picks between them on this
-    # attribute. The assertion was on the rendered id until stage 3b
-    # deleted the bridge's renderer; the bridge's half is the flag.
+    # attribute; the bridge's half is the flag.

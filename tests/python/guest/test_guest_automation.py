@@ -28,33 +28,30 @@ def test_every_case_passes(verdicts):
 #: vanishing -- `test_every_case_passes` is satisfied by an empty set, which is
 #: what makes this the only guard against a case quietly going away.
 #:
-#: 129 -> 147 on 2026-10-02: fourteen cases for the named-key syntax in
-#: `typeText` -- including three for bracket escaping, asked for by name -- and
-#: four for which part of a compound selector was not found. Both were defects
-#: a live session hit (research/measurements/keys-named-p200-20261002.txt).
+#: Change it in the same commit that adds or removes a case.
 #:
-#: 147 -> 164 later the same day: the `~=` glob, mnemonic `&` ignored in
-#: captions and names, and `*` as an any-class step -- an agent rarely knows
-#: a caption to the letter, and "&OK" missed an exact "OK".
+#: What the cases cover:
 #:
-#: 164 -> 179: the `input` step runner -- a pause, a wait ending at its own
-#: timeout, the script's ceiling, a cancel, a bad key and a bad selector by
-#: name, KEYS_V1 resolving with right-hand modifiers by side, and text inside
-#: an Edit found, refused when twice, picked by text_nth, globbed, and refused
-#: on a control that is not an Edit.
-#:
-#: 179 -> 180: wait_text by the selector's rules, ignoring case.
-#:
-#: 180 -> 186 on 2026-10-14: the driving indicator's cancel chord, refused
-#: to everything synthesised (ROADMAP stage 4b). A keybd_event fires a
-#: RegisterHotKey hotkey exactly as a real key does, so a step list could
-#: otherwise press the person's own Stop -- or hold the chord down and make
-#: it useless at the moment it is wanted. Both programs' chords are refused
-#: by both programs, because RegisterHotKey is first-come and a list cannot
-#: know which one got it. Three of the six are negative: a bare F12, two of
-#: the three modifiers, and another F-key with all three must all still
-#: type, or the denylist has quietly taken an ordinary chord away from the
-#: agent.
+#: * The named-key syntax in `typeText`, including bracket escaping, and which
+#:   part of a compound selector was not found.
+#: * The `~=` glob, mnemonic `&` ignored in captions and names, and `*` as an
+#:   any-class step: an agent rarely knows a caption to the letter, and "&OK"
+#:   must not miss an exact "OK".
+#: * The `input` step runner: a pause, a wait ending at its own timeout, the
+#:   script's ceiling, a cancel, a bad key and a bad selector by name, KEYS_V1
+#:   resolving with right-hand modifiers by side, and text inside an Edit
+#:   found, refused when twice, picked by text_nth, globbed, and refused on a
+#:   control that is not an Edit. `wait_text` follows the selector's rules and
+#:   ignores case.
+#: * The driving indicator's cancel chord, refused to everything synthesised.
+#:   A keybd_event fires a RegisterHotKey hotkey exactly as a real key does,
+#:   so a step list could otherwise press the person's own Stop, or hold the
+#:   chord down and make it useless at the moment it is wanted. Both programs'
+#:   chords are refused by both programs, because RegisterHotKey is
+#:   first-come and a list cannot know which one got it. Three of the six are
+#:   negative: a bare F12, two of the three modifiers, and another F-key with
+#:   all three must all still type, or the denylist has quietly taken an
+#:   ordinary chord away from the agent.
 CASE_COUNT = 187
 
 
@@ -63,9 +60,9 @@ def test_every_case_ran(verdicts):
 
 
 def test_named_keys_parse_and_refuse(verdicts):
-    """`[Delete]` used to be typed as eight characters, and the call said
-    "Typed 39 characters" -- an agent clearing a text box got
-    `John[Delete][Delete][D` in the field (2026-10-02).
+    """`[Delete]` is a named key, not eight typed characters: an agent
+    clearing a text box must not get `John[Delete][Delete][D` in the field
+    with the call saying "Typed 39 characters".
 
     The refusals are the half that matters: an unknown token must type NOTHING
     and must name itself, or the caller is left hunting through its own string.
@@ -90,9 +87,9 @@ def test_named_keys_parse_and_refuse(verdicts):
 
 
 def test_a_failed_selector_says_which_part_was_missing(verdicts):
-    """`A > B` failing said only "nothing matches ... the window may not be
-    open", and an agent believed it while the window was on screen and only the
-    button did not exist (2026-10-02).
+    """`A > B` failing must say which part matched nothing, not only "nothing
+    matches ... the window may not be open", which an agent believes while the
+    window is on screen and only the button does not exist.
 
     The ordering is the subtle part: the leaf is tested against every node and
     the ancestors only once the leaf matched, so a missing leaf leaves the
@@ -172,7 +169,7 @@ def test_the_child_index_path_is_built(verdicts):
 
 
 def test_input_refuses_our_own_process_not_our_own_hwnd(verdicts):
-    """The correction BACKLOG.md section 9 records, executed.
+    """The own-process rule, executed.
 
     "Never send keys to our own window" has to compare the target's
     PROCESS against ours. Comparing the HWND against the main window

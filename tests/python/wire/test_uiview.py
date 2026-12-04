@@ -68,7 +68,7 @@ from bridge.services.ui import UiError
 
 
 def test_occluded_names_what_is_on_top():
-    """The point of BACKLOG 16: "something is on top" is not actionable."""
+    """Naming what is on top matters: "something is on top" is not actionable."""
     out = _ui_explain(UiError("occluded", "", {"on_top": 'Notepad "Untitled"'}))
     assert 'Notepad "Untitled"' in out
     # And it must not still be telling the model to do the thing click now

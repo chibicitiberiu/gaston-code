@@ -98,7 +98,7 @@ def test_ls_of_a_file_is_not_an_empty_listing(remote, tree):
 # NOTE: this test is VACUOUS UNDER WINE and passes with or without the fix.
 # listDirectory used to build "C:\\*" for a drive root, and Wine's
 # FindFirstFileA normalises the doubled separator away; real Windows 98 does
-# not. Measured 2026-10-01 on an Athlon XP running 98 SE: 0 entries before
+# not. Measured on an Athlon XP running 98 SE: 0 entries before
 # the fix, 29 after, while Wine said 4 either way. It is kept because it
 # documents the contract and would catch a regression that broke roots
 # everywhere -- but the thing that actually guards this is running fscheck on
@@ -192,12 +192,12 @@ def test_a_drive_with_media_is_not_confused_with_an_empty_one(remote):
 
 
 def test_drives_does_not_probe_removable_media_unless_asked(remote):
-    """BACKLOG 20. Wine has no floppy motor to prove silent -- see the module
+    """Wine has no floppy motor to prove silent -- see the module
     docstring -- so this proves the CODE PATH instead: by default a
     removable or a CD-ROM comes back with `has_media=None` (nobody asked),
     and `probe=True` is accepted and answers the same letters either way.
     What only the real machine confirms is that the quiet path makes no
-    sound; that is BACKLOG 20's hardware test, not this one."""
+    sound; that is a hardware test, not this one."""
     quiet = remote.drives()
     probed = remote.drives(probe=True)
     assert {d.letter for d in quiet} == {d.letter for d in probed}, (
@@ -289,8 +289,7 @@ def test_put_writes_a_file(remote, tmp_path_factory):
 
 
 def test_put_leaves_no_working_file_behind(remote, tmp_path_factory):
-    """mem-audit F1's shape, checked on the way in rather than found later:
-    the temp is gone whether the commit worked or not."""
+    """The temp is gone whether the commit worked or not."""
     d = tmp_path_factory.mktemp("clean")
     remote.put(conftest.wine_path(d / "f.txt"), b"x" * 100)
     leftovers = [p.name for p in d.iterdir() if ".gaston" in p.name]
@@ -396,7 +395,7 @@ def test_rmdir_refuses_a_non_empty_directory(remote, tmp_path_factory):
     not a check added here, it is the platform call's own restriction.
 
     `not_empty` is pinned here as the token itself, not as a stand-in for
-    "the platform's own refusal". MEASURED on Windows 98 SE, 2026-10-01: the
+    "the platform's own refusal". MEASURED on Windows 98 SE: the
     platform does not send ERROR_DIR_NOT_EMPTY for this at all -- it sends
     the same ERROR_ACCESS_DENIED a genuinely denied removal would, which a
     first version of whyNoRmdir trusted at face value and answered
@@ -518,8 +517,7 @@ def test_a_wrong_crc_refuses_the_commit_and_leaves_nothing(remote,
 
 def test_a_name_outside_the_codepage_is_refused_before_it_is_sent():
     """The frame codec writes `?` for what cp1252 cannot hold, so the guest
-    was asked about `??.txt` and answered `readonly` (the Athlon,
-    2026-10-03). Nothing leaves this side now; no connection is needed to
+    would be asked about `??.txt` and answer `readonly`. Nothing leaves this side now; no connection is needed to
     prove it, because the check comes before the socket."""
     from bridge.wire.frame import Frame
     from gremote import Unencodable

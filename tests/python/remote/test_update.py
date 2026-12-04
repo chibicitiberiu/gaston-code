@@ -2,8 +2,7 @@
 
 `ship()` can put a new build on every program on the machine except the one
 doing the shipping -- gremote's own pid is on `Processes::kill`'s permanent
-deny list, so the call comes back `denied`, measured on real hardware on
-2026-10-01. `UPDATE` plus `gupdate.exe` is the way round that:
+deny list, so the call comes back `denied`, as measured on real hardware. `UPDATE` plus `gupdate.exe` is the way round that:
 win/remote/gupdate.cpp argues the design, win/remote/control.cpp's update()
 argues why stopping the server as part of replacing it is not the remote
 QUIT docs/REMOTE.md forbids.
@@ -16,7 +15,7 @@ WHAT WINE CAN AND CANNOT SETTLE HERE, because it is more than usual.
   the ROLLBACK, by shipping a program that is a valid 32-bit image and
   exits immediately.
 
-  It CANNOT settle the wait. Measured 2026-09-27: Windows 98 LOCKS a running
+  It CANNOT settle the wait. Measured: Windows 98 LOCKS a running
   exe and Wine does not. So under Wine `imageIsFree()` is true on the first
   poll and the only thing holding gupdate back is the single-instance mutex.
   That is deliberate -- it is why the wait tests two things and not one --

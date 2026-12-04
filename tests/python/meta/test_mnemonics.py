@@ -8,7 +8,7 @@ once app/optmenu.cpp added "Mo&de" and "Comm&ands", which took D and A.
 So Alt+A opened the Commands menu and Alt+D opened the Mode menu, and two of
 the bar's three answers could not be reached from the keyboard at all. Found
 by pressing Alt+A on the real guest with a permission prompt up. It matters
-because the bar no longer takes focus when the user is typing (audit 01.1) --
+because the bar no longer takes focus when the user is typing --
 that change is only safe if the keyboard route it leaves behind works.
 
 This is a grep, in the style of the project's other cross-file checks: the

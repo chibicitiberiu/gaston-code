@@ -30,8 +30,8 @@ import conftest
 REPO = pathlib.Path(conftest.REPO)
 OPTABLE = REPO / "win" / "remote" / "optable.cpp"
 #: gremote's handlers, plus the two shared files whose refusals it returns:
-#: win/fs/ops.cpp (the four fs mutations' reasons, 2026-10-02) and
-#: win/ui/uiengine.cpp (the desktop handlers, 2026-10-03). Both are shared
+#: win/fs/ops.cpp (the four fs mutations' reasons) and
+#: win/ui/uiengine.cpp (the desktop handlers). Both are shared
 #: with the client so a measured Windows 98 case is classified once, and both
 #: have to be in this list or the tokens they send are invisible here.
 REMOTE_CPP = [*sorted((REPO / "win" / "remote").glob("*.cpp")),
@@ -77,7 +77,7 @@ def guest_codes() -> set[str]:
     # THE PATTERN LIST IS THE THING THAT HAS TO GROW, and widening the FILE
     # list is not enough on its own: the shared desktop handlers answer
     # through a UiLink, so their refusals read `link.end("ambiguous", ...)`
-    # and match none of the older patterns. `end(` joined on 2026-10-03.
+    # and match none of the older patterns, hence `end(`.
     interesting = re.compile(
         r'err\(|errWith\(|refuse\(|\.end\(|->end\(|code\s*=|return\s+"')
     for path in REMOTE_CPP:
@@ -173,7 +173,7 @@ def test_the_control_lane_holds_only_what_may_run_on_the_reader():
     here. The list is spelled out rather than derived so that adding to it
     costs an edit and a sentence.
 
-    STOP joined it on 2026-10-03, and the sentence is the same one CANCEL
+    STOP is in it too, and the sentence is the same one CANCEL
     earns: it exists to interrupt the desktop lane, so queueing it behind
     that lane would deliver it when the work had already ended. It raises a
     flag and returns; nothing on this thread touches USER or GDI."""

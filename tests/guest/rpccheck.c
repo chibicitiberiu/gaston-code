@@ -59,7 +59,7 @@ static void check_lane(const char *type, rc_lane want)
 /* Builds a frame exactly the way the reader thread does: encode with the real
  * rc_frame_build, then hand the payload to rc_frame_parse so this exercises
  * the real wire round trip, not a hand-built struct. Ownership matches
- * net.c's: the caller owns the returned frame until it is handed to
+ * net.cpp's: the caller owns the returned frame until it is handed to
  * rc_rpc_route/rc_rpc_submit (which free it) or freed directly. */
 static rc_frame *make_frame(const char *type, const char *const *keys,
                             const char *const *vals, int nkv,
@@ -109,10 +109,10 @@ static void lane_table_cases(void)
     check_lane("SYNCPUTEND", RC_LANE_STREAM);
     check_lane("SYNCMKDIR",  RC_LANE_STREAM);
     check_lane("SYNCGET",    RC_LANE_STREAM);
-    /* Phase 6. Named one by one in the table rather than matched on a "UI"
+    /* The screen ops. Named one by one in the table rather than matched on a "UI"
      * prefix, so each is its own assertion. UICANCEL is the exception that
      * makes this worth checking: it must NOT queue behind the list it stops.
-     * UICLICK and UIKEYS were retired for UIRUN (2026-10-02) and must now
+     * UICLICK and UIKEYS were retired for UIRUN and must now
      * fall through to the UI lane like any type nobody claims. */
     check_lane("UITREE",     RC_LANE_DESKTOP);
     check_lane("UISHOT",     RC_LANE_DESKTOP);
@@ -246,8 +246,8 @@ static void immediate_survives_busy_job(void)
     Sleep(800);
     size_a = marker_size();
 
-    /* BACKLOG 9: EXECKILL used to discard its id and kill whatever ran, so a
-     * late kill for a finished command killed the next one. A kill naming
+    /* EXECKILL must honour its id: otherwise a
+     * late kill for a finished command kills the next one. A kill naming
      * another id, and one naming none, must leave x1 running. */
     {
         const char *sk[1]; const char *sv[1];
@@ -465,14 +465,13 @@ static void exec_timeout_clamp_is_logged(void)
 
 /* Does a REFUSED conditional push take its temp file with it?
  *
- * It did not, and this is the regression test for the one user-visible bug
- * in notes/mem-audit (F1). do_putend closes the temp's handle before the
- * compare-and-swap check -- it must, the commit needs it closed -- and
- * put_fail's cleanup was keyed on that handle still being live, so every
- * refusal after that point left a fully-written .gaston-tmp in the user's
- * tree. The compare-and-swap IS the ordinary path: the whole point of
- * if_crc is to refuse when the user edited the file underneath, so a plain
- * edit conflict leaked one every time. The scanner skips those names, so
+ * It must, or a refusal leaves a fully-written .gaston-tmp in the user's
+ * tree. do_putend closes the temp's handle before the
+ * compare-and-swap check -- it must, the commit needs it closed -- so
+ * put_fail's cleanup cannot be keyed on that handle still being live. The
+ * compare-and-swap IS the ordinary path: the whole point of if_crc is to
+ * refuse when the user edited the file underneath, so a plain edit conflict
+ * would leak one every time. The scanner skips those names, so
  * nothing reported it either.
  *
  * Driven through the real rc_syncrpc_handle with the real frames, against a

@@ -64,7 +64,7 @@ static const char BODY[] =
      * That implementation read the key, got its own sentinel back and called
      * the key absent -- so a value a user had written was silently replaced by
      * a default. It is here as a VALUE because this is the one shape of the
-     * 2026-10-01 guest failure that Wine can actually reproduce: both are the
+     * real-guest failure that Wine can actually reproduce: both are the
      * same root cause, a lookup that depends on one particular string
      * surviving a round trip through the profile API. */
     "[sentinel]\r\n"
@@ -117,8 +117,7 @@ int main(void)
     {
         /* WHAT THIS ASSERTS, AND WHY IT IS NOT A ROUND TRIP ANY MORE.
          *
-         * It used to require the bytes back, and that FAILED on real Windows 98
-         * SE on 2026-10-01 with `(empty)`:
+         * Requiring the bytes back FAILS on real Windows 98 SE with `(empty)`:
          * GetPrivateProfileStringA returns zero characters for a value holding a
          * control character. Our code was right and the assertion was wrong --
          * it expected the platform to carry something the platform does not
@@ -246,7 +245,7 @@ int main(void)
         say("bool-absent-default", got && v, "true");
     }
     {
-        /* THE SHAPE THAT STOPPED THE REAL MACHINE on 2026-10-01: a new optional
+        /* THE SHAPE THAT STOPPED A REAL MACHINE: a new optional
          * setting read out of a section the installed file does not have at
          * all. ABSENT IS NOT INVALID -- it takes the documented default and is
          * not an error -- or shipping any new key breaks every install that

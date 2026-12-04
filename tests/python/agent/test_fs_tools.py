@@ -103,11 +103,8 @@ def test_no_tool_names_one_operating_system():
 
 
 def test_a_directory_listing_IS_offered_and_here_is_why():
-    """WAS `test_ls_is_not_offered`, whose reasoning was "the machine's own
-    shell lists a directory perfectly well". It does not, and the numbers that
-    settled it were measured on real Windows 98 on 2026-10-01
-    (research/measurements/batch-eol-and-dir-b-p200-20261001.txt) -- twelve files
-    in one directory:
+    """The machine's own shell does not list a directory well. Measured on
+    real Windows 98, twelve files in one directory:
 
         dir /b <path>    131 bytes -- names, no sizes, no dates
         dir    <path>    about 1,100 -- volume label, serial number, a
@@ -154,10 +151,10 @@ def test_get_file_saves_a_binary_beside_the_folder_and_never_inside_it(
                 {"path": "Q:\\PROG.EXE"})
     body = _body(res)
 
-    # One subdirectory per SOURCE PATH since 2026-10-02, keyed on a hash of
-    # it: the name used to be the basename alone, so two `CONFIG.SYS` from
-    # different directories silently overwrote each other and the agent was
-    # handed a path that no longer held what it thought.
+    # One subdirectory per SOURCE PATH, keyed on a hash of it: with the
+    # basename alone, two `CONFIG.SYS` from different directories would
+    # overwrite each other and the agent would be handed a path that no
+    # longer held what it thought.
     fetched = tmp_path / ".gaston" / "fetched"
     saved = [q for q in fetched.rglob("PROG.EXE")]
     assert len(saved) == 1, body
@@ -268,7 +265,7 @@ def test_a_mounted_cd_is_not_an_empty_drive():
 
 def test_drives_says_not_checked_when_the_guest_never_probed():
     """has_media=None is a removable or a CD-ROM the guest did not ask about
-    (BACKLOG 20) -- distinct from False, which means it asked and there is
+    -- distinct from False, which means it asked and there is
     nothing there. Collapsing the two would report an unprobed floppy as
     known to be empty, which is the guess the guest change exists to avoid.
     """
@@ -370,10 +367,10 @@ def test_mixed_endings_are_left_alone(tmp_path):
 
 
 def test_an_unencodable_character_is_a_refusal_not_a_traceback():
-    """Until 2026-10-02 `fold.encode_exact` raised straight out of the tool:
-    the handler logged and re-raised, so one box-drawing character in a README
-    reached the agent as an exception with no advice in it. Measured the same
-    day: cp1252 holds the euro sign and does not hold U+2500."""
+    """`fold.encode_exact` must not raise straight out of the tool: one
+    box-drawing character in a README would reach the agent as an exception
+    with no advice in it. cp1252 holds the euro sign and does not hold
+    U+2500."""
     fs = FakeFs()
     out = _body(_call(_server(fs), "put_file",
                       {"path": r"C:\W\R.TXT", "content": "a \u2500 b"}))
@@ -396,9 +393,8 @@ def test_get_file_says_what_endings_the_file_has():
                       {"path": r"C:\W\B.BAT"}))
     assert "LF" in out
     assert "NOT the CRLF this machine uses" in out
-    # 2026-10-02: moved to the rule (foreign endings named, with the ones this
-    # machine wants); the consequence sentence was cut from the line and lives
-    # in the shell's note.
+    # The rule: foreign endings are named, with the ones this machine wants;
+    # the consequence lives in the shell's note.
 
 
 def test_native_endings_are_reported_as_fine():
@@ -406,8 +402,7 @@ def test_native_endings_are_reported_as_fine():
                       {"path": r"C:\W\B.BAT"}))
     assert "CRLF" in out and "this machine's own" in out
     assert "NOT" not in out
-    # 2026-10-02: native endings are still reported as fine; the phrase
-    # changed with the trim, the absence of "NOT" is the rule.
+    # Native endings are reported as fine; the absence of "NOT" is the rule.
 
 
 def test_get_file_hands_back_text_with_local_endings():
@@ -538,10 +533,10 @@ def test_an_unparseable_row_is_dropped_not_guessed():
 
 # --- what comes back inline, and what does not -----------------------------
 #
-# Until 2026-10-02 EVERY text file came back in full, with the only ceiling the
-# guest's 4MB -- about a million tokens for one call, on a machine whose logs
-# reach that size. The only thing in the way was the agent choosing to pass
-# `max_bytes`, whose description reads like an optimisation.
+# A text file must not come back in full with the guest's 4MB as the only
+# ceiling: that is about a million tokens for one call, on a machine whose
+# logs reach that size, and the only thing in the way would be the agent
+# choosing to pass `max_bytes`, whose description reads like an optimisation.
 
 def test_short_text_still_comes_back_inline():
     out = _body(_call(_server(FakeFs(data=b"host=10.0.0.45\r\n")), "get_file",
@@ -595,9 +590,9 @@ class _GuestWithAFolder(FakeGuest):
 
 
 def test_a_relative_put_lands_in_the_conversation_s_folder():
-    """On the Athlon, 2026-10-03, `proj\\a.txt` went to the guest as written
-    and resolved against the client's current directory -- gremote's install
-    folder -- where the agent then moved and deleted files."""
+    """`proj\\a.txt` must not go to the guest as written: it would resolve
+    against the client's current directory (gremote's install folder), where
+    the agent could then move and delete files."""
     fs = FakeFs()
     srv = machine_tools.build(None, None, None, _GuestWithAFolder(),
                               fs=fs)["machine"]["instance"]
@@ -634,9 +629,9 @@ class _NoParentOnce(FakeFs):
 
 
 def test_put_file_makes_a_missing_folder_and_writes():
-    """2026-10-03: a write into a new folder was refused, and the agent spent
-    a turn and a permission prompt per level on mkdir before writing the
-    same file again."""
+    """A write into a new folder must not be refused: the agent would spend a
+    turn and a permission prompt per level on mkdir before writing the same
+    file again."""
     fs = _NoParentOnce()
     srv = machine_tools.build(None, None, None, _GuestWithAFolder(),
                               fs=fs)["machine"]["instance"]

@@ -199,7 +199,7 @@ def test_a_directory_deleted_on_the_machine_is_not_silently_recreated():
     answered this with REPORT and directories skipped past them."""
     b = Baseline(rows={"build": d()})
     dec = only({}, {"build": d()}, b)
-    # Since 2026-10-03 the bridge FOLLOWS the deletion (rmdir here, which
+    # The bridge FOLLOWS the deletion (rmdir here, which
     # refuses a non-empty folder) rather than reporting it: a report left
     # empty folders behind every agent `delete`, and they went back.
     assert dec.act is Act.RMDIR_HERE

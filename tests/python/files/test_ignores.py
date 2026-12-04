@@ -115,7 +115,7 @@ def test_scratch_folders_are_out_of_the_mirror(tmp_path):
     bulk output there because everything in the mirrored folder crosses a
     link that may be 5 KB/s.
 
-    BACKLOG 47 is why. A screen recorder wrote 565 BMP frames beside its
+    A screen recorder wrote 565 BMP frames beside its
     exe and the mirror pulled all 499 MB from a 1998 machine. Neither cap
     could have stopped it: a 640x480x24bpp BMP is 921,654 bytes against a
     1,048,576 per-file cap, and 565 files against a 2000 limit. Both passed,

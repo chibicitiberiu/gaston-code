@@ -41,9 +41,9 @@ def _tool_decorated_names(src: str) -> set[str]:
 def _local_lists(build_fn) -> dict:
     """Every `name = <expr>` inside build(), by name.
 
-    Needed because the registration list is no longer one literal. Since
-    BACKLOG.md 19 the five screen tools are a separate list that is empty for
-    a client declaring no automation, and it is spliced in:
+    Needed because the registration list is not one literal. The five screen
+    tools are a separate list that is empty for a client declaring no
+    automation, and it is spliced in:
 
         screen = [machine_ui, ...] if automation else []
         tools=[machine_exec, ...] + screen + [machine_ps, ...]
@@ -138,13 +138,11 @@ class _FakeHost:
     """Records what each tool called on it, and with which guest.
 
     NESTED, like the real host: the tools reach `host.guest_exec`,
-    `host.sync` and `host.workspace`, not a flat surface. It used to be flat,
-    because `build()` used to be handed the Bridge and the Bridge forwarded
-    everything. When the services stopped being reached through the Bridge,
-    this fake kept answering and the real object stopped -- audit 04.8's shape
-    exactly, a fake pinned to a hand-copy rather than to the thing it stands
-    in for. `test_the_fake_host_matches_the_real_services` is what makes that
-    a failing test rather than a smoke-test surprise.
+    `host.sync` and `host.workspace`, not a flat surface. A flat fake would
+    keep answering after the real object stopped, a fake pinned to a
+    hand-copy rather than to the thing it stands in for.
+    `test_the_fake_host_matches_the_real_services` makes that a failing test
+    rather than a smoke-test surprise.
     """
 
     class _Workspace:
@@ -663,11 +661,8 @@ async def test_a_variant_shows_its_own_provenance_not_the_bases(monkeypatch):
 
 
 async def test_a_shipped_profile_resolves_or_discloses(monkeypatch):
-    """Resolution against a SHIPPED profile, not an injected one. Succeeds
-    test_a_shipped_profile_behaves_exactly_as_it_did, which asserted that a
-    version argument had nothing to resolve against -- true only while the
-    Python side waited for a profile to declare `for_version`. jdk.toml
-    declared "1.1" on 2026-10-01, so the live path is the one worth pinning:
+    """Resolution against a SHIPPED profile, not an injected one. jdk.toml
+    declares `for_version` "1.1", so the live path is the one worth pinning:
     an exact match stays silent, an inexact one names both numbers, and a
     version that will not parse changes nothing."""
     h = _toolnote(monkeypatch, [JDK])
@@ -701,7 +696,7 @@ async def test_a_shipped_profile_resolves_or_discloses(monkeypatch):
 # --- the tiers, as the agent reads them -------------------------------------
 #
 # Three outcomes, three different amounts of noise. The resolution order is
-# the user's, 2026-10-01: same version, same minor version, closest with the
+# the same version, same minor version, closest with the
 # lower one first. What the agent SEES is the half that matters here --
 # whether it gets silence, one line, or the banner -- because an agent that
 # cannot tell an exact note from a near one believes both the same amount.
@@ -804,13 +799,11 @@ async def test_the_shipped_jdk_line_claim_is_not_qualified(monkeypatch):
 
 # --- the shell's note is fetched like every other --------------------------
 #
-# It was resident in the system prompt in full until 2026-10-01, on the
-# argument that there is no look-it-up-first moment for a shell. The argument
-# held; the remedy did not -- it shipped COMMAND.COM's `start`, `2>&1` and
-# file-locking facts to every machine, including ones that may be running
-# 4DOS. The fact that cannot wait is now the shell's resident headline and the
-# rest arrives through here, so these are about the fetch actually working for
-# a name with a dot in it and a `kind` of "shell".
+# There is no look-it-up-first moment for a shell, but shipping COMMAND.COM's
+# `start`, `2>&1` and file-locking facts to every machine would mislead ones
+# that may be running 4DOS. The fact that cannot wait is the shell's resident
+# headline and the rest arrives through here, so these are about the fetch
+# actually working for a name with a dot in it and a `kind` of "shell".
 
 SHELL = Found("command.com", "shell", r"C:\WINDOWS\COMMAND.COM", False)
 

@@ -1,16 +1,11 @@
 """The transcript: a list of records, and the window a client asks for.
 
-WHAT THIS FILE REPLACED. `test_pages.py` had 30 tests about cutting a
-stream of HTML into MSHTML-sized chunks: soft caps, hard caps, a block cap,
-sealing at a message boundary, forward numbering that could never renumber,
-and anchors into page-relative byte offsets. Stage 3b deleted the mechanism
--- a record is indivisible since stage 3, so every boundary is safe, and the
-client picks its own window because it is the one with the memory
-constraint.
+There is no chunking of a stream into MSHTML-sized pages: a record is
+indivisible, so every boundary is safe, and the client picks its own window
+because it is the one with the memory constraint.
 
-Most of those tests went with it. What is kept is what was never really
-about pagination: records come back in the order they went in, whole, and a
-record too large for anybody's window is still one record.
+What is pinned is that records come back in the order they went in, whole,
+and that a record too large for anybody's window is still one record.
 """
 
 from __future__ import annotations

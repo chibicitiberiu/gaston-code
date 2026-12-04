@@ -214,7 +214,7 @@ def test_every_kind_has_the_templates_it_needs():
 
 
 def test_a_variant_pair_agrees_about_everything_but_its_one_difference():
-    """Duplicated wrappers are exactly the drift risk BACKLOG 13 is about,
+    """Duplicated wrappers are exactly the drift risk,
     and a variant is a second key rather than a conditional precisely so
     that this test can be written."""
     tpl = tpl_values()

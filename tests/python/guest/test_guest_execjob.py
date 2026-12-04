@@ -8,7 +8,7 @@ real guest -- REDIR32, the DOS VM, the always-zero exit code -- Wine cannot
 show; `research/guest/execprobe.cpp` measures that on the VM
 (research/measurements/execprobe-vm-*).
 
-Since 2026-10-02 it also drives `exec/cpuid.cpp`, which is libexec too. Those
+It also drives `exec/cpuid.cpp`, which is libexec too. Those
 cases assert a SHAPE and never a particular processor, because they run here on
 whatever the developer has and on the guest on a Pentium or an Athlon: that the
 instruction is detected rather than assumed, that the vendor is the twelve
@@ -41,14 +41,10 @@ def test_every_case_passes(verdicts):
 #: catches a case that silently went away -- which is why it is asserted
 #: exactly rather than as a minimum.
 #:
-#: 24 -> 29 on 2026-10-02, when `exec/cpuid.cpp` landed in libexec and brought
-#: five cases with it.
-#: 29 -> 30 on 2026-10-14, stage 4: `force-kill-reclaims-the-dos-vm`, the
-#: other half of BACKLOG 17. It is VACUOUS UNDER WINE by construction --
-#: there is no WINOA386.MOD here, so it degrades to "a forced kill of an
-#: ordinary program still works" and prints vm=0. The line worth reading is
-#: the one from the guest, where vm=1; see
-#: research/measurements/forcekill-vm-20261014.txt.
+#: Includes `force-kill-reclaims-the-dos-vm`, which is VACUOUS UNDER WINE by
+#: construction: there is no WINOA386.MOD here, so it degrades to "a forced
+#: kill of an ordinary program still works" and prints vm=0. The line worth
+#: reading is the one from the guest, where vm=1.
 CASE_COUNT = 30
 
 

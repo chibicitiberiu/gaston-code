@@ -104,22 +104,20 @@ def test_exec_timeout_clamp_is_logged(verdicts):
 
 # --- a refused conditional push takes its temp file with it -----------------
 #
-# THE one user-visible bug in notes/mem-audit (F1), and the only finding there
-# that fired on an ordinary action rather than on an error path.
+# This one fires on an ordinary action, not an error path.
 #
 # do_putend closes the temp file's handle before the compare-and-swap check,
-# because the commit needs it closed. put_fail's cleanup was keyed on that
-# handle still being live, so from that point on its DeleteFileA could never
-# run -- and the compare-and-swap is the NORMAL path: if_crc exists precisely
-# to refuse a push when the user edited the file underneath, so every edit
-# conflict left a fully-written `.gaston-tmp` behind. rc_sync_is_working_name
-# makes the scanner skip that name, so nothing reported it and nothing
-# removed it until the next start-up swept the tree.
+# because the commit needs it closed. put_fail's cleanup must not be keyed on
+# that handle still being live, or its DeleteFileA can never run -- and the
+# compare-and-swap is the NORMAL path: if_crc exists precisely to refuse a
+# push when the user edited the file underneath, so every edit conflict would
+# leave a fully-written `.gaston-tmp` behind. rc_sync_is_working_name makes
+# the scanner skip that name, so nothing would report it and nothing would
+# remove it until the next start-up swept the tree.
 #
-# Verified to FAIL against the bug before it was trusted: restoring the old
-# `put_fail` calls leaves `f1.txt.gaston-tmp` in the listing after the
-# refusal. That check is what separates this from the F2 cases in
-# test_guest_agreement.py, which do not discriminate and say so.
+# Restoring handle-keyed `put_fail` calls leaves `f1.txt.gaston-tmp` in the
+# listing after the refusal, so this discriminates; the cases in
+# test_guest_agreement.py do not, and say so.
 
 def test_a_refused_conditional_push_leaves_no_temp_file(tmp_path):
     out = conftest.run_guest("rpccheck.exe", "--putend",

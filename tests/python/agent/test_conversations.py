@@ -83,7 +83,7 @@ def test_ids_that_appear_later_can_still_be_registered(tmp_path):
 
 
 def test_each_machine_sees_only_its_own(tmp_path):
-    """The bug §21 records: one bridge, two guests, and the Win98 box's chat
+    """One bridge, two guests, and the Win98 box's chat
     list full of the QEMU box's conversations."""
     path = tmp_path / "c.json"
     c = Conversations(path)
@@ -328,7 +328,7 @@ def test_a_corrupt_legacy_file_is_skipped_not_fatal(tmp_path):
 def test_two_stores_on_one_file_keep_each_others_rows(tmp_path):
     """Two bridges given the same GASTON_STATE: the last to write used to
     erase the other's rows, and a chat vanished from one machine's list when
-    the other bridge restarted (VM test, 2026-12-03)."""
+    the other bridge restarted."""
     path = tmp_path / "conversations.json"
     a = Conversations(path)
     b = Conversations(path)          # loaded before a wrote anything
@@ -341,7 +341,7 @@ def test_two_stores_on_one_file_keep_each_others_rows(tmp_path):
 
 def test_a_forked_conversation_leaves_one_row_in_the_list(tmp_path):
     """An effort change forks the chat; the list showed both with one title
-    and nothing to say which was live (VM test, conv U11)."""
+    and nothing to say which was live."""
     c = Conversations(tmp_path / "c.json")
     c.add("old", "m1")
     c.add("new", "m1")

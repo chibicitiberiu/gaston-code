@@ -70,9 +70,8 @@ def test_prompt_golden_01b_no_mirror_with_a_conversation_folder():
 
     The ORDINARY sync-off shape, and 01 is the degenerate one beside it: that
     scenario has a share with nothing nameable under it, which happens when a
-    title reduces to nothing a FAT volume will hold. Both were one paragraph
-    until 2026-10-01, and the one it printed said nothing about where a file
-    should go -- so an agent put one in the root of C: on real hardware.
+    title reduces to nothing a FAT volume will hold. They are separate paragraphs, and each says where a file should go;
+    otherwise an agent can put one in the root of C:.
     """
     h = hello("s").headers
     h["cpu"] = "Pentium II"

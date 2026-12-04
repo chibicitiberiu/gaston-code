@@ -1,6 +1,6 @@
 /* Headless conformance check for the guest's networking and framing.
  *
- * Links the real net.c and frameproto.c, so this exercises the same code the
+ * Links the real net.cpp and frameproto.cpp, so this exercises the same code the
  * GUI uses -- connect, HELLO, send INPUT, parse the reply frames -- without
  * needing GUI automation to drive it. Run it under Wine in CI, and on the
  * guest itself when a real Win98 box is available.
@@ -69,11 +69,11 @@ static LRESULT CALLBACK sink_proc(HWND h, UINT m, WPARAM w, LPARAM l)
 
 /* ------------------------------------------------------- slowsend scenario
  *
- * notes/BACKLOG.md #1 names two weaknesses in the outbound queue that only a
- * stalled or throttled link exercises, and LAN-speed Wine runs never have:
- * the byte cap is documented as SOFT (a writer that waits its limit enqueues
- * anyway), and rc_net_send can block up to 5s (50 x 100ms) doing it. Neither
- * had ever run against anything that stops reading.
+ * Two weaknesses in the outbound queue are only exercised by a stalled or
+ * throttled link, which LAN-speed Wine runs never produce: the byte cap is
+ * documented as SOFT (a writer that waits its limit enqueues anyway), and
+ * rc_net_send can block up to 5s (50 x 100ms) doing it. Neither runs unless
+ * something stops reading.
  *
  * This scenario is that stalled reader's counterpart on the sending side: it
  * skips the normal READY/INPUT/TEXT round trip entirely and instead hammers
@@ -190,7 +190,7 @@ static int slowsend_main(int argc, char **argv)
            max_ms, max_outq, stop_ms);
 
     /* The three invariants this scenario exists to guarantee -- see
-     * notes/BACKLOG.md #1 and tests/python/test_guest_net.py. */
+     * tests/python/guest/test_guest_net.py. */
     if (slow_seen == 0) {
         printf("FAIL: nothing ever slowed down -- the stalled reader never "
                "produced backpressure, so this scenario proved nothing\n");

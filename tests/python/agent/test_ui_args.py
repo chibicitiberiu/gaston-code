@@ -1,6 +1,6 @@
 """`ui`'s arguments have to mean what they say.
 
-One of these was reported from a real session (2026-10-01): the agent asked
+One of these was reported from a real session: the agent asked
 for the windows of one process and got a 25-control dump of the whole desktop,
 could not find what it was looking for in it, and had no reason to suspect the
 scope it asked for was not the scope it got. `int(a.get("pid") or 0)` makes
@@ -94,7 +94,7 @@ def test_the_default_scope_still_needs_no_pid():
 # window may not be open", and an agent believed it: in a live session
 # `HelloGuiClass[text="Hello Application"] > Button[text="Close"]` came back
 # that way while the window was on screen and the program simply had no Close
-# button (2026-10-02). The guest sends the index of the part that matched
+# button. The guest sends the index of the part that matched
 # nothing; the text is recovered from the selector the caller sent.
 
 def test_the_failing_part_is_named():
@@ -153,13 +153,12 @@ def test_an_unknown_key_is_reported_with_the_token():
 
 # --- Ctrl+A is not select-all in the control this OS supplies ---------------
 #
-# Measured 2026-10-02 on a custom Win32 edit control: `[Ctrl+A][Delete]` left it
+# Measured on a custom Win32 edit control: `[Ctrl+A][Delete]` left it
 # unchanged, twice consecutively, with a settle against the read-too-early race
 # that had fooled an earlier run. It does nothing and nothing reports that.
 #
-# A PROGRAM MAY ADD THE ACCELERATOR, and one measured 2026-10-11 does: two text
-# editors on the same OS, 1999 and 2005, disagree
-# (research/measurements/clipboard-athlon-20261011.txt). So the note says "may have"
+# A PROGRAM MAY ADD THE ACCELERATOR, and one measured does: two text
+# editors on the same OS, 1999 and 2005, disagree. So the note says "may have"
 # -- an agent that watches the note be wrong learns to discount the next one.
 #
 # THE ARGUMENT DESCRIPTION ALREADY SAID SO AND THE AGENT DID IT ANYWAY, in the
@@ -194,8 +193,8 @@ def test_it_is_a_note_and_not_a_refusal():
 
 # --- the reply has to say what actually happened ---------------------------
 #
-# The keystroke-count tests that lived here went with the `keys` tool
-# (2026-10-02). `input` reports keystrokes per step from the guest's own
+# There are no keystroke-count tests for the retired `keys` tool.
+# `input` reports keystrokes per step from the guest's own
 # count -- tests/python/agent/test_input_steps.py.
 
 

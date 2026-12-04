@@ -1,9 +1,8 @@
 """CANCEL, on 9P's Tflush contract.
 
-notes/BACKLOG.md 6 deferred this for years with a clear reason: it had no
-caller, and "the hard half of Cancel is not the message, it is the race --
+The hard half of Cancel is not the message, it is the race --
 did the cancel beat the reply, and when may the id be reused? 9P specifies
-that away, and the rule is worth copying verbatim."
+that away, and the rule is worth copying verbatim.
 
 So the promise being tested is not "the work stops". It is that **the
 cancelled request is never answered**, whoever wins the race, and that its id
@@ -15,8 +14,8 @@ behind a Toolhelp walk.
 
 Dropping the reply is also what stops the work -- the send reports failure,
 ExecJob reads that as EXEC_SINK_GONE and ends the child, ChunkSource's pump
-returns CONSUMER_STOPPED. That is the second half of what BACKLOG 6 said this
-primitive was for.
+returns CONSUMER_STOPPED. That is the second half of what this
+primitive is for.
 """
 
 import threading

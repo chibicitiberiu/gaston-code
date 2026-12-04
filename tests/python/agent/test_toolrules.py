@@ -253,7 +253,7 @@ def test_cscript_detection_identifies_wsh_5_6_when_wshcon_present():
 
 
 def test_the_java_workshop_jdk_resolves_to_the_jdk_and_not_the_product():
-    r"""Measured 2026-10-01 on the user's machine: Java WorkShop 2.0 keeps a
+    r"""Measured on a real Windows 98 machine: Java WorkShop 2.0 keeps a
     whole JDK under `JDK\`, so the root an agent needs is that subdirectory
     -- `C:\Java-WorkShop20` has the IDE in it and no javac."""
     got = inventory([Fact("jdk", "file",
@@ -275,7 +275,7 @@ def test_classpath_is_never_taken_as_the_jdk_root():
     would put the toolchain at `.;C:\MYAPP\CLASSES` -- the wrong-row failure
     this whole layer exists to avoid.
 
-    The shipped INI no longer asks for it either (measured 2026-10-01: the
+    The shipped INI no longer asks for it either (measured: the
     machine sets seven variables and CLASSPATH is not one of them), so this
     guards the rule rather than the lookup. `tools.ini` is the user's and
     can still name it, which is why the rule has to hold on its own.

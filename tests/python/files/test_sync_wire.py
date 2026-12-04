@@ -35,7 +35,7 @@ from harness import _recv, harness  # noqa: F401
 
 
 def manifest_line(rel: str, data: bytes, typ=b"f", v=1) -> bytes:
-    """Exactly the format win/syncrpc.c emits, for either version.
+    """Exactly the format win/sync/syncrpc.cpp emits, for either version.
 
     v1 carries the checksum the CLIENT's own classification selected; v2
     carries the normalised and the raw one side by side, which is what lets
@@ -338,7 +338,7 @@ async def test_an_oversized_file_is_skipped_with_a_reason(harness, tmp_path):
 
 
 async def test_sync_frames_are_never_re_delivered_on_reconnect(harness, tmp_path):
-    """There is no wire replay any more (notes/BACKLOG.md #5) -- nothing
+    """There is no wire replay: nothing
     resends a frame from a log. The one thing that DOES re-send state after
     a reconnect is the explicit reissue path, and a re-delivered SYNCPUT
     would rewrite a file that has already finished writing -- so SYNC*
@@ -731,9 +731,9 @@ async def test_guest_deletion_modified_preserves_bridge_file_and_reports(
 
 
 async def test_a_folder_deleted_on_the_machine_goes_here_too(harness, tmp_path):
-    """The agent's `delete` of a whole tree, measured on the Athlon
-    2026-10-03: the files followed, the folders stayed here as "kept here"
-    reports, and once forgotten they went back to the machine as new."""
+    """The agent's `delete` of a whole tree: the files follow, and the
+    folders must too, rather than staying here as "kept here" reports and
+    going back to the machine as new once forgotten."""
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
     p = a_pass(harness, tmp_path)
@@ -839,7 +839,7 @@ def test_neither_scanner_reports_its_own_working_files(tmp_path):
     `x.md`. That happened on the real guest: a push failed on a path bug and
     the next pass pulled the leftover onto the bridge as ordinary content.
 
-    The guest half of this lives in `win/sync.c`'s `walk` and is covered by
+    The guest half of this lives in the scanner's `walk` (win/sync/scanner.cpp) and is covered by
     `test_guest_agreement.py`; this is the bridge half.
     """
     root = tmp_path / "tree"
@@ -1044,13 +1044,11 @@ def test_note_writes_both_durable_queues(harness, tmp_path):
 
 async def test_a_bridge_restart_does_not_lose_the_agents_copy_of_a_notice(
         harness, tmp_path):
-    """The scenario 02.20 names: a pass raises a conflict notice, it reaches
-    the user's screen (and is cleared from the user's durable queue), and the
-    bridge is replaced -- a crash, a redeploy -- before the agent's next
-    turn. Before this, Bridge._agent_notices (now Bridge.synccoord's
-    agent_notices, notes/audit/02-bridge-python.md 02.43) was memory-only, so
-    the news the agent most needed (a conflict that latched its writes) was
-    the one that did not survive.
+    """A pass raises a conflict notice, it reaches the user's screen (and is
+    cleared from the user's durable queue), and the bridge is replaced -- a
+    crash, a redeploy -- before the agent's next turn. The agent's notices
+    (Bridge.synccoord's agent_notices) must survive that: the news the agent
+    most needs is a conflict that latched its writes.
     """
     from bridge.server import Bridge
 
@@ -1170,9 +1168,9 @@ async def test_continue_starts_the_agent_with_an_instruction_not_an_echo(
 
 async def test_continue_after_a_stop_does_not_restart_the_stopped_task(
         harness, tmp_path):
-    """Measured on the Athlon, 2026-10-03: Stop on a long command, then a
-    conflict halt, then Continue -- and the agent ran the stopped command
-    again, because Continue said "continue with what you were doing"."""
+    """Stop on a long command, then a conflict halt, then Continue: the agent
+    must not run the stopped command again, so Continue cannot say "continue
+    with what you were doing"."""
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
     guest = harness.bridge.connection.guest
@@ -2160,7 +2158,7 @@ async def test_a_reconnecting_guest_reconciles(harness, tmp_path):
     run_sync had exactly ONE production caller -- the SYNCDIRTY handler --
     although its docstring named three triggers. So the whole 30-second
     cadence the say-it-once machinery is designed around lived on the GUEST,
-    in win/rpc.c, and a machine edited while it was disconnected reconciled
+    in win/rpc/rpc.cpp, and a machine edited while it was disconnected reconciled
     only when its watcher next happened to fire.
     """
     harness.bridge.config.sync_dir = str(tmp_path / "tree")
@@ -2210,9 +2208,8 @@ async def test_the_bridge_has_its_own_sweep(harness, tmp_path):
 async def test_a_machine_that_shares_nothing_gets_no_pass(harness, tmp_path):
     """File sharing switched OFF on the machine -- no `sync_root` in HELLO --
     means nothing is mirrored, even for a conversation that already has a
-    folder. It used to be mirrored both ways anyway (VM test, 2026-12-03:
-    files crossed with "Share files" unticked), and every pass then aborted
-    on `no_root`. The sweep that test_the_bridge_has_its_own_sweep relies on
+    folder. Files must not cross with "Share files" unticked, and a pass
+    must not start only to abort on `no_root`. The sweep that test_the_bridge_has_its_own_sweep relies on
     must not ask this machine for a scan at all."""
     harness.bridge.config.sync_dir = str(tmp_path / "tree")
     harness.bridge.config.sync_state = str(tmp_path / "state")
@@ -2467,11 +2464,10 @@ def test_the_accept_tree_flag_survives_a_baseline_round_trip(tmp_path):
 async def test_a_scan_of_the_folder_it_is_leaving_is_a_handover(harness,
                                                                 tmp_path):
     """Change work directory sends the machine its new folder and starts a
-    pass at once. On a scratch guest (2026-12-03) the machine answered from
-    the OLD folder before it had applied the new one, that scan became the
-    new folder's baseline, the old files were seeded into the new mirror,
-    and every later pass refused on the mismatch -- sync stopped for good.
-    A scan from any root but the expected one is a handover, retried like
+    pass at once. The machine can answer from the OLD folder before it has
+    applied the new one; if that scan became the new folder's baseline, the
+    old files would be seeded into the new mirror and every later pass would
+    refuse on the mismatch, stopping sync for good. A scan from any root but the expected one is a handover, retried like
     `no_root`, and the baseline is not touched by it."""
     reader, writer = await harness.connect()
     await _recv(harness, reader, "OPTIONSEND")
@@ -2548,11 +2544,10 @@ def test_a_never_copy_pattern_holds_for_what_the_machine_makes(tmp_path):
 
 
 def test_an_ignored_path_on_the_machine_is_not_pulled_over_ours(tmp_path):
-    """Found on a scratch guest, 2026-12-03 (sync B7, high): the ignore
-    rules filtered only this side's scan, so a machine file under an ignored
-    path looked new here, was pulled, and OVERWROTE the host's file of the
-    same name -- with no conflict staged. Ignored now means ignored both
-    ways, folded for a machine whose names fold, as "Never copy" already
+    """The ignore rules must filter the machine's scan as well as this side's:
+    otherwise a machine file under an ignored path looks new here, is pulled,
+    and OVERWRITES the host's file of the same name with no conflict staged.
+    Ignored means ignored both ways, folded for a machine whose names fold, as "Never copy" already
     was."""
     from bridge.files import ignores as I
 
@@ -2583,9 +2578,10 @@ def test_an_ignored_path_on_the_machine_is_not_pulled_over_ours(tmp_path):
 
 
 async def test_a_file_over_the_largest_cap_is_said_once_to_both(tmp_path):
-    """Options > Files > Largest refused a file and said so only in the
-    bridge's log: the person never learned it stayed behind, and the agent
-    found out only by asking sync_status (VM test, 2026-12-03)."""
+    """Options > Files > Largest must say so, to the person and to the agent,
+    when it refuses a file; a line in the bridge's log is not enough, since
+    the person would never learn it stayed behind and the agent would find
+    out only by asking sync_status."""
     from bridge.files.reporter import Reporter
 
     root = tmp_path / "tree"
@@ -2635,10 +2631,9 @@ async def test_a_pull_over_the_largest_cap_is_refused_before_the_get(tmp_path):
 
 
 async def test_a_capped_file_is_reported_once_across_passes(harness, tmp_path):
-    """VM test B1: the end of a pass dropped the "already said" mark of every
-    path that was not a REPORT decision, and a file held back by the Largest
-    cap is a PULL (or PUSH), so its notice went out again on every pass. Two
-    full passes, one notice."""
+    """A capped file is a PULL (or PUSH) decision, so its notice must survive
+    the end-of-pass pruning of "already said" marks, which drops every path
+    that was not a REPORT decision. Two full passes, one notice."""
     from bridge.files.reporter import Reporter
 
     reader, writer = await harness.connect()

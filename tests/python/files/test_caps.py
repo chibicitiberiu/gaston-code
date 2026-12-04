@@ -281,7 +281,7 @@ def test_declaring_single_capability_marks_declared():
 
 
 def test_a_client_can_say_it_will_not_be_driven():
-    """BACKLOG.md 19. Any Win98 box can drive its own screen; whether the
+    """Any Win98 box can drive its own screen; whether the
     person at it wants their mouse moved and their foreground stolen is a
     different question, so it is declared rather than inferred from the fact
     that the machine has a display."""
@@ -335,7 +335,7 @@ def test_the_summary_says_whether_the_screen_can_be_driven():
 
 
 def test_steps_is_a_known_automation_level():
-    """2 since the `input` step list (2026-10-02): SCREEN plus UIRUN."""
+    """2 is the `input` step list: SCREEN plus UIRUN."""
     assert C.from_hello({"automation": "2"}).automation == C.AUTOMATION_STEPS
 
 
@@ -346,7 +346,7 @@ def test_the_key_table_version_is_declared_and_bounded():
         C.from_hello({"keys": "2"})
 
 
-# --- what the client does with the transcript (stage 3) ---------------------
+# --- what the client does with the transcript --------------------------------
 
 
 def test_the_four_transcript_keys_are_read():

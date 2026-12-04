@@ -616,9 +616,9 @@ async def test_the_guard_judges_by_the_shell_the_call_named(harness):
 async def test_a_restarted_bridge_reopens_the_conversation_the_machine_names(
     harness, monkeypatch, tmp_path,
 ):
-    """Measured on the Athlon, 2026-10-03: the bridge restarted, the client
-    reconnected, and the conversation it had open was gone from the pane --
-    a new, empty one in its place and nothing said. HELLO's `conv` names it;
+    """When the bridge restarts and the client reconnects, the conversation it
+    had open must not vanish from the pane, replaced by a new, empty one
+    with nothing said. HELLO's `conv` names it;
     a bridge that lists that id reopens it."""
     monkeypatch.setattr(srv.sesslist, "history_html",
                         lambda sid_, limit=2000: [])
@@ -691,7 +691,7 @@ async def test_off_is_not_offered_and_a_mode_change_rebuilds_before_the_turn(
     await harness.close(w)
 
 
-# --- two machines do not share what is per-machine (stage 3c D4/D5) ---------
+# --- two machines do not share what is per-machine ---------------------------
 
 
 async def test_two_guests_do_not_share_a_halt_bar_or_a_notice_queue(harness):

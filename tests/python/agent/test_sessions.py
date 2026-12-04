@@ -274,7 +274,7 @@ def test_a_failed_listing_is_empty_rather_than_an_exception(monkeypatch):
 
 def test_a_replayed_slash_command_is_one_line_not_its_xml():
     """Reopening a chat that used /model showed the CLI's own XML as black
-    blocks where the live chat had one grey line (VM test, conv B2). The
+    blocks where the live chat had one grey line. The
     shape is the real one: caveat, command, output and the next prompt in
     ONE user message, beside a system reminder."""
     from bridge.agent.sessions import STYLE_NOTICE

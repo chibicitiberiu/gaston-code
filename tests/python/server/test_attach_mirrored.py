@@ -1,4 +1,4 @@
-"""Tests for Phase 5.1: Mirrored file attachment and path security containment.
+"""Tests for mirrored file attachment and path security containment.
 """
 
 import base64

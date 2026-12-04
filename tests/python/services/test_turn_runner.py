@@ -47,7 +47,7 @@ def test_turn_verdict():
     # Success, no degradation -- but only if it actually said something.
     # An ok turn that produced nothing is `no_output`, because that is the
     # shape a Claude Code which is installed but not logged in takes, and
-    # it used to reach the guest as `done 0s $?` (BACKLOG 46).
+    # it would otherwise reach the guest as `done 0s $?`.
     assert turn_verdict(True, "", False, "success") == (False, "no_output")
     assert turn_verdict(True, "", True, "success") == (True, "success")
     # A slash command is output-less by design and stays a success.
@@ -123,7 +123,7 @@ async def test_run_turn_locked_success(turn_deps):
     pres.write_block.assert_called_once()
     pres.flush_text.assert_called_once()
     # Filed under the machine it was started from, not just under this
-    # bridge: `mine` alone cannot tell two guests apart (BACKLOG §21).
+    # bridge: `mine` alone cannot tell two guests apart.
     conv.add.assert_called_once_with("sess-1", "guest-a")
 
 
@@ -168,8 +168,8 @@ async def test_a_turn_that_returned_nothing_says_what_usually_causes_it(
         turn_deps):
     """The status bar can only say `failed`. A Claude Code that is installed
     but not signed in prints "Not logged in" on its own terminal and nothing
-    the bridge sees, so the person at the other machine was left with "it may
-    not have run at all" and no next step (VM test, 2026-12-03)."""
+    the bridge sees, so the person at the other machine would be left with "it may
+    not have run at all" and no next step."""
     cfg, conn, pres, att, sync, ge, perm, opt, ws, sess, conv = turn_deps
     runner = TurnRunner(cfg, conn, pres, att, sync, ge, perm, opt, ws, sess,
                         conv)

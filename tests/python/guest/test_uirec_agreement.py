@@ -26,61 +26,45 @@ pytestmark = conftest.needs_guest
 #: Asserted EXACTLY, not as a minimum, because a case that stops running
 #: prints nothing and `test_every_case_passes` is satisfied by an empty set --
 #: so the count is the only thing that catches a case which silently went
-#: away. This was a bare `31` with no name until 2026-10-02; it is a constant
-#: now because the project has twice been bitten by a hardcoded count nobody
-#: could find (test_guest_execjob.py 24->29, test_guest_automation.py
-#: 129->147).
+#: away. Change it in the same commit that adds or removes a case.
 #:
-#: 31 -> 41 on 2026-10-02: ten `steps-*` cases for the step list's wire
-#: format, which moved into ui/uiengine.cpp behind UiLink and became reachable
-#: without a socket and a desktop for the first time (REMOTE.md step 6) --
-#: every verb in order, TAB and newline surviving the escaping, the strings
-#: pointing into the caller's own body, an unknown verb refused, the
-#: RC_RUN_MAX ceiling and exactly-the-ceiling, blank lines, a field with no
-#: `=`, a malformed coordinate pair, and mods masked to three bits.
+#: What the cases cover:
 #:
-#: 41 -> 48 the same day: seven `refusals()` cases against a FakeUiLink, which
-#: is the first time the handlers' refusal ladder has been reachable without a
-#: socket and a live desktop. Five of them pass a NULL UiContext on purpose,
-#: to pin that each refusal is decided before anything touches the screen --
-#: TREE at automation=off, a step list at screen-only, a step list at steps
-#: NOT refused by the gate, a malformed list carrying the parser's reason, a
-#: missing `target=`, an unparseable one, and a header clamped to the link's
-#: own ceiling rather than a literal.
-#:
-#: 48 -> 50 the same day: the stop flag reaching the WALK and not just the
-#: step list, which is the mechanism BACKLOG 26 has been waiting for -- a
-#: cancelled enumeration used to run to completion on a single-threaded
-#: worker and the next request queued behind it.
-#:
-#: 50 -> 52 the same day: a Windows 98 process id has the high bit set and
-#: cannot survive the signed clamp every other numeric header goes through.
-#: It came out 0, which the walker reads as "no filter" -- so `scope=pid`
-#: answered with the WHOLE DESKTOP, silently, on the shipping client as well
-#: as on gremote. Both spellings are pinned now, decimal and hex.
-#:
-#: 52 -> 57 on 2026-10-10: the clipboard op (`get_clipboard`/`set_clipboard`,
-#: ROADMAP stage 1). `rc_ui_clip` is the one handler that takes no UiContext --
-#: no apartment, no desktop, no window to resolve -- so unlike TREE and RUN the
-#: whole of it is reachable here. Four refusals and a round trip: off refuses
-#: the read, the READ-ONLY level refuses the write while allowing the read
-#: (the level split is the reason this is two tools rather than one), an op it
-#: does not know is refused rather than read as `get`, and a set followed by a
-#: get agrees with itself. The round trip asserts self-consistency rather than
-#: the platform, because a headless host may have no clipboard at all -- this
-#: one does, and the detail says so.
-#:
-#: 57 -> 60 on 2026-10-14: the driving indicator's seam (ROADMAP stage 4b).
-#: rc_ui_run brackets the step runner with DriveOverlay::driveStarting and
-#: driveEnded, and these three are the whole of what can be checked without
-#: a desktop -- which is also the whole of what is worth checking twice.
-#: The first is the one that needs a check rather than a reading: a request
-#: refused before anything touches the desktop must NOT raise a strip that
-#: says "Gaston is controlling the desktop". The second pins that a list
-#: which runs raises it exactly once and hands it the link's own stop flag,
-#: which is what makes the Stop button able to cancel that list. The third
-#: pins the failure path out of rc_ui_run, which is a different path from
-#: the success one and is where a strip would be left up.
+#: * `steps-*`: the step list's wire format, reachable without a socket or a
+#:   desktop -- every verb in order, TAB and newline surviving the escaping,
+#:   the strings pointing into the caller's own body, an unknown verb
+#:   refused, the RC_RUN_MAX ceiling and exactly the ceiling, blank lines, a
+#:   field with no `=`, a malformed coordinate pair, and mods masked to three
+#:   bits.
+#: * `refusals()` against a FakeUiLink: the handlers' refusal ladder.
+#:   Several pass a NULL UiContext on purpose, to pin that each refusal is
+#:   decided before anything touches the screen -- TREE at automation=off, a
+#:   step list at screen-only, a step list at steps NOT refused by the gate,
+#:   a malformed list carrying the parser's reason, a missing or unparseable
+#:   `target=`, and a header clamped to the link's own ceiling rather than a
+#:   literal.
+#: * The stop flag reaching the WALK and not just the step list, so a
+#:   cancelled enumeration does not run to completion on a single-threaded
+#:   worker while the next request queues behind it.
+#: * A Windows 98 process id has the high bit set and cannot survive the
+#:   signed clamp every other numeric header goes through: it would come out
+#:   0, which the walker reads as "no filter", so `scope=pid` would answer
+#:   with the whole desktop. Both spellings are pinned, decimal and hex.
+#: * The clipboard op (`get_clipboard`/`set_clipboard`). `rc_ui_clip` is the
+#:   one handler that takes no UiContext, so the whole of it is reachable
+#:   here: off refuses the read, the READ-ONLY level refuses the write while
+#:   allowing the read (the level split is the reason this is two tools), an
+#:   op it does not know is refused rather than read as `get`, and a set
+#:   followed by a get agrees with itself. The round trip asserts
+#:   self-consistency rather than the platform, because a headless host may
+#:   have no clipboard at all; the detail says so.
+#: * The driving indicator's seam. rc_ui_run brackets the step runner with
+#:   DriveOverlay::driveStarting and driveEnded. A request refused before
+#:   anything touches the desktop must NOT raise a strip that says "Gaston is
+#:   controlling the desktop"; a list which runs raises it exactly once and
+#:   hands it the link's own stop flag, which is what lets the Stop button
+#:   cancel that list; and the failure path out of rc_ui_run, which differs
+#:   from the success path, must not leave a strip up.
 CASE_COUNT = 60
 
 

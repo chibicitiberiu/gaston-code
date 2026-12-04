@@ -71,7 +71,7 @@ def test_status_says_so_plainly_when_sync_is_off(tmp_path):
     """And NAMES A DESTINATION. It used to end "there is no tool that would
     copy it", which was stale (`put_file` copies one) and was the shape of
     answer that left an agent with nowhere to write and a drive root to write
-    it in -- 2026-10-01, on real hardware. With no guest attached there is no
+    it in. With no guest attached there is no
     work root to name either, so what it says here is ask."""
     bridge = Bridge("s", host="127.0.0.1", port=0)
     out = bridge.sync.sync_status_text()
@@ -380,7 +380,7 @@ async def test_resolve_accept_tree_changes_no_rows(b):
     assert not after.tombs
 
 
-# --- one baseline each, stage 3c D3 -----------------------------------------
+# --- one baseline each ------------------------------------------------------
 
 
 def _guest_on(machine: str, guest_root: str):
@@ -397,7 +397,7 @@ def test_two_machines_on_one_root_get_one_baseline_each(b):
     they landed on one file with two different `tree_id`s, and `scan_guest`
     refuses a baseline whose tree id is not the machine's. Each refused the
     other's, every pass, forever: neither syncing, and the reason only in a
-    log (BACKLOG 7).
+    log.
     """
     a = _guest_on("BOX-A", "C:\\WORK\\NOTES")
     c = _guest_on("BOX-B", "C:\\WORK\\NOTES")
@@ -406,9 +406,9 @@ def test_two_machines_on_one_root_get_one_baseline_each(b):
 
 
 def test_the_machine_already_using_base_json_keeps_it(b, tmp_path):
-    """Nothing is migrated and nothing is deleted -- the same rule 11c set
-    when this file first grew a second name. A baseline written before
-    stage 3c records a root and no machine, and belongs to whichever
+    """Nothing is migrated and nothing is deleted -- the same rule as when this
+    file first grew a second name. A baseline written before machines were
+    keyed records a root and no machine, and belongs to whichever
     machine comes back for it; it is only the SECOND that is rehoused, so
     the live one keeps its rows and does not re-read the whole tree."""
     import json
@@ -450,17 +450,17 @@ def test_a_claimed_baseline_is_not_handed_to_another_machine(b, tmp_path):
 def test_one_machine_two_conversations_still_get_one_each(b):
     """The conversation dimension was already there and stays: the key is
     the folder as the guest spells it, and a conversation has its own
-    folder under the root (`C:\\WORK\\<name>`, BACKLOG 7's one mirror per
-    chat). Stage 3c added the machine beside it, not instead of it."""
+    folder under the root (`C:\\WORK\\<name>`, one mirror per chat). The machine
+    is keyed beside it, not instead of it."""
     one = b.sync.base_path(_guest_on("BOX-A", "C:\\WORK\\NOTES"))
     two = b.sync.base_path(_guest_on("BOX-A", "C:\\WORK\\OTHER"))
     assert one != two, (one, two)
 
 
 async def test_a_notice_with_no_conflict_does_not_talk_about_one(b):
-    """"Your folder now exists" rode in saying a conflicted path refuses
-    writes, and the agent went looking for a conflict that was not there
-    (VM log, 2026-12-04). With no bar up there is nothing to merge."""
+    """"Your folder now exists" must not say a conflicted path refuses
+    writes: the agent would go looking for a conflict that is not there.
+    With no bar up there is nothing to merge."""
     b.connection.synccoord.agent_notices = ["This conversation's folder now exists"]
     b.connection.synccoord.halt_id = ""
     out = await b.turn_runner.with_sync_preamble("go on")

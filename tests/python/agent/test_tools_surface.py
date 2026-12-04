@@ -87,7 +87,7 @@ def test_the_tools_are_bound_to_a_guest_not_just_the_bridge():
     failure is the worst shape available: the command runs on the WRONG
     machine while the permission prompt asking for it appears on the RIGHT
     person's screen -- so it looks approved because it was approved, for
-    something else. Three call sites today, eleven after Phase 6.
+    something else. Every call site goes through the bound guest.
     """
     import inspect
 
@@ -168,20 +168,20 @@ def test_exec_still_warns_that_an_interactive_command_hangs():
 
 # --- the five screen tools are offered only to a client that can be driven ---
 #
-# BACKLOG.md 19. Declaring a tool the client cannot use is wrong whatever it
-# costs, and it is not free: measured 2026-10-01 against haiku's 200K window,
-# `ui`, `click`, `keys`, `shot` and `focus` are 1,576 tokens -- 46% of
+# Declaring a tool the client cannot use is wrong whatever it costs, and it
+# is not free: against haiku's 200K window, the original five screen tools
+# (`ui`, `click`, `keys`, `shot`, `focus`) were 1,576 tokens -- 46% of
 # everything the `machine` server contributes and 7.7% of the 20,360 a fresh
 # session starts with. They live in the request's `tools` array, so that is
 # once for the SESSION, not per request.
 
 from bridge.files import caps as C
 
-#: What a client that runs step lists is offered. `click`, `keys` and `focus`
-#: were retired for `input` on 2026-10-02; a client too old to run step lists
-#: keeps the ones that only READ the screen (READ_TOOLS).
+#: What a client that runs step lists is offered. `input` replaces
+#: `click`, `keys` and `focus`; a client too old to run step lists keeps the
+#: ones that only READ the screen (READ_TOOLS).
 #:
-#: `ocr` joined both on 2026-10-13 and is in READ_TOOLS deliberately: it is a
+#: `ocr` is in READ_TOOLS deliberately: it is a
 #: capture plus a transform on the bridge, so a client that can be read but
 #: not driven can still be OCR'd.
 SCREEN_TOOLS = ("ui", "input", "shot", "ocr")
@@ -277,7 +277,7 @@ def test_the_clipboard_goes_with_the_screen_when_the_screen_goes():
 
 def test_a_client_that_never_said_keeps_what_it_already_had():
     """An absent header means the deployed client, and the deployed client has
-    driven a screen since Phase 6. A bridge updated ahead of its client must
+    driven a screen since the first release with automation. A bridge updated ahead of its client must
     not silently take five tools away from a machine that can use all of
     them -- the agent would simply report it could not see the screen, with
     nothing anywhere saying why."""

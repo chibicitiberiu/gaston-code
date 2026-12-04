@@ -86,7 +86,7 @@ async def test_fakegui_hello_declares_capabilities_like_the_real_guest(
         assert guest.caps.eol == C.EOL_CRLF
         assert guest.caps.maxpath == 260
         # And the identity fields a real HELLO also carries, read by
-        # bridge/view/pages.py's limits_for and bridge/machine.py's prompt.
+        # the bridge's limits_for and bridge/agent/machine.py's prompt.
         assert guest.hello.get("mem_kb") == "32768"
         assert guest.hello.get("os", "").startswith("Windows")
         assert guest.caps.maxdepth == 8
@@ -238,7 +238,7 @@ async def test_fakegui_runs_exec_end_to_end(harness):
 
 
 async def test_fakegui_answers_busy_for_a_second_concurrent_exec():
-    """win/rpc/rpc.c: one job at a time -- a second EXEC while one runs is
+    """win/rpc/rpc.cpp: one job at a time -- a second EXEC while one runs is
     answered busy, never queued. Exercised directly against _handle_rpc,
     because Bridge.run_on_guest already serialises calls with its own lock
     (measured: two overlapping run_on_guest() calls never put two EXEC
@@ -294,12 +294,11 @@ def _sent_frames(writer: _CapturingWriter) -> list[Frame]:
 async def test_fakegui_answers_every_sync_frame_honestly(
         frame_type, expect_type, expect_status):
     """fakegui cannot mirror the manifest-and-CRC machinery in
-    win/sync/syncrpc.c (see its own module docstring), but it must answer
+    win/sync/syncrpc.cpp (see its own module docstring), but it must answer
     every SYNC* frame the way a guest with no configured sync root
     genuinely would -- which bridge/files/syncrun.py's scan_guest treats as
-    the honest, terminal answer for the whole pass. Would fail before
-    03.32's coverage: this path existed in the source but no test ever
-    called it, so a regression here would have shipped silently."""
+    the honest, terminal answer for the whole pass. This path needs a test of
+    its own, or a regression here ships silently."""
     gui = FakeGui("h", 0, "s")
     gui.writer = _CapturingWriter()
     await gui._handle_rpc(Frame(frame_type, {"id": "s1"}))

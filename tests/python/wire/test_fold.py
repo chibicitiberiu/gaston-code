@@ -314,8 +314,8 @@ def test_the_charset_name_and_the_fold_table_come_from_one_place(cp1251):
     cp1252 and the <meta> tag said windows-1252. Correctly paired by
     accident, wrong together on any other machine.
 
-    BOTH DOCUMENTS LEFT THIS MACHINE in stage 3 -- the export at C3, the
-    live view at C4 -- and the guest derives the name from its own
+    BOTH DOCUMENTS ARE BUILT ON THE GUEST -- the export and the live view --
+    and the guest derives the name from its own
     GetACP() now. So there is no <meta> here to check against.
 
     What is still here is the half that makes the pairing possible:

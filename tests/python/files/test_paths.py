@@ -407,7 +407,7 @@ def test_two_conversations_stage_conflicts_apart():
 
 def test_a_posix_path_is_never_a_path_on_the_guest():
     """`/tmp/gaston-vm/work/...` became `C:\\tmp\\gaston-vm\\work\\...` and
-    put_file made that folder on the guest (the VM, 2026-10-04)."""
+    put_file made that folder on the guest."""
     from bridge.files.paths import on_guest
     assert on_guest("/tmp/gaston-vm/work/x.txt", "C:\\WORK\\CONV") is None
 
