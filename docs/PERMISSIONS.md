@@ -1,369 +1,682 @@
-# Permissions: execution modes, classification and the desk
+# Permissions
 
-What decides whether a tool call runs, gets checked, or raises a bar. The
-front end for all of it is **Configure → Options...** in the client.
+Every tool call the agent makes is classified, and then it runs, goes to a
+second model (the checker), or puts a bar in front of the person at the
+Windows machine. This document describes what the person sees and sets,
+how the bridge reaches each decision, and what the system does and does not
+protect against.
 
-Four things it does:
-- keeps every setting per client;
-- replaces the CLI modes with our own **execution modes**;
-- makes Auto stop nagging;
-- shows openly why each call was allowed, checked or asked about.
+The decisions are made on the bridge. The settings belong to the client:
+they are kept in the client's `gaston.ini`, sent to the bridge at every
+connection, and never stored on the bridge.
 
-## Design rules
-- **Our desk decides.** The SDK runs in `default`, or in `plan` for the Plan preset. Our
-  Auto works with Haiku.
-- **Each category has one of four values:**
-  - **Off**: the tool is not advertised.
-  - **Ask me**: the bar appears.
-  - **Checker decides**: the second model in `agent/review.py` decides, and the bar
-    appears only when it is unsure.
-  - **Allow**: it just happens.
-- **Auto** is an allowlist of Allow rows, with Checker decides for the rest.
-- **Guards classify; they never prompt.** The value of the category is final.
-- **Mode selection is per conversation.** Options sets the mode new chats start in, and
-  the mode definitions live in the client INI.
-- **Three reach tiers:** work folder, other folders, system.
-- **The client declares the OS facts.**
-  - The protected paths, trusted programs and dangerous programs are all declared by the
-    client, with defaults compiled into the client.
-  - The bridge adds no OS data. It matches the client's lists as opaque patterns.
-  - The existing per-shell grammar in `bridge/profiles/<shell>.toml` (separators, verbs,
-    `[shell.always_ask]`) stays as it is, as shell data. It is the fallback, so an old
-    client is still guarded against `format`.
-  - An old client gets an empty system tier, and the rules view says so.
-- **Programs the agent built in the work folder** (`run_built`) are Allowed in Auto.
-  - A `.bat` there is judged line by line from the mirror copy, but only to *raise* its
-    tier. A script that touches a protected path is still system.
-- **Transparency is required.** Every list that decides something can be inspected from the
-  dialog, together with where it is declared. A test line explains any command.
-- **Command logs** are written on the Win98 machine.
+## What the person sees
 
-## Invariants outside the matrix
-These are expected exclusions in the prompt-count test.
-- `off_limits` protects the bridge host.
-- `.gaston/` writes are refused, including under its 8.3 alias and through exec.
-- The sync-conflict halt and Continue.
-- The existing-files dialog at the first commit.
-- The guest's refusal to delete a drive root.
-- The `input` precheck.
-- The `automation` HELLO cap stays the hard ceiling on the screen rows.
+### Execution modes
 
-## Categories and presets
+Each conversation is in one execution mode, chosen from the **Mode** menu
+on the client's menu bar. The change applies to the open chat only, from its
+next tool call. The mode a new chat starts in is set in **Options > General**
+("New chats start with"); without one it is Ask first.
 
-The four preset ids on the wire and in the INI are `manual`, `workfolder`,
-`plan` and `auto`. The display names below are not.
+A mode is a table. Each of 13 categories has one of four values:
 
-| Row in the dialog | Category | Ask first | Free in work folder | Plan first | Auto |
+| Value in the dialog | Wire value | What happens |
+|---|---|---|
+| Allow | `allow` | The call runs. |
+| Checker | `check` | The checker decides. It can approve; when it does not, the bar appears with its reason. |
+| Ask me | `ask` | The bar appears. |
+| Off | `off` | The tool is not offered to the agent. A call that arrives anyway is refused, and the agent is told not to retry. |
+
+A call can land in several categories (`dir > C:\AUTOEXEC.BAT` is a read
+and a system write). The strictest value among them wins, in the order
+Off, Ask, Check, Allow.
+
+There are four built-in modes. Their ids (on the wire and in the INI) are
+`manual`, `workfolder`, `plan` and `auto`:
+
+| Row on the Permissions page | Category | Ask first | Free in work folder | Plan first | Auto |
 |---|---|---|---|---|---|
-| Change files: work folder | `files_work` | Ask | Allow | Ask | Allow |
+| Change files: in the work folder | `files_work` | Ask | Allow | Ask | Allow |
 | Change files: other folders | `files_else` | Ask | Ask | Ask | Check |
-| Change files: Windows & system | `files_sys` | Ask | Ask | Ask | Check |
-| Run programs: work folder (trusted tools) | `run_work` | Ask | Allow | Ask | Allow |
-| Run programs: ones built here | `run_built` | Ask | Ask | Ask | Allow |
-| Run programs: other | `run_else` | Ask | Ask | Ask | Check |
-| Run programs: Windows & system | `run_sys` | Ask | Ask | Ask | Check |
-| Read files and folders | `read` | Allow | Allow | Allow | Allow |
-| Delete without the Recycle Bin | `purge` | Ask | Ask | Ask | Check |
-| Look at the screen | `screen_see` | Allow | Allow | Allow | Allow |
-| Click and type on the screen | `screen_drive` | Ask | Ask | Ask | Check |
-| Run commands on the server | `bridge_shell` | Ask | Ask | Ask | Check |
+| Change files: Windows and system | `files_sys` | Ask | Ask | Ask | Check |
+| Run programs: in the work folder | `run_work` | Ask | Allow | Ask | Allow |
+| Run programs: built in the work folder | `run_built` | Ask | Ask | Ask | Allow |
+| Run programs: other folders | `run_else` | Ask | Ask | Ask | Check |
+| Run programs: Windows and system | `run_sys` | Ask | Ask | Ask | Check |
+| Read files | `read` | Allow | Allow | Allow | Allow |
+| Delete for good | `purge` | Ask | Ask | Ask | Check |
+| See the screen | `screen_see` | Allow | Allow | Allow | Allow |
+| Click and type | `screen_drive` | Ask | Ask | Ask | Check |
+| Server shell | `bridge_shell` | Ask | Ask | Ask | Check |
 | Use the web | `web` | Ask | Allow | Ask | Allow |
 
-- **Plan first equals Ask first and is locked.**
-  - ExitPlanMode is always Ask. That bar is the plan approval.
-  - On approval the desk returns `PermissionResultAllow(updated_permissions=[setMode default])`, the only `updated_permissions` still forwarded, then restores the chat's previous mode.
-- **Outside the matrix, always on:** `toolnote` and `sync_status` (bridge data), and the
-  bridge's own Read/Glob/Grep (mirror reads, which the CLI approves itself).
-- **Any tool without a category is Ask.** A meta test asserts that every advertised tool has a category.
+The table exists twice, in `bridge/agent/policy.py` (`_PRESETS`) and in
+`win/app/modes.cpp` (`RC_PRESETS`), and
+`tests/python/meta/test_modes_agreement.py` holds them equal cell for cell.
 
-## Classification
+- **Ask first** asks before anything that changes the machine. Reading and
+  looking at the screen just happen.
+- **Free in work folder** changes files and runs trusted programs in the
+  chat's work folder without asking, and uses the web. Everything else asks.
+- **Plan first** has Ask first's table and cannot be edited. The agent's
+  session runs in the SDK's `plan` permission mode, so it reads and plans.
+  When it is done it calls `ExitPlanMode`, which always raises a bar: that
+  bar is the plan approval. Approving it returns the chat to the mode it
+  was in before Plan first (Ask first, if that mode no longer exists).
+- **Auto** works freely in the work folder and runs what was built there.
+  Other folders, protected places, permanent deletes, clicking and typing on
+  the screen, the server shell and unknown programs go to the checker.
 
-`bridge/agent/categories.py` provides `classify(ctx, tool, args) -> Verdict(cat, rule, source)`.
-- It is pure. `Ctx` holds the caps, grammars, client lists, work root, bridge work dir and mirror manifest.
-- It absorbs `cmdguard.reason` and `drive_root_write` (`permdesk.py:340-375`), so the warning text and the category come from one analysis.
-- It is covered by table tests.
+When a mode is chosen the transcript says what it does (the summaries in
+`bridge/prompts/policy.toml`, `[mode.*]`).
 
-### Resolution and tiers
-- **One resolver.** A single resolver is shared with the tools: the cwd defaults to the work root and paths go through `_abs` (`tools.py:384-385`, `:755-763`).
-  - "Inside" is measured against `work_guest` for both the fs tools and exec.
-  - Bridge Write/Edit are measured with POSIX `realpath` against the mirror, as `off_limits` already does.
-- **Danger scan.** It applies only where a command starts:
-  - the first word of each fragment;
-  - the word after `call`, `start`, `lh`/`loadhigh` and `command /c`;
-  - `launch`'s program.
-  - It checks against the client's `danger=` list plus the union of `always_ask` over every shell in the inventory, so 4DOS is covered.
-  - `safe_if`/`ask_only_if` turn `fdisk /STATUS` into `read`.
-  - `debug.c` as an argument is not a hit.
-- **Program resolution follows the shell's search order.**
-  - It uses new profile data: `[shell] cwd_first = true`, `scripts = [".bat"]` and `exts`.
-  - If a bare name resolves to a file inside the work folder (checked against the mirror manifest), the call is `run_built`. This also defeats a planted `WCL386.BAT` shadowing a trusted tool.
-  - **Trusted** means the name is on the client's `trust=` list *and* does not resolve inside the work folder. That gives `run_work` when there are no outside targets.
-  - Any other program is `run_else`. That includes `launch`, `kill`, the profile's `unbounded` verbs, and any program when there is no mirror to check.
-- **A `.bat` in the work folder** is read from the mirror and every line is classified.
-  - The strictest line wins, with a floor of `run_built`.
-  - `call` is followed two levels deep.
-  - `%n`, `goto` or `for` cause the line to fall to doubt.
-  - The content hash is rechecked just before the exec.
-- **Targets.**
-  - Write, move and delete targets come from `Guard.targets`, with redirects made quote-aware.
-  - For a trusted program, every path-shaped token is scanned, including the text after `=` or `:` (e.g. `-fe=C:\…`).
-  - An `@response` file and a makefile go through the same `.bat`-style read when they are in the mirror.
-  - An exec made only of write verbs is classified as `files_*` by its targets.
-  - A device target (`Root.check` DEVICE) is `files_else`.
-  - UNC paths are `files_else`, even for reads.
-  - Bulk deletes through exec (`del`, `deltree`, `rd`) or `/y` overwrites of existing synced files are `purge`.
-- **Reads.** An exec whose every fragment is a read verb, with no file redirect, is `read`.
-  - Profile fixes keep this honest: `date` and `time` with arguments get `write_if`, and `print` and `pause` leave the read list.
-  - Where a program lives, and paths it only reads, never raise the tier.
-- **Doubt.** An unresolved `%VAR%`, a component of three or more dots, an unbalanced quote, or an unparseable line is doubt.
-  - Doubt takes the stricter of the `*_else` and `*_sys` values, with the order Off > Ask > Check > Allow, except that Off becomes Ask.
-  - The honesty line says the system tier is best effort, and that the work-folder boundary is the one that fails safe.
-- **The client's own files.**
-  - `protect.cpp` adds the client's install directory and `gaston.ini` to the protected defaults.
-  - On the bridge, the protected list is a floor for the session. A PREFS sent mid-session may add to it but not remove from it. A removal takes effect at the next connect, with a notice.
-  - `.gastonignore`/`.gitignore` writes are `files_else`.
+### The permission bar
 
-### Client-declared lists (PREFS lines)
-- `protect=<glob>`.
-  - The client expands `GetWindowsDirectoryA` and the boot drive itself.
-  - It adds 8.3 aliases via `GetShortPathNameA`, on the literal prefix only and on fixed drives only, cached once per run.
-  - The defaults are narrow:
-    - boot files at the root;
-    - `WINDOWS\*.INI`;
-    - `SYSTEM.DAT` and `USER.DAT`;
-    - `WINDOWS\SYSTEM\**`;
-    - `COMMAND.COM`.
-  - `*\TEMP\**` is excluded from the defaults, so cleanups don't turn into a stream of system bars.
-- `danger=<program>`.
-- `trust=<program>`.
-  - The defaults come from each enabled, detected tool's `trust1..8` keys in
-    `tools_detect.ini`/`tools.ini` (see the Tools page). These are its compilers, linkers
-    and make tools.
-  - Also included: notepad, write, wordpad, mspaint and calc for `launch` when their arguments stay inside.
-- **Matching on the bridge.** It normalises with `Guard.norm` and matches with a new grammar-agnostic `paths.glob_match(pat, path, sep, fold)`: `*` stays within one component, `**` crosses components.
+When a call needs the person, its full description goes into the transcript
+(the tool, its arguments, what a delete, copy or move would touch, and why it
+was asked about), and a one-line bar appears above the input box with three
+buttons:
 
-## Bridge
+- **Allow** runs this call.
+- **This chat** runs this call and grants its kind for the rest of the chat
+  (below). The button is shown only when a grant may be offered.
+- **Deny** refuses it. The agent is told the person declined and not to
+  retry.
 
-### Prefs
-- `bridge/prefs.py` is a registry of `Pref(key, parse, timing)`. The keys and their timing:
-  - `general.model`, `general.effort`, `general.mode`: new conversations only, never forked.
-  - `view.page`: the next page seal, clamped by `limits_for`.
-  - `sync.sweep_s` and `sync.max_kb`: the next pass. The sweeper reads the guest's value and does not touch `config`.
-  - `sync.ignore`: the next pass.
-  - `protect`, `danger`, `trust`: live, under the floor rule. A change clears the checker cache.
-  - `mode.*`: live at the desk. A change to the Off-set rebuilds the session (see below).
-  - `perm.deadline_s`.
-  - `general.model` from the client takes precedence over the bridge's `--model` for new chats.
-- **Handshake.** `GuestSession.prefs` is replaced wholesale at every handshake. A HELLO without `prefs` resets it to the defaults, so prefs never leak between machines (`connection.py:213-218`).
-- **The dispatcher lives in `SessionCoordinator`**, not in OptionsService, which sits at layer 3.
-  - All keys share validate → remember → notice → `send_options`.
-  - Each key brings its own apply:
-    - model: live;
-    - effort: the existing fork, with no revert;
-    - mode: bookkeeping, plus `set_permission_mode` only when crossing the Plan boundary.
-  - `PrefsService` sits at layer 7 or above in `SERVICE_LAYERS`.
+The bar line starts with the command. When the call reaches outside the
+work folder, or its target cannot be placed, the line reads
+`! <command>  -- <reason>`. When the checker could not decide, its words lead
+the reason ("The checker asks you: ...") and the classifier's finding follows
+in brackets. The client's bar holds
+one line, so when there is a reason the command gets up to 140 of the
+line's 216 bytes.
 
-### Policy
-- `bridge/agent/policy.py` provides `Policy.verdict(cat)` and `sdk_mode()`, and replaces the `perm_mode` checks.
-- `_PERMISSION_MODES` becomes `{default, plan}`.
-- The presets are a Python table. A full-matrix agreement test checks it against the C++ table.
-- **Conversation SETTINGS** (`conversations.py:102`) gain three keys: `mode_id`, `machine` and `grants`.
-  - Grants are dropped if `machine` differs.
-  - If a mode no longer exists, the chat falls back to `general.mode`, then to Ask first, with a notice. The stored id is kept.
+The agent can request several tools at once; the client shows one bar and
+the rest queue behind it. The bar shows how many are waiting
+("(+2 waiting)").
 
-### The desk
-`can_use_tool` runs these steps in order:
-1. the invariants;
-2. `ensure_work`;
-3. `classify`;
-4. a matching grant lifts Ask or Check to Allow;
-5. then by value:
-   - **Off** denies with "turned off in this mode -- do not retry";
-   - **Allow** allows;
-   - **Check** runs the preview and the checker *concurrently*, and the bar appears only if the checker is unsure;
-   - **Ask** shows the preview, then the bar.
+After the answer, a line under the request in the transcript records it:
+"Allowed, this once.", "Allowed for this chat." or "Denied." A call the
+checker approved is recorded as "Approved by the checker, not by you: ...".
 
-`gate()` stays. It consumes the desk's approval and never checks the same call twice.
+A bar waits ten minutes by default. **Ask timeout** on the Permissions page
+sets it from 1 to 1440 minutes. When it runs out the call is denied and the
+agent is told nobody answered. If the client disconnects while a bar is up,
+the bridge keeps the request (60 seconds by default) and shows the bar again
+on reconnect; after that it is denied.
 
-### The checker (`review.py`)
-- It is one long-lived reviewer client per bridge, not a fresh `query()` for every call.
-- **Its input is a fixed header built from the classifier:** tool, category, rule and resolved targets.
-  - The system prompt says that instructions found inside the action are evidence for ASK.
-- **The SAFE cache:**
-  - It is per chat and bounded to 64 entries.
-  - It is keyed on tool, args, rule and preview, plus a content hash for a script.
-  - It is never used for `run_*`, `purge`, `files_sys`, `input` or `launch`.
-  - It is cleared on any write in the chat, and on a mode, list or conversation change.
-- **When unreachable**, it says so once (`_announce_gap`).
-- **The bar shows "Checking…"** while the checker runs.
+### "This chat" grants
 
-### "Allow for this chat"
-- Forwarding of `updated_permissions` stops, apart from Plan's setMode.
-- **Grants are narrow:**
-  - `files_work`;
-  - `run_work`;
-  - `run_built`, keyed on the exact resolved path;
-  - `screen_drive`, keyed on the target window's process, so typing into another window asks again.
-- **There is no grant** for `files_else`, any `*_sys`, `purge`, `run_else`, or any doubt or DEVICE verdict.
-- A grant resolves queued bars of the same category whose rule is not doubt. It is cleared when the mode changes, and it is stored in SETTINGS.
+**This chat** lifts Ask and Check to Allow for one kind of call until the
+chat's mode changes. The request block above the bar says what it would
+cover ("This chat: lets changing files in D:\OUT and the folders inside it
+happen without asking again, until this chat's mode changes."). A grant
+covers:
 
-### Off and session rebuilds
-- The Session records a tool-surface fingerprint: the filtered `tools=`, the machine tool set, and `caps.automation`/`ops`.
-- When a mode change or an attach changes that fingerprint, the session rebuilds under `turn_lock` with `make_session(resume=old)` and no fork, the same path the effort change uses (`services/session.py:548-585`).
-- Filtering happens inside `machine_tools.build` and in `TOOLS`.
-- Mid-turn, Off is also a desk denial.
+| Category | Scope of the grant |
+|---|---|
+| `files_work` | Any change in the work folder. |
+| `files_else` | The folder the change lands in, and the folders inside it. Never offered for a file at the top level of a disk, nor for a folder that contains the work folder. |
+| `run_work` | Any trusted program in the work folder. |
+| `run_built` | That exact program or script. |
 
-### Prose
-Every new sentence goes in `bridge/prompts/*.toml` (`test_prose_lives_in_toml.py`):
-- the Off denial;
-- notices;
-- category tags;
-- checker rule text;
-- preset summaries.
+Nothing else can be granted: no protected place, no permanent delete, no
+unknown program, no screen driving, and no call whose target could not be
+placed. If any finding that decided the call is outside this list, the
+button is not offered.
 
-Bridge prose says "protected path". The client owns "Windows & system".
+A grant answers any queued bars it covers. It is cleared when the person
+picks another mode from the Mode menu, and when the chat's mode is deleted.
+Approving a plan returns the chat to its earlier mode without clearing
+grants. A grant is saved with the conversation together with the machine's
+id, and restored only when the same machine reopens that conversation.
+Grants live on the bridge and are never forwarded to Claude Code.
 
-## Wire
+### The two screen switches
 
-- **HELLO cap `prefs=1`.**
-  - `files/caps.py:419,461` gains `prefs=_num(h,"prefs",0,0,1)`, and it is added to `summary()` and `win/net/caps.h`. 36 of the 48 header slots are used.
-  - Each added key or category bumps the number, and unknown values are refused.
-- **PREFS frame.**
-  - The client queues it right after HELLO through `rc_net_set_prefs` (`net.cpp:544-555`).
-  - It is never compressible (`frameproto.cpp:64`).
-  - The body is built once, cached, and capped at **16 KB** so HELLO + inventory + PREFS fit the 64 KB out-queue (`link.h:34`).
-  - The body is `key=value` lines in ACP, split on the first `=`.
-- **On the bridge.** `attach` is split as `negotiate` → `read_prefs` (only when `caps.prefs≥1`, after the secret check and `fold.use(acp)`) → the rest.
-  - PREFS must be the next frame, otherwise `expected_prefs`.
-  - A bad PREFS is `Refused("bad_prefs", key)`.
-  - Legacy clients are never delayed.
-- **Re-send on OK.** The client sends PREFS again through `send_ui`.
-  - The bridge answers `PREFSACK ok=0|1 key=` and never ERROR, so a mid-turn turn is not aborted (`mainwindow.cpp:688-701`).
-  - If the send gets FULL, it retries with a visible notice.
-- **The client handles `unknown_type`** for PREFS or GETLISTS without aborting the turn. It degrades to "settings saved here only".
-- **Inspector frames.**
-  - `GETLISTS list=<id>` returns `LISTENT` rows and then `LISTEND hidden=N`, at most 256 rows per list.
-  - `GETLISTS kind=exec|path` carries the test line in the body, together with the pending (unsaved) lists from the sheet, so the test does not lie before OK.
-  - Guest handlers land in the same commit (`test_frame_contract.py`).
+Two switches decide whether the agent may use the screen at all. They are on
+the **Configure** menu as **Let it see the screen** and **Let it control the
+desktop**, and on the Permissions page as **Screen: view** and
+**Screen: control**. Both are off in a new install. Control implies view:
+turning control on turns view on, and turning view off turns control off.
+They are stored as `[ui] screen` and `[ui] automation` in `gaston.ini`.
 
-- **Tools:** compilers, script hosts, shells and the like.
-  - It is a front end over the existing detection (`win/app/tooldet.cpp`):
-    - `tools_detect.ini` is shipped and replaced on every install.
-    - `tools.ini` holds the user's own entries. It is never overwritten and is read
-      second, so it wins.
-  - **The list.** A checkbox listbox with one row per INI section: the name, where it was
-    found (or "not found"), and the source ("Built in" for `tools_detect.ini`, "Your entry"
-    for `tools.ini`).
-    - The selected row's footer shows two things. First, whether the server has a profile
-      for it ("the server knows how to use it" or "reported only"). That comes from
-      `GETLISTS list=profiles`, which returns the profile names plus their `about` line.
-      Second, the evidence that matched.
-  - **Enable/disable.**
-    - A disabled tool is left out of the HELLO inventory, so the agent is not told about
-      it and does not get its note.
-    - The state is stored as `[name] enabled=0` in `tools.ini`, since the user's section
-      wins. A built-in section is never edited.
-    - The last enabled shell cannot be disabled, because the bridge needs one to run
-      `exec`.
-    - **Remove** works on user entries only. A built-in can only be disabled.
-  - **Trusted programs live with the tool.** A tool's `trust1..8` keys are the default
-    `trust=` list for the classifier.
-    - It is sent only for enabled tools that were found.
-    - The shipped `tools_detect.ini` gets these keys for every toolchain it lists. Examples:
-      Watcom → wcl386, wpp386, wmake, wlink; MSVC → cl, link, nmake; cscript → cscript.
-    - So the client declares trust per tool, and the bridge stays OS-agnostic.
-    - Disabling a tool also removes its programs from the trust list.
-  - **Rescan.** Clears `rc_tooldet_cached` and reconnects (marked "reconnects"). The
-    session-fingerprint rebuild then picks up the new tool set.
-  - **Bounds.** `RC_TOOLDET_MAX_SECTIONS` 32 and `RC_TOOLDET_MAX_N` 8 stay as they are,
-    and `tooldet` keeps refusing past them.
+The client declares them in HELLO as the `automation` capability:
 
-### Lists... (the transparency inspector)
-- **Layout.**
-  - The list is a LISTBOX with `LBS_USETABSTOPS`. A footer shows the full reason and source. There is no ListView and no tooltip, keeping the chatlist decision and comctl32 4.00 compatibility.
-  - The dialog is about 260 DLU wide.
-- **Try it.**
-  - "Try it" sits at the top.
-  - It uses the mode selected on the Permissions page and the pending lists.
-  - It highlights the matching row.
-- **Sources** are "Built in" (`win/app/protect.cpp`), "Your list" (`gaston.ini [protect]` and the other list sections), and "Server: <shell> rules" (`bridge/profiles/<shell>.toml`).
-- **Editing.**
-  - Removing a built-in entry greys it out and asks for confirmation ("This lets the assistant touch it without extra checks.").
-  - Restore Defaults brings back removed entries.
-  - There is no "Open in Notepad": the next OK would overwrite hand edits.
+| Switches | `automation` | Tools the agent is offered |
+|---|---|---|
+| Both off | 0 | No screen tools. |
+| View | 1 | `ui`, `shot`, `ocr`, and `get_clipboard` when the client answers clipboard requests. |
+| View and control | 2 | Those, plus `input` and `set_clipboard`. |
 
-### The bar
-- The command stays first, within the 140/216 limit (`permdesk.py:56-79`), followed by a plain tag: "work folder", "other folder", "Windows system", "screen" or "checker unsure: <reason>".
-- The full explanation goes in the transcript block.
-- The grant button names its scope: "Allow edits here, this chat", "Allow programs here, this chat", "Allow this program, this chat", or "Allow typing in <window>, this chat".
+The switches are a different question from the `screen_see` and
+`screen_drive` rows of a mode. A switch says whether the tools exist; the row
+says whether a call that uses them asks. On the Permissions page a row is
+greyed out while its switch is off. `get_clipboard` is offered with view, but
+it is classified as `screen_drive` because the clipboard often holds a
+copied password, so it asks in every built-in mode except Auto, where it is
+checked.
 
-### Logging
-  - `rc_log_open` appends to the existing `.log` with a banner.
-  - After the mutex passes, `rc_log_begin_run(dir)` renames the old log to `.prv` and starts a new file.
-  - The folder applies at the next start.
-- **The command log is `<logdir>\CMDLOG\YYYYMMDD.CMD`.** The 8.3 rule applies.
-  - Each chunk is written directly by a wrapper around `ExecOut` (`rpc.cpp:431`), on the worker only (`run_one` at `:575` and the abandon path at `:523`, never the reader's `cancel_job`). There is no tee and no flush.
-  - Each entry is a header line, then the chunks, then a trailer.
-  - The 1 MB/day cap is checked with `GetFileSize`.
-  - A 30-day sweep runs once a day on the worker.
-  - A log folder inside the sync root is refused.
+The client enforces the switches itself, on every screen request: with both
+off it refuses every screen operation, and with view only it refuses step
+lists and clipboard writes. Turning a switch off takes effect on the client
+at once. The bridge builds the agent's tool list from the handshake, so
+pressing OK after either change reconnects the client (asking first if a
+reply is streaming), and the bridge rebuilds the session's tool list before
+the next turn.
+
+### Options > Permissions
+
+**Configure > What can run without asking...** opens the Options sheet on
+this page.
+
+- **Mode** picks the mode to view: the four built-ins, then the person's own.
+- The grid shows that mode's 13 values. Read has no Off.
+- **Save As...** saves the grid as a mode of the person's own, up to eight.
+  Built-in modes never change: editing one and leaving the page asks whether
+  to save the changes as a new mode. Plan first cannot be edited at all.
+- **Delete** removes one of the person's own modes. A chat that was using it
+  falls back to the default mode, and the transcript says so.
+- **Lists...** opens the Lists dialog (below).
+- **Screen: view**, **Screen: control** and **Ask timeout** are described
+  above.
+
+A mode of the person's own is stored in `gaston.ini` as a `[mode.<id>]`
+section (`label`, `base`, one key per category), listed in `[modes] order`.
+The id is `u-` and eight random hex digits.
+
+### The Lists dialog
+
+The lists decide which category a call lands in. The dialog shows each one,
+with the reason for every entry and where it is declared:
+
+| List | Where it comes from | Editable |
+|---|---|---|
+| Protected places | Built into the client, plus the person's additions | Yes |
+| Programs I trust | Built into the client, plus each detected tool's programs (Options > Tools), plus the person's additions | Yes |
+| Dangerous programs | Built into the client, plus the person's additions | Yes |
+| Shell rules (the bridge's, read-only) | The bridge's shell profiles, `bridge/profiles/<shell>.toml` | No |
+| Files never copied (read-only here) | The sync layer's ignore patterns | No |
+
+Each row's source is "Built in", "Your list", "Detected tool" or
+"Built in, removed". Removing a built-in protected place or dangerous program
+asks first ("This lets the assistant touch it without the extra checks this
+list gives."). **Restore defaults** drops the person's additions and removals
+for that list. Additions and removals are kept in `gaston.ini` as numbered
+keys (`add01=`, `rem01=`, ...) in `[protect]`, `[trust]` and `[danger]`, up to
+32 of each.
+
+**Try it** takes a command, or a path (one word containing `\` or `:`), and
+asks the bridge which category it lands in under the mode selected on the
+Permissions page, using the lists as they stand in the dialog, before OK. The
+answer reads like: In "Auto": the checker decides. Why: C:\CONFIG.SYS is a
+protected place (C:\CONFIG.SYS) (from this computer's lists). A path is
+tested as a file write.
+
+### Command log
+
+**Options > Misc > Save every command and its output** writes each command the
+agent runs on the client to `CMDLOG\<YYYYMMDD>.CMD` in the log folder: the
+command, where it ran, what it printed and how it ended. Up to 1 MB a day
+is kept, for thirty days.
+
+## How it works
+
+### Where the decision is made
+
+The agent's session runs with Claude Code's permission mode `default`, or
+`plan` for Plan first, and with a `can_use_tool` callback into the
+permission desk (`bridge/agent/permdesk.py`, one `PermissionDesk` per
+connected machine). The desk decides every call that reaches it.
+
+The session is built with `setting_sources=[]`, so the permission rules in
+the operator's own Claude Code settings do not apply, and with a strict MCP
+config, so only the bridge's own MCP server is present. The only rule the bridge passes is an `ask` rule for `Read`, `Glob`
+and `Grep` under the mirror root (`ask_reads_under` in
+`bridge/services/session.py`), which sends those reads to the desk as well.
+
+The desk runs these steps in order:
+
+1. **Refusals that are not permissions.** A bridge path tool (`Read`,
+   `Write`, `Edit`, `Glob`, `Grep`, ...) that reaches outside the
+   conversation's folder on the bridge, or into a conversation folder that
+   belongs to another machine on the same bridge, is refused without a bar
+   (`perms.off_limits`, `PermissionDesk._refuse_foreign`). Reading the sync
+   layer's conflict copies is the one exception. A bridge write into a
+   `.gaston` folder is refused the same way; a machine tool's write into one
+   is refused by the classifier. A malformed `input` step list is
+   refused before any bar, with the reason.
+2. **The work folder.** For a machine tool, the conversation's work folder
+   on the client is committed first, so the call is judged against a folder
+   that exists.
+3. **Classify** (`categories.classify`, below).
+4. **Decide** (`policy.decide`) under the chat's mode and grants.
+5. **Act** on the value. Refuse and Off deny with a message for the agent.
+   Allow returns at once. For Ask and Check on a delete, copy or move, the
+   desk first asks the client what the call would touch (the preview). Check
+   then asks the checker, and returns if it approves. Otherwise the request
+   is queued for the bar.
+
+### Classification
+
+`bridge/agent/categories.py` turns one tool call into a `Verdict`: a list of
+`Hit(cat, rule, source, doubt, subject)` findings, plus flags for a call that
+is exempt, a plan approval, or refused outright. `rule` is a short sentence
+from `policy.toml` `[rule]` that the bar, the checker and the Lists dialog all
+show. `source` says where the rule came from: `client` for the client's
+lists, `shell:<name>` for a shell profile, empty for a judgement made from the
+call itself. `subject` is what a grant may name (a folder or an exact
+program).
+
+The classifier does no I/O. When it needs to see a folder's contents or a
+script's text, it returns `wants`; the desk pushes any pending changes to the
+client first, fetches what was asked for from the client (not from the
+bridge's mirror, which may be older), and classifies again. Anything that
+cannot be fetched is treated as doubt.
+
+**By tool:**
+
+| Tool | Category |
+|---|---|
+| `toolnote`, `sync_status` | Exempt: allowed in every mode. |
+| `drives`, `ps` | `read` |
+| `get_file`, `list_dir` | `read`; `files_else` for a UNC path (`\\server\share`). |
+| `put_file`, `mkdir`, `sync_resolve` | By where the path lands (below). |
+| `copy` | By the destination. |
+| `move` | The source as a removal, plus the destination. |
+| `delete`, `rmdir` | By the path, as a removal; `delete` with `permanent` adds `purge`. |
+| `exec`, `launch` | By the command line (below). |
+| `kill` | `run_else` |
+| `ui`, `shot`, `ocr` | `screen_see` |
+| `input`, `get_clipboard`, `set_clipboard` | `screen_drive` |
+| Bridge `Read`, `Glob`, `Grep`, `LS` | `read` |
+| Bridge `Write`, `Edit`, `NotebookEdit` | `files_work` inside the conversation's folder on the bridge, else `files_else`. |
+| Bridge `Bash` | `bridge_shell` |
+| `WebFetch`, `WebSearch` | `web` |
+| `ExitPlanMode` | The plan approval: always asks. |
+| Anything else | No category: asks. |
+
+**Where a path lands.** A path is resolved the way the tool will resolve it
+(relative to the work folder by default). Then:
+
+- It matches a protected place: `files_sys`.
+- It is inside the work folder: `files_work`. A write to `.gastonignore` or
+  `.gitignore` there is `files_else`, because it changes what syncs.
+  Removing or moving the work folder itself is `files_else`.
+- It is a device name (`LPT1`, `NUL`, ...): `files_else`. A redirect to `NUL`
+  is ignored.
+- `put_file` to the top level of a disk: `files_else`.
+- Anywhere else, including a UNC path: `files_else`.
+- It cannot be placed (below): `files_else`, with doubt.
+
+Protection is by pattern: `deltree C:\WINDOWS` names a folder that matches
+no default pattern, so it is `files_else` (and `purge`), while
+`deltree C:\WINDOWS\SYSTEM` is `files_sys`.
+
+**Command lines** are parsed with the grammar of the shell the call runs
+under, from `bridge/profiles/<shell>.toml` (separators, redirects, quoting,
+switches and verb lists). Each fragment is judged on its own:
+
+- **Redirects** (`>`, `>>`) are writes to their target.
+- **Prefixes** that start another command are peeled off first: `call`,
+  `lh`, `loadhigh`, `start`, `command /c`, and the `if` forms.
+- **The danger scan** runs on the first word that is left, and on
+  `launch`'s program. A program on a dangerous list is `run_sys`. The lists
+  are the client's `danger.<program>` entries plus the
+  `[shell.always_ask]` table of every shell profile the bridge has, so a
+  shell whose profile has no table (4DOS) is still covered. A profile can
+  mark a read-only form: `[shell.safe_if]` (`fdisk /STATUS`) and
+  `[shell.ask_only_if]` (`chkdsk` without `/F`) make that form `read`. These
+  apply only to a program the client did not also declare; the client's
+  built-in list declares both `fdisk` and `chkdsk`, so with it every form of
+  them is `run_sys`.
+- **Write verbs** (`copy`, `del`, `move`, `xcopy`, ...) are judged by their
+  targets. A shell delete is permanent, so a recursive one (`deltree`) or one
+  whose pattern is `*` or `*.*` also adds `purge`. A write verb with no
+  destination that can be placed is `files_else` with doubt.
+- **Conditional reads** (`attrib`, `date`, `time`) are `read` unless their
+  arguments match `[shell.write_if]`. `date` and `time` with an argument set
+  the clock: `run_else`. `attrib +r x` is a write to `x`.
+- **Read verbs** (`dir`, `type`, `echo`, `cd`, ...) are `read`, wherever they
+  point.
+- **Interpreters** (the profile's `unbounded` list: `command`, `qbasic`,
+  `cscript`, `perl`, ...) are `run_else`.
+- **Anything else is a program** (below).
+
+An `exec` with `shell=none` spawns one program directly, with no builtins
+and no redirection, and is judged as that program.
+
+**Programs:**
+
+- A program named by path is in the work folder or it is not.
+- A bare name, run with the current folder inside the work folder under a
+  shell that searches the current folder first (`cwd_first`), is looked up
+  in that folder on the client with each of the shell's extensions. If it is
+  there, it was made there: `run_built`. This is what makes a `WCL386.BAT`
+  written into the work folder `run_built` rather than the trusted compiler.
+- A script found in the work folder (`.bat`) is read from the client, and
+  each line is judged as a command. The strictest finding wins, and the
+  script is never less than `run_built`. `call` is followed three levels
+  deep. A script over 64 KB, one that cannot be read, or calls nested deeper
+  are doubt.
+- A program run from a folder outside the work folder is `run_else`.
+- A program not on the trusted list is `run_else`.
+- A trusted program run in the work folder is `run_work`, and its arguments
+  are scanned: every path-shaped token, including the text after `=` or at a
+  drive letter inside a switch (`-fe=C:\WINDOWS\COMMAND.COM`), is placed. A
+  protected one adds `run_sys`, one outside the work folder adds
+  `run_else`. An `@response` file in the work folder is read and scanned
+  the same way.
+- For a trusted make tool, a `MAKEFILE` in the folder (or the file named by
+  `-f`) is read and its recipe lines are judged on a best-effort basis. That
+  can only add findings, such as a dangerous program or a path outside;
+  an unknown program in a recipe is the trusted tool's business.
+
+**Doubt.** A path the classifier cannot place may be inside the work folder
+or may be a system file. These are doubt: an unexpanded variable
+(`%WINDIR%`), a component of three or more dots, a quote that never closes,
+a shell with no grammar, a folder that could not be listed, a script that
+could not be read. A doubtful `files_else` or `run_else` finding takes the
+stricter of the mode's "other folders" and "Windows and system" values. Doubt
+alone never makes a call Off: it asks instead.
+
+### Deciding
+
+`policy.decide(mode, verdict, grants)` returns a `Decision`:
+
+- A refused verdict is refused, whatever the mode.
+- An exempt call is allowed.
+- A plan approval asks.
+- A call with no findings asks.
+- Otherwise each finding takes its category's value (with the doubt rule
+  above), a grant lifts a grantable Ask or Check to Allow, and the strictest
+  value wins. The findings that took it are kept for the bar, the checker and
+  the log.
+
+A mode that predates a category gives it Ask (`Mode.value`), never Allow.
+`policy.grant_keys` computes what **This chat** would grant, and
+`policy.covers` matches a grant against a later call.
+
+### Off
+
+`policy.TOOL_CATS` lists every category each tool can land in. A tool whose
+categories are all Off in the chat's mode is left out of the session's tool
+list (`policy.offered`), so the agent is not told it exists. The session
+records its tool surface, the Off-filtered tools plus the `automation` and
+`ops` capabilities (`policy.surface`). Before each turn, if the mode or the
+capabilities have changed that surface, the session is reopened with the new
+list, resuming the same conversation (`match_surface_locked`). A call that
+lands in an Off category anyway is denied with the message in
+`policy.toml` `off`.
+
+### The checker
+
+`bridge/agent/review.py`. Any mode with a Check value uses it; Auto is the
+built-in one that does. It is a separate Claude model (Haiku) with no tools,
+one turn, and no settings. It reads:
+
+- the person's last three requests in the chat (each cut to 600 characters),
+  or the first request if there are none yet;
+- the call: the tool, its category, the classifier's findings, and each
+  argument (cut to 400 characters). Content the agent wants to write or type
+  is fenced as untrusted data and cut to 1500 characters. The system prompt
+  treats instructions found inside that data as a reason to ask;
+- the preview, for a delete, copy or move;
+- for a bridge `Bash` command, that the bridge's copy of the work folder is
+  the person's work folder.
+
+It answers SAFE or ASK with one sentence of reason. SAFE approves the call.
+ASK, an unreadable answer, an error or no answer within 60 seconds all put
+the bar up with the reason. The checker can approve a call; it cannot refuse
+one. Each question goes to a fresh reviewer process, started in the
+background ahead of need, so no review sees another's conversation.
+
+The preview asks the client (FSSTATS) what a delete, copy or move would
+touch, within 20 seconds: "C:\WORK\OLD is a folder of 132 files in 14
+folders, 3.2 MB: ...". For a copy or move with `overwrite`, it also counts
+what is at the destination. It is shown on Ask and Check bars and given to
+the checker. A client that does not answer FSSTATS gets no preview.
+
+### The second gate
+
+`delete`, `copy` and `move` check again inside the tool body
+(`PermissionDesk.gate`). A call the desk approved within the last five
+minutes, with the same tool and arguments, goes ahead. One that reaches the
+tool without having passed the desk is decided there by the same callback,
+including the preview, the checker and the bar.
+
+### Outside the modes
+
+These hold in every mode and no setting changes them:
+
+- Bridge path tools stay inside the conversation's folder on the bridge
+  (apart from reading the sync layer's conflict copies), and out of other
+  machines' conversation folders.
+- Writes into `.gaston` are refused, in the bridge's copy and in the work
+  folder on the client.
+- A sync conflict halts the agent until the person presses Continue on the
+  halt bar.
+- The client refuses to remove or move a drive root.
+- The client refuses to end core system processes (`KERNEL32.DLL`,
+  `MSGSRV32.EXE`, `MPREXE.EXE`, `MMTASK.TSK`, `REDIR32.EXE`,
+  `EXPLORER.EXE`), whatever `kill` is given.
+- The screen switches, enforced on the client.
+
+### Lists the client declares
+
+The client declares every OS fact; the bridge holds none and matches the
+client's entries as opaque patterns. The one exception is the shell grammar
+in `bridge/profiles/<shell>.toml`, which the bridge selects from the HELLO
+inventory. Its `[shell.always_ask]` table is also the fallback danger list,
+so a client that declares no lists is still guarded against `format`.
+
+**Protected places** (`win/app/protect.cpp`, `PROTECT`). The built-ins use
+three tokens the client expands on its own machine: `{WINDIR}` from
+`GetWindowsDirectoryA`, `{BOOT}` as that folder's drive, and `{GASTON}` as
+the folder the client runs from. An entry whose token has no value is left
+out.
+
+| Pattern | Reason |
+|---|---|
+| `{WINDIR}\*.INI` | Windows settings |
+| `{WINDIR}\SYSTEM\**` | Windows system files |
+| `{WINDIR}\SYSTEM.DAT`, `{WINDIR}\USER.DAT` | the registry |
+| `{WINDIR}\WIN.COM` | starts Windows |
+| `{WINDIR}\COMMAND.COM` | the command interpreter |
+| `{WINDIR}\COMMAND\**` | the MS-DOS commands |
+| `{BOOT}\AUTOEXEC.BAT`, `{BOOT}\CONFIG.SYS` | start-up |
+| `{BOOT}\MSDOS.SYS`, `{BOOT}\IO.SYS`, `{BOOT}\*.SYS` | boot and start-up system files |
+| `{BOOT}\COMMAND.COM` | the boot command interpreter |
+| `{GASTON}\*` | Gaston itself and its settings |
+
+The list is narrow on purpose: the Windows folder is protected by its
+settings and system files, not wholesale, and `TEMP` folders are not
+protected, so cleaning one up does not become a run of system prompts.
+`{GASTON}\*` covers what sits directly in the client's folder: the program,
+`gaston.ini` (which holds these lists), `machine.id`, `tools.ini` and the
+stylesheets. It stops one level down on purpose: the default work folder is
+`WORK` inside the client's folder, so the `WORK` folder itself is protected
+but the agent's files inside it are not. For each entry on
+a fixed drive the client also sends the pattern with its folder part in 8.3
+spelling (`GetShortPathNameA`), when that differs, because a place reachable under another
+name is not protected. In a pattern, `*` stays within one folder and `**`
+crosses folders (`paths.glob_match`).
+
+**Dangerous programs** (`DANGER`): `format`, `fdisk`, `sys`, `debug`,
+`scanreg`, `regedit`, `defrag`, `scandisk`, `chkdsk`, `recover`, `smartdrv`,
+`emm386`, each with a reason.
+
+**Trusted programs** (`TRUST` and `rc_tooldet_trust`): `notepad`, `write`,
+`wordpad`, `mspaint` and `calc`, plus the `trust1` to `trust8` keys of every
+tool in `tools_detect.ini` and `tools.ini` that is enabled and was found on
+this machine (Watcom gives `wcl386`, `wpp386`, `wmake`, `wlink`, ...; MSVC
+gives `cl`, `link`, `nmake`, ...). Disabling a tool on the Tools page drops
+its programs from the list. Trust only matters in the work folder: a trusted
+program run elsewhere is `run_else`, and its arguments are still placed.
+
+### The PREFS frame
+
+The client sends its settings as one PREFS frame: right after HELLO when it
+declares `prefs=1`, and again whenever the person presses OK in Options.
+The body is `key=value` lines in the client's ANSI codepage, split on the
+first `=`. `rc_prefs_body` in `win/app/protect.cpp` builds it, and
+`bridge/prefs.py` parses it.
+
+| Key | Meaning | When it applies |
+|---|---|---|
+| `general.model`, `general.effort`, `general.mode` | Defaults for new chats | The next new chat |
+| `view.page` | Accepted and ignored (validated as `small`, `normal` or `large`) | Never |
+| `sync.sweep_s`, `sync.max_kb`, `sync.ignore` | Sync settings | The next sync pass |
+| `perm.deadline_s` | Bar timeout, 0 to 86400 seconds; 0 means the bridge's ten minutes | The next bar |
+| `protect=<pattern>` | A protected place | At once (see the floor below) |
+| `trust=<program>` | A trusted program | At once |
+| `danger.<program>=<reason>` | A dangerous program | At once |
+| `mode.<id>.label`, `mode.<id>.c.<category>`, `mode.<id>.sdk` | One of the client's own modes | At once |
+
+The bridge refuses rather than guesses: an unknown key, an unknown
+category or value, a program name with a path or wildcard in it, a mode id
+that is not `u-` and eight hex digits, or a body past its limits (16 KB, 512
+lines, 64 entries per list, 8 modes, 31-character labels) is an error. A
+category a client mode leaves out is Ask. The client sends no `sdk` line, so
+its own modes run in `default`.
+
+- **At the handshake.** A client that declares `prefs=1` must send PREFS as
+  the next frame, or it is refused with `expected_prefs` (or
+  `prefs_timeout`). The body is parsed after the secret check, with the
+  codepage the client declared, and a bad body is refused with `bad_prefs`.
+  The settings replace the previous ones wholesale at every handshake. A
+  client that sends none gets empty lists and the built-in modes.
+- **On OK.** A re-sent PREFS is answered with `PREFSACK ok=1`, or
+  `ok=0 key=...` with the reason, never with ERROR, so a running turn is not
+  interrupted. The client shows a refusal in the transcript and keeps the
+  settings, so the next connection offers them again.
+- **The floor.** Within one connection the protected list only grows. A
+  place removed in a re-sent PREFS stays protected until the next
+  connection, and the transcript says so. This is the defence against an
+  agent that may edit `gaston.ini`. It covers protected places only; trusted
+  and dangerous programs and modes change at once either way.
+- **A deleted mode.** If the chat's mode is no longer among the client's
+  modes, the chat falls back to the client's default mode (or Ask first), its
+  grants are cleared, and the transcript says so.
+
+### The inspector frames
+
+The Lists dialog uses GETLISTS:
+
+- `GETLISTS list=shell|ignore|profiles` is answered with LISTENT frames of
+  `entry\treason\tsource` rows (40 to a frame), then `LISTEND hidden=N`. At
+  most 256 rows are sent per list.
+- `GETLISTS kind=exec|path mode=<id>` carries the test line in the body,
+  followed by the dialog's unsaved PREFS body. The bridge classifies the
+  line with those lists and that mode (a path as `put_file`) and answers
+  `LISTEND list=test value=... mode=... cat=...` with one
+  `category\trule\tsource\tdoubt` row per finding. If the unsaved body is
+  refused, the saved settings are used.
+
+### Words
+
+The bridge's permission prose (rules, mode summaries, notices, the Off and
+timeout messages and the checker's prompt) lives in
+`bridge/prompts/policy.toml` and `bridge/prompts/review.toml`. A few longer
+refusals are still Python literals (`perms.off_limits`, the Deny message in
+`PermissionDesk.reply`);
+`tests/python/meta/test_prose_lives_in_toml.py` holds each file's prose to a
+byte budget so that number only shrinks. The bridge says "protected place";
+the client's words are "Windows and system".
+
+### The current folder comes first
+
+COMMAND.COM looks in the current folder before PATH, and commands run with
+the work folder as the current folder, where the agent can write. Anything
+the bridge wraps around a command must therefore not call a helper by a
+bare name. The exit-code wrapper in `command.com.toml` uses `find`, and it
+skips that line when the folder holds a `FIND.COM`, `FIND.EXE` or
+`FIND.BAT`, so a planted one never runs.
 
 ## Worked examples
-| Case | Expected |
+
+With the client's built-in lists on a machine whose Windows folder is
+`C:\WINDOWS` and whose client runs from `C:\GASTON`, the work folder
+`C:\WORK\HELLO`, and `wcl386` and `wmake` trusted:
+
+| Call | Categories |
 |---|---|
-| exec with no cwd | `run_work` / `run_built` / `run_else` correctly |
+| `exec wcl386 hello.c` | `run_work` |
+| `exec wcl386 debug.c` | `run_work` (an argument, not the program) |
+| `exec wcl386 x.c -fe=C:\WINDOWS\COMMAND.COM` | `run_work`, `run_sys` |
+| `exec wcl386 hello.c` with a `WCL386.BAT` in the work folder | `run_built`, plus whatever its lines are |
+| `exec x.bat` containing `deltree /y C:\WINDOWS\SYSTEM` | `run_built`, `files_sys`, `purge` |
+| `exec wmake` with a makefile recipe `format c:` | `run_work`, `run_sys` |
+| `exec format c:`, also behind `lh` or `command /c` | `run_sys` |
+| `exec type C:\AUTOEXEC.BAT` | `read` |
+| `exec dir > C:\AUTOEXEC.BAT` | `read`, `files_sys` |
+| `exec copy a.c LPT1` | `files_else` (a device) |
+| `exec del %WINDIR%\WIN.INI` | `files_else`, doubt |
+| `exec del *.*` | `files_work`, `purge` |
+| `exec deltree /y C:\WORK\HELLO` | `files_else`, `purge` (the work folder itself) |
+| `exec date 01-01-98` | `run_else` |
 | `put_file src\a.c` | `files_work` |
-| planted `WCL386.BAT` + `exec wcl386` | `run_built` |
-| `x.bat` containing `deltree C:\WINDOWS` | `run_sys` |
-| `wcl386 x.c -fe=C:\WINDOWS\COMMAND.COM` | system |
-| `deltree /y <work root>` | `files_else` |
-| `del *.*` of synced files | `purge` |
-| 4DOS `format c:` | `run_sys` |
-| `fdisk /STATUS` | `read` |
-| `wcl386 debug.c` | not system |
-| `type C:\AUTOEXEC.BAT` | `read` |
-| `date 01-01-98` | not `read` |
-| `del %WINDIR%\WIN.INI` | doubt rule |
-| `...\x` | doubt |
-| quoted redirect into `C:\AUTOEXEC.BAT` | system |
-| copy to `LPT1` | `files_else` |
-| `\\srv\x` read | `files_else` |
-| `.gaston` via exec and via its 8.3 alias | refused |
-| write to `gaston.ini` | `files_sys` |
-| legacy client with no lists | `format` → `run_sys` |
+| `put_file C:\GASTON\GASTON.INI` | `files_sys` |
+| `put_file C:\NEW.TXT` | `files_else` (top level of a disk; no grant offered) |
+| `put_file .gaston\x` | refused |
+| `get_file \\SERVER\SHARE\X` | `files_else` |
+| `launch notepad a.txt` | `run_work` |
+| `launch regedit /s x.reg` | `run_sys` |
 
-## Win98 property-sheet constraints
+`tests/python/agent/test_categories.py` holds most of these cases, and
+more, as tests.
 
-Things the Options sheet had to learn, worth knowing before touching it:
+## Security model
 
-- Each page's dialog template is its own heap buffer, capped at 8 KB and
-  owned by the sheet until `PropertySheetA` returns, because pages are
-  created lazily.
-- A combo's `cy` must include the dropdown height, about 60 DLU.
-- Watcom has `PROPSHEETPAGEA_V1` and `PROPSHEETHEADERA_V1` (`prsht.h`), and
-  those are the sizes to pass.
-- `PSH_USECALLBACK`, and strip `DS_CONTEXTHELP` at `PSCB_PRECREATE`.
-- Pages never call `EndDialog`. Validate in `PSN_KILLACTIVE`; save on an
-  `applied` flag from `PSN_APPLY`, never on the return value.
-- No multiline EDIT on a list page: Esc turns into `WM_CLOSE`.
-- INI lists use **numbered keys** (`add01=`...), because the profile API
-  cannot hold repeated keys.
-- `applyConnectionConfig()` runs between `rc_net_stop` and `rc_net_start`;
-  fields that need it are labelled "(reconnects)". If a turn is streaming,
-  OK asks "Stop the current reply and reconnect?".
+**What it is for.** Modes, the classifier, the checker and the bar protect
+the person at the Windows machine from the agent: from a mistake, a
+misunderstanding, or instructions the agent picked up from a file or web
+page. They assume the client and the bridge trust each other.
 
-## Two standing constraints
+**The shared secret is the only control against a hostile peer.** The bridge
+compares the secret in HELLO before it parses the client's settings or
+attaches it to a conversation. A peer past
+that check is trusted completely, because it declares the things the policy
+is built from: its own modes (an all-Allow mode of its own, set as the
+default), its own protected list (which may be empty), its own trusted
+programs, its own screen level, and its machine id. It also answers its own
+permission bars. The machine id is an unauthenticated claim: while a
+machine is connected a second connection under its id is refused, but when
+it is offline a client that presents its id gets its open conversation and
+pending bars. In the other direction, the client does not check modes at
+all; they are enforced on the bridge, and the client runs what its bridge
+sends, limited only by its own refusals listed above.
 
-**COMMAND.COM searches the cwd before PATH.** Anything the bridge wraps
-around a guest command must name its helper by absolute path from the HELLO
-inventory -- otherwise a `FIND.BAT` the agent plants in the work folder runs
-on every wrapped exec, under every mode. This bit once, through the
-exit-code wrapper's bare `find`.
+For the same reason the bridge refuses to start on an address reachable
+from the network without `GASTON_SECRET`, or with the placeholder secret
+shipped in the repository. On a loopback address an unset secret falls
+back to the placeholder, with a warning in the log.
 
-**The app log cannot be turned off**, and the startup banner always stays.
+**What Auto does.** It runs, without asking, file changes and trusted
+programs in the work folder, programs built there, reads, looking at the
+screen, and the web. Everything else goes to the checker first, and to the
+person when the checker does not approve.
 
-## The design target
+**What Auto does not guarantee:**
 
-Auto produces zero bars for an ordinary build-and-run loop in the work
-folder. Only the listed invariants, and a checker that is unsure, produce a
-bar in Auto. That is the whole point of the feature.
+- Placement is judged from the command line. The classifier can be wrong,
+  and the honest boundary is the work folder: a path it cannot place counts
+  as the riskier tier, but "Windows and system" is only as good as the
+  protected list.
+- A trusted build tool runs whatever its makefile or response file says.
+  Those are read on a best-effort basis to raise the category, not to prove
+  the build harmless.
+- Work-folder changes, trusted programs run there and programs built there
+  are never checked in Auto. A program the agent compiled and runs is
+  `run_built`, whatever it does when it runs.
+- The checker is a model. It sees the last three requests, the call with
+  long arguments cut short, and the preview; it can be wrong, and text the
+  agent writes can try to persuade it. It can only approve: an unsure,
+  failed or slow checker hands the call to the person.
+- The desk decides only the calls Claude Code passes to `can_use_tool`.
+  Claude Code answers some calls itself, such as reads in its working folder
+  and some shell commands on the bridge, and it has been seen approving
+  machine tools itself. `delete`, `copy` and `move` are therefore checked
+  again inside the tool (the second gate); `exec`, `launch`, `put_file` and
+  `mkdir` have no second check.
