@@ -56,13 +56,7 @@ troubleshooting. Everything below comes from the
 ### 1. Install Claude Code on the modern machine
 
 If you already use Claude Code, check that `claude -v` says 2.0.0 or newer
-and skip this step. Otherwise:
-
-```sh
-curl -fsSL https://claude.ai/install.sh | bash     # Linux, macOS
-```
-
-On Windows, in PowerShell: `irm https://claude.ai/install.ps1 | iex`.
+and skip this step. Otherwise follow the instructions here: [Claude Code](https://claude.com/product/claude-code)
 
 Then run `claude` once and sign in. The bridge uses this copy and your
 account.
@@ -107,15 +101,8 @@ It prints the Claude Code it found and `listening on ('192.168.1.10',
 
 ### 4. Install the client on the Windows 98 machine
 
-Download `gaston-<version>-win98.zip` and **unpack it on the modern
-machine** (Windows 98 has no zip support). Copy the folder to the Windows 98
-machine by network share, CD or floppy, then copy its contents into a
-folder of its own. Any folder works; these steps use `C:\GASTON`:
-
-```
-MD C:\GASTON
-COPY *.* C:\GASTON
-```
+Download and unzip `gaston-<version>-win98.zip` on the Windows 98
+machine. Any folder works; these steps use `C:\GASTON`:
 
 Keep the long file names (`tools_detect.ini`, `view.css`). If a CD or
 floppy shortened them, rename them back.
@@ -165,8 +152,7 @@ to the one machine that should connect.
 
 ### Install the server on the Windows 98 machine
 
-1. Unpack `gremote-<version>-win98.zip` on the modern machine, copy the
-   folder across, and copy its contents into a folder of its own; these
+1. Download and unzip `gremote-<version>-win98.zip` on the Windows 98 machine; these
    steps use `C:\GREMOTE`. `GUPDATE.EXE`
    must stay beside `GREMOTE.EXE`.
 2. Edit `C:\GREMOTE\gremote.ini`:
