@@ -1,25 +1,35 @@
 # Gaston Code architecture
 
-How the system is put together: the two programs and the one connection
-between them, the wire protocol, what happens during a turn, how each side
-is structured, file sync, and the constraints the client is built under.
+How the system is put together and why: the machine it is built for, the
+two programs and the one connection between them, the wire protocol, what
+happens during a turn and during one command, how each side is structured,
+file sync, tool detection, and the constraints the client is built under.
 Permissions, desktop automation and gremote each have their own document;
-this one summarises them and links there.
+this one summarises them and links there. The diagrams are Mermaid, which
+GitHub renders in place.
 
 ## Overview
 
-```
-Windows 98 machine                          Linux host
-------------------------------------        --------------------------------------
-gaston.exe (win/)                           bridge (bridge/, Python, asyncio)
-  MSHTML transcript, menus, bars              Claude Code via claude-agent-sdk
-  runs commands, reads and writes files       in-process MCP server "machine"
-  reads and drives the desktop                markdown -> transcript records
-  scans its work folder for sync              sync engine and baseline
-        |                                     permission desk and classifier
-        |   one TCP connection, dialled       OCR, image conversion, codepage fold
-        +---- out by the client ------------> listens on port 7890
-              length-prefixed text frames
+```mermaid
+flowchart LR
+    subgraph guest["Windows 98 machine"]
+        direction TB
+        gaston["gaston.exe<br/>chat window, commands,<br/>files, desktop driving"]
+        work[("Work folder<br/>WORK\chat name")]
+        desk["The desktop<br/>and other programs"]
+        gaston --- work
+        gaston --- desk
+    end
+    subgraph host["Modern computer (Linux, macOS or Windows)"]
+        direction TB
+        bridge["gaston-bridge<br/>handshake, permission desk,<br/>sync engine, markdown to records,<br/>MCP server 'machine'"]
+        cc["Claude Code<br/>via the Agent SDK"]
+        mirror[("Mirror of the<br/>work folder")]
+        bridge <-- "turns, tool calls" --> cc
+        cc -- "Read, Write, Edit" --> mirror
+        bridge -- "sync" --- mirror
+    end
+    gaston <== "one TCP connection, dialled by the client<br/>length-prefixed frames, deflate" ==> bridge
 ```
 
 The model runs on the Linux host. The bridge starts one Claude Code session
@@ -32,6 +42,47 @@ equal.
 gremote (`win/remote/`, `gremote/`) is a separate server for the same Windows
 machine, built from the same static libraries, for driving it from a Python
 script. It is described in [REMOTE.md](REMOTE.md).
+
+## Why it is shaped this way
+
+### The target machine
+
+The reference machine is a Pentium 200 MMX with 32 MB of RAM under Windows
+98 SE. Every design decision below traces back to one of these rows.
+
+| | On the reference machine | What follows |
+|---|---|---|
+| Memory | 32 MB, swapping to a 1998 IDE disk, so running short is slow long before it fails | every buffer is bounded; `gaston.exe` idles at about 1.3 MB of its own working set (`research/measurements/workingset-p200-20261023.txt`) |
+| CPU | 200 MHz, no CMOV. Deflate at level 6 runs at 296 KB/s, slower than the network | anything that can run on the bridge runs there; the compiler targets the P5 |
+| Network | 10 Mbit Ethernet, about 530 KB/s measured through the P200's card; the protocol is also meant for links of a few KB/s | compression is chosen per direction and per link speed, and live text is paced to the measured link |
+| Screen | 640x480 or 800x600 | the whole client has to fit 640x480 |
+
+### Windows 98's traps, and the answers
+
+| Trap | The answer here |
+|---|---|
+| `COMMAND.COM /c` exits 0 for a program that failed and for one that does not exist, and built-in commands leave `errorlevel` alone (`research/measurements/execprobe-vm-gui-20260926.txt`, `exit-codes-via-batch-p200-20261002.txt`) | each command runs inside a batch wrapper the bridge writes, which reads `errorlevel` and prints a verdict line ([one command in detail](#one-command-in-detail)) |
+| A DOS program runs in a virtual DOS machine: the job is `REDIR32.EXE`, then `WINOA386.MOD`, then the program. `TerminateProcess` on `REDIR32` returns TRUE and does nothing, and terminating the virtual machine leaves it half-dead until a reboot (`research/measurements/execkill-vm-20260927.txt`) | `EXECKILL` kills the Win32 programs under the job and lets the job end by itself, about 6 s later. A DOS program that will not end still leaves one stuck `REDIR32` until reboot |
+| A hung 16-bit program holds Win16Mutex, which blocks USER and GDI calls in every process | the threads that must stay responsive (the client's reader, gremote's control lane) make no window or drawing calls |
+| No `tasklist` or `taskkill`, no `ReadDirectoryChangesW`, no `VirtualAllocEx`, and one NT-only import stops the program loading before it can write a log | processes through Toolhelp32; the sync watcher is `FindFirstChangeNotification` plus a rescan; list and tree items are read from inside the target by the in-process tier; optional functions are resolved at run time and `make check` audits every import table |
+
+### Where the work runs
+
+What takes the bridge milliseconds takes a 200 MHz Pentium seconds, and
+every transform kept on the guest is one more buffer to bound. So the guest
+makes system calls and moves bytes.
+
+| Work | Where | Note |
+|---|---|---|
+| Markdown parsing, transcript records, export | bridge | needs lookahead and a parser |
+| JSON | bridge | the guest reads and writes only `key=value` headers |
+| Screenshot diffing, scaling, PNG, OCR | bridge | the guest captures one reduced-depth frame in strips and sends it |
+| Code page folding, attachment conversion | bridge | |
+| Compression | both | deliberate exception 1: deflate on the wire |
+| CRLF normalisation and text/binary classification | guest | deliberate exception 2: one read of each file on a slow disk instead of two |
+
+Both exceptions are pinned by cross-language agreement tests, so the two
+sides cannot drift apart.
 
 ## The two halves and how they connect
 
@@ -76,6 +127,18 @@ halt bar, a running turn's status) instead of replaying frames. Nothing is
 buffered for replay, so `EXEC` and `SYNC*` are never delivered twice. The
 bridge closes a guest that has been silent for 90 seconds; the client sends
 `SYNCDIRTY` or `PING` at least every 30 seconds to stay inside that.
+
+**One connection, one process.** An earlier design split the client into
+two processes with two connections, so display traffic could never stall a
+tool call. It was dropped because the traffic does not need it: transcript
+text flows from the bridge and is small, the large payloads (output, files,
+screenshots) flow from the client, and TCP flow control is per direction.
+What does have to hold is that nothing waits behind a large transfer. One
+sender thread owns the socket and every other thread queues a built frame and
+returns (`win/wire/connection.cpp`), so a keystroke never queues behind a
+screenshot. The cost is that a client crash takes the tool surface with it;
+the bridge fails the commands in flight when the link drops
+(`bridge/services/guest_exec.py`).
 
 **Security.** The secret travels in clear and grants everything at once:
 approving prompts and feeding tool results to the model. This is an accepted
@@ -136,7 +199,16 @@ type is not a flag day.
 `HELLO` carries up to 39 headers, one per fact or capability, each a small
 integer or a short string. They are never packed into bit fields: a bit can
 only say yes or no, and an unknown value must be distinguishable from a clear
-bit so the bridge can refuse it.
+bit so the bridge can refuse it. The client rules from the Pentium
+200's handshake, as the bridge logged them
+(`research/measurements/wire-p200-20261023.txt`):
+
+```
+client rules     : acp=cp1252 oem=cp437 case=fold devices=reserved eol=crlf
+                   maxpath=260 maxdir=248 maxfile=249 maxcomp=255
+                   maxdepth=16 maxfiles=2000 shortnames=8.3 manifest=v2
+                   deflate=stream automation=steps
+```
 
 | Group | Headers |
 |---|---|
@@ -235,6 +307,18 @@ transport.
 | IMMEDIATE | reader thread | `EXECKILL`, `PSLIST`, `PSKILL`, `PSLAUNCH`, `UICANCEL` | must work while the job slot is stuck; never touches another process's message queue |
 | DESKTOP | desktop worker (`UiService`) | `UITREE`, `UISHOT`, `UIRUN`, `UICLIP` | cross-process `SendMessage` and waits, kept off both the reader and the window thread |
 
+```mermaid
+flowchart LR
+    sock(("socket")) --> rd["Reader thread"]
+    rd -- "EXECKILL, PS*, UICANCEL<br/>answered on the spot" --> imm["IMMEDIATE"]
+    rd -- "SYNC*, FS*, ATTGET" --> str["STREAM queue"]
+    rd -- "EXEC (one slot)" --> job["JOB slot"]
+    str --> rpc["RPC worker<br/>drains the stream before the job"]
+    job --> rpc
+    rd -- "UITREE, UISHOT, UIRUN, UICLIP" --> dsk["Desktop worker"]
+    rd -- "everything else<br/>PostMessage" --> win["Window thread"]
+```
+
 ### Compression
 
 A frame body is either raw or deflated, marked by `enc=raw|deflate`. The
@@ -261,10 +345,52 @@ library is miniz 11.0.2, vendored at `win/third_party/miniz/`.
   link, 600 ms on a link under 250 KB/s, aiming at 2 KB per frame, which is
   where deflate's ratio levels off (`bridge/wire/coalesce.py`).
 
+**Why the two directions differ.** Measured on the Pentium 200 over 214,843
+bytes of real text (`research/measurements/deflate-p200-20261023.txt`):
+
+| On the Pentium 200 | Rate | Ratio |
+|---|---|---|
+| deflate, level 1 | 1,027 KB/s | 2.25:1 |
+| deflate, level 6 | 296 KB/s | 2.75:1 |
+| inflate | 3,580 KB/s | |
+
+The same card moved about 530 KB/s. Level 6 on that CPU runs at less than
+half the wire's speed, so compressing at level 6 on the guest would make
+every transfer slower; level 1 roughly breaks even on the LAN (389 ms
+against 404 ms uncompressed for that file) and pays on a slow link.
+Inflating is cheap everywhere, so the bridge compresses hard and the guest
+only pays to inflate. Frame size matters too: coalesced to 256 bytes a
+stream compresses 1.68:1, at 2 KB 2.04:1, and it levels off after that
+(`bridge/wire/coalesce.py`).
+
 The client declares `deflate=1`. The bridge records the value and does not
 consult it when deciding whether to compress.
 
 ## A turn, end to end
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Person at gaston.exe
+    participant B as Bridge
+    participant C as Claude Code
+    P->>B: INPUT (the message, attachments)
+    B->>C: the turn, with any sync notices in front
+    C-->>B: reply streams
+    B-->>P: TEXT records (live block, then appended)
+    C->>B: tool call, e.g. exec BUILD.BAT
+    Note over B: permission desk: classify, then<br/>Allow, Check (second model) or Ask
+    opt the mode says Ask, or the checker is unsure
+        B->>P: PERMREQ (the bar)
+        P->>B: PERMREPLY Allow / This chat / Deny
+    end
+    B->>P: sync pass: the agent's edits reach the machine
+    B->>P: EXEC, wrapped in a batch file
+    P-->>B: EXECOUT chunks, then EXECRESULT
+    B->>C: tool result: output and ok / fail
+    Note over C,B: tool calls repeat until the model ends the turn
+    B->>P: TURN state=end (cost, duration)
+```
 
 1. **Input.** The person types and presses Send. The client sends `INPUT`
    with the text and any attachments. The bridge refuses it with
@@ -308,6 +434,49 @@ consult it when deciding whether to compress.
 Stop sends `INTERRUPT`: the bridge kills running commands with `EXECKILL`,
 cancels step lists driving the desktop with `UICANCEL`, and interrupts the
 session.
+
+### One command in detail
+
+The agent running `BUILD.BAT` in a Borland C++ session on the Pentium 200:
+
+```mermaid
+sequenceDiagram
+    participant B as Bridge
+    participant G as gaston.exe (RPC worker)
+    participant S as COMMAND.COM
+    B->>G: FSPUT C:\WINDOWS\TEMP\GEXEC.bat (the wrapper)
+    B->>G: EXEC id=x3 shell=COMMAND.COM /c cwd=C:\WORK\MAKEMEAS cmd=BUILD.BAT<br/>body: C:\WINDOWS\TEMP\GEXEC.bat
+    G->>S: runs the wrapper
+    S-->>G: output as it is produced
+    G-->>B: EXECOUT id=x3, one chunk per 8 KB read
+    S-->>G: exits with 0, whatever happened
+    G-->>B: EXECRESULT id=x3 status=ok code=0 truncated=0
+    Note over B: strips the last ".gaston-rc ok/fail" line,<br/>decodes the OEM code page,<br/>tells the agent whether it failed
+```
+
+What runs is not `BUILD.BAT` but a wrapper the bridge wrote first, because
+`code=0` through `COMMAND.COM` proves nothing. The wrapper is
+`[shell.exit_code]` in `bridge/profiles/command.com.toml`:
+
+```bat
+@echo off
+if exist find.com goto run
+if exist find.exe goto run
+if exist find.bat goto run
+echo x| find "y" > nul
+:run
+call BUILD.BAT
+if errorlevel 1 echo .gaston-rc fail
+if not errorlevel 1 echo .gaston-rc ok
+```
+
+`echo x| find "y"` sets `errorlevel` to 1 before anything runs, so a command
+that never started reads as failed; it is skipped when a `find` program in
+the folder would shadow the real one. `call` is added only for a `.bat`:
+without it a nested batch file never returns, and with it a built-in
+command's redirection breaks. The bridge removes the last `.gaston-rc` line
+from the output and tells the agent whether the command failed. The command
+text goes in the `EXEC` body; `cmd=` is only for the client's command log.
 
 ## The transcript: records and ranges
 
@@ -564,6 +733,24 @@ seconds.
 
 **The mechanism.**
 
+```mermaid
+sequenceDiagram
+    participant B as Bridge
+    participant G as gaston.exe
+    B->>G: SYNCSCAN
+    loop one row per file, streamed
+        G-->>B: SYNCENT type, class, size, mtime, crc_norm, crc_raw, path
+    end
+    G-->>B: SYNCEND count
+    Note over B: buffered until SYNCEND: a short manifest<br/>refuses the pass instead of reading as deletions
+    Note over B: scan the mirror, three-way diff against the baseline:<br/>push, pull, mkdir, adopt, conflict or report
+    B->>G: SYNCPUT chunks, SYNCPUTEND if_crc=...
+    G-->>B: SYNCPUTACK crc (written to a temp name, verified, renamed)
+    B->>G: SYNCGET
+    G-->>B: SYNCDAT chunks, SYNCDATEND
+    Note over B: the baseline advances last, from the receiver's crc,<br/>so an interruption repeats a transfer and never reverses one
+```
+
 - **Manifest.** The bridge sends `SYNCSCAN`. The client walks the folder and
   streams rows in `SYNCENT` frames, then `SYNCEND` with the count:
   `<type> <class> <size> <mtime> <crc_norm> <crc_raw> <pathlen> <path>`. The
@@ -616,8 +803,97 @@ the bar when unsure. Protected paths and trusted and dangerous programs are
 declared by the client. Every decision can be inspected from Configure >
 Options.
 
+```mermaid
+flowchart TB
+    call(["Tool call, through can_use_tool"]) --> inv["Off-limits path, a .gaston/ write,<br/>or a malformed step list?"]
+    inv -- yes --> den(["Denied, with the reason"])
+    inv -- no --> cls["Classify: categories and reach<br/>(work folder, other folders, system)"]
+    cls --> dec["Decide: each category's value in the mode;<br/>a This chat grant lifts Ask or Check;<br/>the strictest value wins"]
+    dec -- Off --> den
+    dec -- Allow --> run(["Runs"])
+    dec -- Check --> chk["Checker model reads the request,<br/>the call and a preview"]
+    chk -- SAFE --> run
+    chk -- "ASK, an error or no answer" --> bar
+    dec -- Ask --> bar["The bar on the Windows 98 screen"]
+    bar -- "Allow, This chat" --> run
+    bar -- Deny --> den
+```
+
+**The bar is modeless, on purpose.** A modal dialog runs its own message
+loop, so incoming frames would be dispatched into the transcript while the
+model is mid-stream; queuing them instead costs heap the guest does not
+have. A bar above the input box lets the transcript keep streaming behind
+it, so the person can read why the tool was requested. Send is disabled
+while a bar is up, which keeps the one property a modal had: the request
+cannot be ignored. The agent can ask for several tools at once; the client
+shows one bar and the rest wait behind it.
+
 [PERMISSIONS.md](PERMISSIONS.md) has the category table, the classifier, the
 desk's steps, grants and the wire details.
+
+## Tool detection and the system prompt
+
+```mermaid
+flowchart LR
+    subgraph g["On the machine: look"]
+        ini["tools_detect.ini<br/>+ the user's tools.ini"] --> det["tooldet.cpp<br/>does this variable exist?<br/>does this file exist?"]
+    end
+    subgraph w["On the wire"]
+        hello["HELLO body<br/>name kind len value"]
+    end
+    subgraph b["On the bridge: interpret"]
+        rules["toolrules.py<br/>what is installed"] --> notes["toolnotes.py<br/>how to drive it here"]
+        notes --> prompt["machine.py<br/>the system prompt"]
+        rules --> trust["trusted programs<br/>for the classifier"]
+    end
+    det --> hello --> rules
+```
+
+The client looks and the bridge interprets. `win/tools_detect.ini` lists 15
+tools (`command.com`, `4dos`, `watcom`, `turboc`, `borlandc`, `msvc`,
+`djgpp`, `turbopascal`, `masm`, `tasm`, `qbasic`, `pkzip`, `debug`,
+`cscript`, `jdk`), and the client asks only two questions of each: does this
+environment variable exist, and does this file exist. The person's own
+`tools.ini` is read second, so its entries win. Paths in both are long
+names, never 8.3 aliases: an alias is assigned in creation order on the disk
+it was made on, and `C:\PROGRA~1\DEVSTU~1\VC\BIN\CL.EXE` matched nothing
+on a real machine whose compiler sat at the long path. A hit means the file
+is there, which is evidence and not proof, and the prompt says so.
+
+The same inventory feeds the permission classifier: each detected tool's
+`trust1..trust8` keys add its programs to the trusted list, so disabling a
+tool in Options also stops its programs being trusted.
+
+What it saves, for one task (compile and run a hello-world under Open
+Watcom), counted in `exec` calls (`research/measurements/baseline.txt`,
+`hardcoded.txt`, `detected-1..4`):
+
+| The prompt had | `exec` calls |
+|---|---|
+| no tool information | 19 |
+| the Watcom note pasted in by hand | 10 |
+| the note selected by what the machine reported | 5, 2, 3 and 5, in four sessions |
+
+The baseline's first nine calls explore the disk (`set`, `dir C:\ /a:d`,
+`dir C:\WATCOM\BINW`, ...). Each one is a round trip to a 200 MHz machine,
+and in Ask first mode each is also a permission bar.
+
+The system prompt is Claude Code's own, with a block describing the machine
+appended (`bridge/agent/machine.py`, all prose in `bridge/prompts/*.toml`).
+It opens:
+
+```
+# You are working on behalf of another machine
+
+You are running on a proxy. A separate, much older computer is connected to it
+and is the machine the user is sitting at and the one the work is for.
+Everything below describes THAT machine, not the one you are executing on.
+```
+
+The full text for a machine with a toolchain is
+`tests/goldens/prompts/prompt_02_full_inventory.txt`, and
+`tests/python/server/test_prompt_goldens.py` compares against it, so a
+change to the prompt shows up as a diff in review.
 
 ## Desktop automation
 
@@ -641,6 +917,21 @@ an HWND never leaves the guest.
   list and tree items from inside the target process, where cross-process
   messages cannot reach.
 
+**Only visible windows are walked by default**, and the reason is a
+measurement. A desktop walk on the Pentium 200
+(`research/measurements/ui-cancel-p200-20261023.txt`):
+
+| Walk | Time | Nodes |
+|---|---|---|
+| control tree only | 92 ms | 53 |
+| with MSAA, visible windows | 315 ms | 53 |
+| with MSAA, hidden windows too | 155,410 ms | 125 |
+
+Asking oleacc about a hidden window can block without bound, and that walk
+also opened the Start menu and left it painted. A tool that reports what is
+on the screen must not change what is on the screen. One condition in
+`TreeSink::onNode` took the walk from 155 s to 330 ms.
+
 [UIAUTOMATION.md](UIAUTOMATION.md) has the node format, selectors, limits
 and where each piece runs.
 
@@ -653,6 +944,12 @@ reboot, self-update (with `gupdate.exe`), and the same desktop handlers as
 the client. One live client at a time, a 30-second heartbeat, a shared secret
 and an `allow` address range. It exists because a physical Windows 98 PC has
 no out-of-band control channel. See [REMOTE.md](REMOTE.md).
+
+```mermaid
+flowchart LR
+    ag["Modern computer:<br/>a script, or an agent,<br/>using the gremote client"] -- "dials in on 7401<br/>EXEC, GET, PUT, TREE, RUN, SHOT, ..." --> gr["Windows 98 machine:<br/>gremote.exe"]
+    gc["Windows 98 machine:<br/>gaston.exe"] -- "dials out to 7890" --> br["Modern computer:<br/>gaston-bridge"]
+```
 
 ## Memory and size constraints
 
@@ -689,6 +986,26 @@ folder browser, `oleacc.dll`, `GetDiskFreeSpaceExA`, Toolhelp32,
 `GetProcAddress`. Because a missing log file is the first sign that `WinMain`
 never ran, the client opens its log (`gaston.log`) on the first statement.
 
+### What keeps the client small
+
+- **The renderer.** The transcript is MSHTML, Internet Explorer's engine,
+  which costs several megabytes once a document is laid out, more than
+  RichEdit. It was taken anyway because RichEdit could not do tables, real
+  lists, padding or backgrounds. Explorer often has the engine loaded for
+  folder Web View already. Its memory grows with the number of elements, so
+  the client asks for a page of 90 records on a 32 MB machine.
+- **The STL, measured first.** Exceptions cost 27 KB of image, the first
+  container type about 14 KB and each later one 5 to 12 KB; compiling the UI
+  for size won back 19 KB. It pays because containers sized to their
+  contents replace tables held full at their worst case. `<string>` stays out
+  of widely included headers: one `std::vector<std::string>` in
+  `app/config.h` cost 25 KB.
+- **Stream, never hold.** Command output goes out as it is read, 8 KB at a
+  time. The sync manifest is sent row by row, and exports are written
+  straight to disk. No component holds a whole file or a whole tree.
+- **The image is memory.** A trim of the image found 104 KB of image buying
+  30 KB of resident memory, and the committed budget was lowered to match.
+
 ### Toolchain facts
 
 - Open Watcom, C++98, `-bt=nt -bm -5 -os`, linked `system nt_win` with
@@ -712,7 +1029,14 @@ never ran, the client opens its log (`gaston.log`) on the first statement.
 - `make check`: the static audit above.
 - `make wine-smoke`: the check binaries in `tests/guest/` run the shipping C
   under Wine. Wine proves the code (algorithms, data structures, agreement
-  with the Python), never the platform.
+  with the Python), never the platform. Things it answers differently from
+  Windows 98: a running exe can be overwritten under Wine and is locked on
+  98; a second copy of a single-instance program starts under Wine; its
+  oleacc gives every window the same generic role; and its stack is
+  committed up front, so a 64 KB local that crashed the real machine with an
+  invalid page fault passed every test under Wine (`win/Makefile`). Before
+  the transcript moved to MSHTML, a RichEdit control that Windows 98 left
+  blank forever painted correctly under Wine the whole time.
 - `make test`: the Python suite, including agreement tests that run the
   guest's C under Wine against the bridge's Python. `make test-py` skips the
   Wine suites. `make lint`: ruff and mypy. `make gates`: check, test and
