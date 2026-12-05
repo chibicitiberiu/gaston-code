@@ -56,13 +56,7 @@ troubleshooting. Everything below comes from the
 ### 1. Install Claude Code on the modern machine
 
 If you already use Claude Code, check that `claude -v` says 2.0.0 or newer
-and skip this step. Otherwise:
-
-```sh
-curl -fsSL https://claude.ai/install.sh | bash     # Linux, macOS
-```
-
-On Windows, in PowerShell: `irm https://claude.ai/install.ps1 | iex`.
+and skip this step. Otherwise follow the instructions here: [Claude Code](https://claude.com/product/claude-code)
 
 Then run `claude` once and sign in. The bridge uses this copy and your
 account.
